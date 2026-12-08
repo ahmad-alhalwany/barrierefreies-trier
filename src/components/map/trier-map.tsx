@@ -1,10 +1,23 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import L from "leaflet";
-import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from "react-leaflet";
-import { TRIER_CENTER, type Coordinates, type TrierLocation } from "@/domain/models/location";
+import {
+  MapContainer,
+  Marker,
+  Polyline,
+  Popup,
+  TileLayer,
+  useMap,
+} from "react-leaflet";
+import { Bath, Car, Crosshair } from "lucide-react";
+import type { OsmPoi } from "@/app/api/trier-osm/route";
+import {
+  TRIER_CENTER,
+  type Coordinates,
+  type TrierLocation,
+} from "@/domain/models/location";
 import type { BarrierReport } from "@/domain/models/report";
 import { useLocale } from "@/context/locale-context";
 
@@ -17,8 +30,7 @@ interface TrierMapProps {
 }
 
 function createScoreIcon(score: number, isSelected: boolean): L.DivIcon {
-  const color =
-    score >= 4 ? "#15803d" : score === 3 ? "#d97706" : "#b91c1c";
+  const color = score >= 4 ? "#15803d" : score === 3 ? "#d97706" : "#b91c1c";
   const ring = isSelected ? "0 0 0 5px #008080" : "0 2px 8px rgba(15,41,66,0.4)";
 
   return L.divIcon({
@@ -67,14 +79,78 @@ function createBarrierIcon(severity: BarrierReport["severity"]): L.DivIcon {
   });
 }
 
-function MapFlyController({ target }: { target?: TrierLocation }) {
+function createOsmIcon(kind: OsmPoi["kind"]): L.DivIcon {
+  const bg = kind === "toilet" ? "#0369a1" : "#4338ca";
+  const label = kind === "toilet" ? "WC" : "P";
+  return L.divIcon({
+    className: "bt-osm-marker",
+    html: `<div style="
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: ${bg};
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 11px;
+    ">${label}</div>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+    popupAnchor: [0, -14],
+  });
+}
+
+function createUserLocationIcon(): L.DivIcon {
+  return L.divIcon({
+    className: "bt-user-marker",
+    html: `<div style="
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 8px rgba(37,99,235,0.28);
+    "></div>`,
+    iconSize: [20, 20],
+    iconAnchor: [10, 10],
+  });
+}
+
+function MapViewportController({
+  target,
+  routeCoordinates,
+  userPosition,
+}: {
+  target?: TrierLocation;
+  routeCoordinates?: Coordinates[];
+  userPosition?: Coordinates | null;
+}) {
   const map = useMap();
+
   useEffect(() => {
     if (!target) return;
     map.flyTo([target.coordinates.lat, target.coordinates.lng], 16, {
       duration: 0.7,
     });
   }, [map, target]);
+
+  useEffect(() => {
+    if (!routeCoordinates || routeCoordinates.length < 2) return;
+    const bounds = L.latLngBounds(
+      routeCoordinates.map((c) => [c.lat, c.lng] as [number, number])
+    );
+    map.fitBounds(bounds, { padding: [44, 44], maxZoom: 16 });
+  }, [map, routeCoordinates]);
+
+  useEffect(() => {
+    if (!userPosition) return;
+    map.flyTo([userPosition.lat, userPosition.lng], 16, { duration: 0.8 });
+  }, [map, userPosition]);
+
   return null;
 }
 
@@ -85,8 +161,69 @@ export default function TrierMap({
   onSelectLocation,
   routeCoordinates,
 }: TrierMapProps) {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const selectedLocation = locations.find((l) => l.id === selectedLocationId);
+
+  const [osmPois, setOsmPois] = useState<OsmPoi[]>([]);
+  const [showToilets, setShowToilets] = useState(false);
+  const [showParking, setShowParking] = useState(false);
+  const [osmLoaded, setOsmLoaded] = useState(false);
+  const [userPos, setUserPos] = useState<Coordinates | null>(null);
+
+  const ensureOsmLoaded = async () => {
+    if (osmLoaded) return;
+    setOsmLoaded(true);
+    try {
+      const res = await fetch("/api/trier-osm");
+      if (res.ok) {
+        const json = (await res.json()) as { pois?: OsmPoi[] };
+        if (json.pois) setOsmPois(json.pois);
+      }
+    } catch {
+      // Non-fatal
+    }
+  };
+
+  const handleToggleToilets = () => {
+    void ensureOsmLoaded();
+    setShowToilets((v) => !v);
+  };
+
+  const handleToggleParking = () => {
+    void ensureOsmLoaded();
+    setShowParking((v) => !v);
+  };
+
+  const handleLocateMe = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setUserPos({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+        });
+      },
+      () => {
+        // Ignore denied geolocation
+      },
+      { enableHighAccuracy: true, timeout: 6000 }
+    );
+  };
+
+  const visibleOsmPois = osmPois.filter(
+    (p) =>
+      (p.kind === "toilet" && showToilets) ||
+      (p.kind === "parking" && showParking)
+  );
+
+  const gpsLabel =
+    locale === "ar"
+      ? "موقعي"
+      : locale === "uk"
+        ? "Моє місце"
+        : locale === "en"
+          ? "My GPS"
+          : "Mein Ort";
 
   return (
     <div
@@ -105,7 +242,11 @@ export default function TrierMap({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        <MapFlyController target={selectedLocation} />
+        <MapViewportController
+          target={selectedLocation}
+          routeCoordinates={routeCoordinates}
+          userPosition={userPos}
+        />
 
         {routeCoordinates && routeCoordinates.length >= 2 && (
           <Polyline
@@ -117,6 +258,19 @@ export default function TrierMap({
               dashArray: "10 6",
             }}
           />
+        )}
+
+        {userPos && (
+          <Marker
+            position={[userPos.lat, userPos.lng]}
+            icon={createUserLocationIcon()}
+          >
+            <Popup>
+              <div className="text-xs font-extrabold text-[#0F2942]">
+                {gpsLabel}
+              </div>
+            </Popup>
+          </Marker>
         )}
 
         {locations.map((loc) => (
@@ -172,7 +326,68 @@ export default function TrierMap({
             </Popup>
           </Marker>
         ))}
+
+        {visibleOsmPois.map((poi) => (
+          <Marker
+            key={poi.id}
+            position={[poi.lat, poi.lng]}
+            icon={createOsmIcon(poi.kind)}
+          >
+            <Popup>
+              <div className="min-w-[180px] space-y-1 text-[#0F2942]">
+                <span className="inline-block rounded bg-sky-100 px-2 py-0.5 text-[11px] font-extrabold text-sky-950">
+                  {poi.kind === "toilet" ? "WC ♿" : "P ♿"} • OpenStreetMap
+                </span>
+                <div className="text-sm font-extrabold">{poi.name}</div>
+                {poi.note && (
+                  <div className="text-xs text-slate-700">{poi.note}</div>
+                )}
+              </div>
+            </Popup>
+          </Marker>
+        ))}
       </MapContainer>
+
+      {/* Top-Right Quick Map Controls: GPS + Real OSM WC / Disabled Parking */}
+      <div className="pointer-events-auto absolute right-3 top-3 z-[400] flex flex-col gap-1.5">
+        <button
+          type="button"
+          onClick={handleLocateMe}
+          aria-label={gpsLabel}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border-2 border-[#0F2942] bg-white/95 px-2.5 text-xs font-extrabold text-[#0F2942] shadow hover:bg-slate-100"
+        >
+          <Crosshair className="h-4 w-4 text-blue-700" aria-hidden="true" />
+          <span>{gpsLabel}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleToggleToilets}
+          aria-pressed={showToilets}
+          className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border-2 px-2.5 text-xs font-extrabold shadow transition ${
+            showToilets
+              ? "border-sky-800 bg-sky-700 text-white"
+              : "border-[#0F2942] bg-white/95 text-[#0F2942] hover:bg-sky-50"
+          }`}
+        >
+          <Bath className="h-4 w-4" aria-hidden="true" />
+          <span>WC ♿</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleToggleParking}
+          aria-pressed={showParking}
+          className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border-2 px-2.5 text-xs font-extrabold shadow transition ${
+            showParking
+              ? "border-indigo-800 bg-indigo-700 text-white"
+              : "border-[#0F2942] bg-white/95 text-[#0F2942] hover:bg-indigo-50"
+          }`}
+        >
+          <Car className="h-4 w-4" aria-hidden="true" />
+          <span>P ♿</span>
+        </button>
+      </div>
 
       {/* High-contrast Map Legend */}
       <div className="pointer-events-auto absolute bottom-3 left-3 z-[400] flex flex-wrap gap-2 rounded-xl border-2 border-[#0F2942] bg-white/95 px-3 py-2 text-xs font-bold text-[#0F2942] shadow">

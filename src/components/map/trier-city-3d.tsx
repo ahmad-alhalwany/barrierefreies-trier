@@ -16,6 +16,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useLocale } from "@/context/locale-context";
+import { useLocations } from "@/context/locations-context";
 import { speakText, stopSpeaking } from "@/data/services/speech-service";
 import {
   TRIER_CENTER,
@@ -109,6 +110,7 @@ export default function TrierCity3D({
   routeCoordinates,
 }: TrierCity3DProps) {
   const { locale, t } = useLocale();
+  const { liveFeed } = useLocations();
   const copy = CITY_3D_COPY[locale];
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -123,6 +125,14 @@ export default function TrierCity3D({
   const [crowdMap, setCrowdMap] = useState<Record<string, number>>(
     INITIAL_CROWD_PERCENT
   );
+  const [userEditedCrowd, setUserEditedCrowd] = useState(false);
+
+  // Sync live time-of-day Trier crowd feed automatically until user manually overrides
+  useEffect(() => {
+    if (!userEditedCrowd && liveFeed?.crowdByLocation) {
+      setCrowdMap((prev) => ({ ...prev, ...liveFeed.crowdByLocation }));
+    }
+  }, [liveFeed, userEditedCrowd]);
   const [gpsActive, setGpsActive] = useState(false);
   const [gpsStatusMsg, setGpsStatusMsg] = useState<string | null>(null);
   const [activeNarration, setActiveNarration] = useState<{
@@ -402,6 +412,11 @@ export default function TrierCity3D({
           coordinates: coords,
         },
       });
+      if (routeCoordinates && routeCoordinates.length >= 2) {
+        const bounds = new maplibregl.LngLatBounds();
+        for (const c of routeCoordinates) bounds.extend([c.lng, c.lat]);
+        map.fitBounds(bounds, { padding: 64, pitch: 58, maxZoom: 16.5, duration: 900 });
+      }
     }
 
     if (map.getLayer("trier-crowd-zones-halo")) {
@@ -628,6 +643,7 @@ export default function TrierCity3D({
   };
 
   const updateCrowd = (locId: string, pct: number) => {
+    setUserEditedCrowd(true);
     setCrowdMap((prev) => ({ ...prev, [locId]: pct }));
   };
 
