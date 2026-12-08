@@ -1,0 +1,256 @@
+"use client";
+
+import React, { useState } from "react";
+import dynamic from "next/dynamic";
+import {
+  AlertTriangle,
+  Box,
+  Camera,
+  CheckCircle2,
+  XCircle,
+} from "lucide-react";
+import { useLocale } from "@/context/locale-context";
+import type { EntranceHotspot, TrierLocation } from "@/domain/models/location";
+
+const Building3DCanvas = dynamic(
+  () => import("./building-3d-canvas").then((mod) => mod.Building3DCanvas),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        role="status"
+        className="flex h-96 w-full items-center justify-center rounded-2xl border-2 border-[#0F2942] bg-slate-100 text-base font-bold text-[#0F2942] sm:h-[440px]"
+      >
+        3D-Gebäudemodell wird geladen...
+      </div>
+    ),
+  }
+);
+
+interface EntrancePreviewProps {
+  location: TrierLocation;
+}
+
+export function EntrancePreview({ location }: EntrancePreviewProps) {
+  const { t } = useLocale();
+  const { entrancePreview } = location;
+
+  const [activeTab, setActiveTab] = useState<"3d" | "gallery">("3d");
+  const [selectedHotspot, setSelectedHotspot] =
+    useState<EntranceHotspot | null>(entrancePreview.hotspots[0] ?? null);
+  const [activeAngleIdx, setActiveAngleIdx] = useState(0);
+
+  const statusMeta = (status: EntranceHotspot["status"]) => {
+    if (status === "good") {
+      return {
+        card: "border-emerald-700 bg-emerald-50 text-emerald-950",
+        label: t.detail.statusGood,
+        Icon: CheckCircle2,
+      };
+    }
+    if (status === "warning") {
+      return {
+        card: "border-amber-700 bg-amber-50 text-amber-950",
+        label: t.detail.statusWarning,
+        Icon: AlertTriangle,
+      };
+    }
+    return {
+      card: "border-red-700 bg-red-50 text-red-950",
+      label: t.detail.statusBarrier,
+      Icon: XCircle,
+    };
+  };
+
+  const currentAngle =
+    entrancePreview.angles[activeAngleIdx] ?? entrancePreview.angles[0];
+
+  return (
+    <section
+      aria-labelledby="entrance-preview-heading"
+      className="rounded-2xl border-2 border-[#0F2942] bg-white p-5 shadow-sm sm:p-6"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2
+            id="entrance-preview-heading"
+            className="text-xl font-extrabold text-[#0F2942]"
+          >
+            {t.detail.entrancePreviewTitle}
+          </h2>
+          <p className="mt-1 text-sm text-slate-700">
+            {t.detail.entrancePreviewSubtitle}
+          </p>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label={t.detail.entrancePreviewTitle}
+          className="inline-flex rounded-xl border-2 border-[#0F2942] p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "3d"}
+            onClick={() => setActiveTab("3d")}
+            className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-3.5 text-sm font-bold transition ${
+              activeTab === "3d"
+                ? "bg-[#0F2942] text-white"
+                : "text-[#0F2942] hover:bg-slate-100"
+            }`}
+          >
+            <Box className="h-4 w-4" aria-hidden="true" />
+            <span>{t.detail.interactive3dTab}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "gallery"}
+            onClick={() => setActiveTab("gallery")}
+            className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-3.5 text-sm font-bold transition ${
+              activeTab === "gallery"
+                ? "bg-[#0F2942] text-white"
+                : "text-[#0F2942] hover:bg-slate-100"
+            }`}
+          >
+            <Camera className="h-4 w-4" aria-hidden="true" />
+            <span>{t.detail.galleryTab}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Key Geometric Specs */}
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-xl border border-slate-300 bg-slate-50 p-3">
+          <div className="text-xs font-bold text-slate-600">
+            {t.detail.stepsLabel}
+          </div>
+          <div className="mt-1 text-base font-extrabold text-[#0F2942]">
+            {entrancePreview.stepCount === 0
+              ? t.detail.stepFree
+              : `${entrancePreview.stepCount}`}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-slate-300 bg-slate-50 p-3">
+          <div className="text-xs font-bold text-slate-600">
+            {t.detail.doorWidthLabel}
+          </div>
+          <div className="mt-1 text-base font-extrabold text-[#0F2942]">
+            {entrancePreview.doorWidthCm} cm
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-slate-300 bg-slate-50 p-3">
+          <div className="text-xs font-bold text-slate-600">
+            {t.detail.slopeLabel}
+          </div>
+          <div className="mt-1 text-base font-extrabold text-[#0F2942]">
+            {entrancePreview.rampSlopePercent !== undefined
+              ? `${entrancePreview.rampSlopePercent} %`
+              : "—"}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-slate-300 bg-slate-50 p-3">
+          <div className="text-xs font-bold text-slate-600">
+            {t.detail.autoDoorLabel}
+          </div>
+          <div className="mt-1 text-base font-extrabold text-[#0F2942]">
+            {entrancePreview.automaticDoor ? t.detail.yes : t.detail.no}
+          </div>
+        </div>
+      </div>
+
+      {activeTab === "3d" ? (
+        <div className="mt-5 space-y-4">
+          <Building3DCanvas
+            location={location}
+            selectedHotspotId={selectedHotspot?.id}
+            onSelectHotspot={setSelectedHotspot}
+            dragHint={t.detail.dragHint}
+          />
+
+          {/* Selected Hotspot Details Card */}
+          {selectedHotspot && (
+            <div
+              role="region"
+              aria-live="polite"
+              className={`rounded-xl border-2 p-4 ${
+                statusMeta(selectedHotspot.status).card
+              }`}
+            >
+              <div className="flex items-center gap-2 text-sm font-extrabold">
+                {React.createElement(statusMeta(selectedHotspot.status).Icon, {
+                  className: "h-5 w-5 shrink-0",
+                  "aria-hidden": true,
+                })}
+                <span>
+                  {selectedHotspot.label} —{" "}
+                  {statusMeta(selectedHotspot.status).label}
+                </span>
+              </div>
+              <p className="mt-1.5 text-sm">{selectedHotspot.detail}</p>
+            </div>
+          )}
+
+          {/* Accessible Hotspot List for Screen Readers / Quick Tap */}
+          <div className="flex flex-wrap gap-2">
+            {entrancePreview.hotspots.map((spot, idx) => (
+              <button
+                key={spot.id}
+                type="button"
+                onClick={() => setSelectedHotspot(spot)}
+                className={`min-h-11 rounded-xl border-2 px-3 py-1.5 text-xs font-bold transition ${
+                  selectedHotspot?.id === spot.id
+                    ? "border-[#0F2942] bg-[#0F2942] text-white"
+                    : "border-slate-300 bg-slate-50 text-[#0F2942] hover:border-[#008080]"
+                }`}
+              >
+                {idx + 1}. {spot.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        /* Multi-angle entrance inspection gallery */
+        <div className="mt-5 space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {entrancePreview.angles.map((angle, index) => (
+              <button
+                key={angle.id}
+                type="button"
+                onClick={() => setActiveAngleIdx(index)}
+                aria-pressed={activeAngleIdx === index}
+                className={`min-h-12 rounded-xl border-2 px-4 py-2 text-sm font-bold transition ${
+                  activeAngleIdx === index
+                    ? "border-[#008080] bg-[#008080] text-white"
+                    : "border-slate-300 bg-white text-[#0F2942] hover:bg-slate-50"
+                }`}
+              >
+                {index + 1}. {angle.title}
+              </button>
+            ))}
+          </div>
+
+          {currentAngle && (
+            <div className="rounded-2xl border-2 border-slate-300 bg-slate-50 p-5">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#008080]">
+                {entrancePreview.entranceType}
+              </div>
+              <h3 className="mt-1 text-lg font-extrabold text-[#0F2942]">
+                {currentAngle.title}
+              </h3>
+              <p className="mt-2 text-base text-slate-800">
+                {currentAngle.caption}
+              </p>
+              <div className="mt-4 rounded-xl border border-slate-300 bg-white p-3 text-sm font-semibold text-[#0F2942]">
+                {t.home.pavementLabel}: {currentAngle.surfaceNote}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

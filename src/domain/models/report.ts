@@ -1,0 +1,43 @@
+import type { Coordinates, LocationCategory, PavementType } from "./location";
+
+export type BarrierSeverity = "info" | "warning" | "critical";
+
+export type BarrierType =
+  | "construction"
+  | "broken_elevator"
+  | "blocked_sidewalk"
+  | "cobblestone_damage"
+  | "other";
+
+export interface BarrierReport {
+  id: string;
+  title: string;
+  barrierType: BarrierType;
+  severity: BarrierSeverity;
+  locationName: string;
+  locationId?: string;
+  coordinates: Coordinates;
+  description: string;
+  photoDataUrl?: string;
+  reportedAt: string;
+  status: "active" | "resolved";
+  stillActiveCount?: number;
+}
+
+export interface NewLocationInput {
+  name: string;
+  category: LocationCategory;
+  address: string;
+  coordinates: Coordinates;
+  hasWheelchairRamp: boolean;
+  hasElevator: boolean;
+  hasAccessibleRestroom: boolean;
+  hasTactileGuidance: boolean;
+  hasAudioSignals: boolean;
+  pavementType: PavementType;
+  accessibilityScore: 1 | 2 | 3 | 4 | 5;
+  communityNotes: string;
+  stepCount: number;
+  doorWidthCm: number;
+  automaticDoor: boolean;
+}

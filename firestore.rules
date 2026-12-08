@@ -1,0 +1,401 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — "Barrierefreies Trier" (Civic Accessibility PWA)
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// 1. Collection: locations/{locationId}
+//    Document ID: auto-generated ID or slug (e.g., "porta-nigra")
+//    Access: Public read (non-profit civic accessibility directory; contains NO PII).
+//            Authenticated create (incl. Firebase Anonymous Auth).
+//            Update/delete restricted to original creator or admin custom claim.
+//    Fields:
+//      - name: string (required, 2..120 chars) - Public place name in Trier
+//      - category: string (required, enum: 'Behörde' | 'Gesundheit' | 'Kultur' | 'ÖPNV' | 'Bildung')
+//      - address: string (required, 3..180 chars) - Street address in Trier
+//      - coordinates: map (required, keys: ['lat', 'lng'])
+//          - lat: number (required, 49.65..49.85 — Trier region latitude bounds)
+//          - lng: number (required, 6.50..6.80 — Trier region longitude bounds)
+//      - hasWheelchairRamp: bool (required)
+//      - hasElevator: bool (required)
+//      - hasAccessibleRestroom: bool (required)
+//      - hasTactileGuidance: bool (required)
+//      - hasAudioSignals: bool (required)
+//      - pavementType: string (required, 2..80 chars)
+//      - accessibilityScore: int (required, 1..5)
+//      - communityNotes: string (required, 0..1000 chars)
+//      - entrancePreview: map (required, strict nested schema)
+//          - entranceType: string (required, 1..200 chars)
+//          - stepCount: int (required, 0..500)
+//          - rampSlopePercent: number | null (optional, 0..45)
+//          - doorWidthCm: number (required, 30..1000)
+//          - automaticDoor: bool (required)
+//          - model3dUrl: string | null (optional, http/https URL, <= 500 chars)
+//          - angles: list (required, 0..5 maps with keys ['id', 'title', 'caption', 'surfaceNote'])
+//          - hotspots: list (required, 0..6 maps with keys ['id', 'label', 'status', 'detail', 'x', 'y'])
+//      - updatedAt: timestamp | ISO-8601 string (required, <= 40 chars if string)
+//      - createdBy: string (required, 1..128 chars, == request.auth.uid on create, IMMUTABLE)
+//      - isCommunityAdded: bool (required)
+//
+// 2. Collection: barrierReports/{reportId}
+//    Document ID: auto-generated ID
+//    Access: Public read (live community barrier alerts; contains NO PII).
+//            Authenticated create (incl. Firebase Anonymous Auth).
+//            Update/delete restricted to original creator or admin custom claim.
+//    Fields:
+//      - title: string (required, 3..140 chars)
+//      - barrierType: string (required, enum: 'construction' | 'broken_elevator' | 'blocked_sidewalk' | 'cobblestone_damage' | 'other')
+//      - severity: string (required, enum: 'info' | 'warning' | 'critical')
+//      - locationName: string (required, 2..160 chars)
+//      - coordinates: map (required, keys: ['lat', 'lng'], Trier region bounds)
+//      - description: string (required, 5..1200 chars)
+//      - status: string (required, enum: 'active' | 'resolved'; MUST be 'active' on create)
+//      - reportedAt: timestamp | ISO-8601 string (required, <= 40 chars if string, IMMUTABLE)
+//      - createdBy: string (required, 1..128 chars, == request.auth.uid on create, IMMUTABLE)
+//      - locationId: string | null (optional, 0..128 chars)
+//      - photoUrl: string | null (optional, http/https URL, 1..500 chars; inline base64 data URLs forbidden)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated (includes Firebase Anonymous Auth)
+    function isAuthenticated() {
+      return request.auth != null && request.auth.uid is string && request.auth.uid.size() > 0;
+    }
+
+    // Check if the user holds a trusted admin custom claim (never client-writable)
+    function isAdmin() {
+      return isAuthenticated() &&
+             'admin' in request.auth.token &&
+             request.auth.token.admin == true;
+    }
+
+    // Check if the authenticated user is the creator of the existing document
+    function isDocCreator() {
+      return isAuthenticated() &&
+             'createdBy' in resource.data &&
+             resource.data.createdBy is string &&
+             resource.data.createdBy == request.auth.uid;
+    }
+
+    // Check ownership against an explicit userId (standard helper)
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify createdBy matches authenticated user on create (prevents ownership hijacking)
+    function createdByMatchesAuth() {
+      return isAuthenticated() &&
+             'createdBy' in request.resource.data &&
+             request.resource.data.createdBy is string &&
+             request.resource.data.createdBy == request.auth.uid;
+    }
+
+    // Ensure createdBy cannot be modified on update
+    function createdByNotModified() {
+      return 'createdBy' in resource.data &&
+             'createdBy' in request.resource.data &&
+             request.resource.data.createdBy == resource.data.createdBy;
+    }
+
+    // Standard uid helpers (aliases aligned with security rules conventions)
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate required fields exist on a data map
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    // Validate a data map contains ONLY allowed fields (prevents schema pollution)
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Ensure immutable fields have not changed during an update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate a string value's length within [minLen, maxLen]
+    function isStringInRange(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Validate URL format (must start with https:// or http:// and stay bounded)
+    function isValidUrl(url) {
+      return url is string &&
+             url.size() >= 10 &&
+             url.size() <= 500 &&
+             (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    // Validate ISO 8601 date string format (YYYY-MM-DDTHH:MM:SS[.sss](Z|±HH:MM))
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+             dateStr.size() >= 19 &&
+             dateStr.size() <= 40 &&
+             dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?(Z|[+-]\\d{2}:\\d{2})$");
+    }
+
+    // Validate either a native Firestore timestamp or a bounded ISO 8601 string
+    function isValidTimestampOrDateString(val) {
+      return val is timestamp || isValidDateString(val);
+    }
+
+    // Validate Trier geographic bounding box coordinates
+    function isValidTrierCoordinates(coords) {
+      return coords is map &&
+             coords.keys().hasOnly(['lat', 'lng']) &&
+             coords.keys().hasAll(['lat', 'lng']) &&
+             coords.lat is number &&
+             coords.lat >= 49.65 &&
+             coords.lat <= 49.85 &&
+             coords.lng is number &&
+             coords.lng >= 6.50 &&
+             coords.lng <= 6.80;
+    }
+
+    // Validate a single entrancePreview.angles element
+    function isValidEntranceAngle(angle) {
+      return angle is map &&
+             angle.keys().hasOnly(['id', 'title', 'caption', 'surfaceNote']) &&
+             angle.keys().hasAll(['id', 'title', 'caption', 'surfaceNote']) &&
+             isStringInRange(angle.id, 1, 64) &&
+             isStringInRange(angle.title, 1, 120) &&
+             isStringInRange(angle.caption, 0, 1000) &&
+             isStringInRange(angle.surfaceNote, 0, 200);
+    }
+
+    // Validate a single entrancePreview.hotspots element
+    function isValidEntranceHotspot(hs) {
+      return hs is map &&
+             hs.keys().hasOnly(['id', 'label', 'status', 'detail', 'x', 'y']) &&
+             hs.keys().hasAll(['id', 'label', 'status', 'detail', 'x', 'y']) &&
+             isStringInRange(hs.id, 1, 64) &&
+             isStringInRange(hs.label, 1, 120) &&
+             hs.status in ['good', 'warning', 'barrier'] &&
+             isStringInRange(hs.detail, 0, 400) &&
+             hs.x is number && hs.x >= 0 && hs.x <= 100 &&
+             hs.y is number && hs.y >= 0 && hs.y <= 100;
+    }
+
+    // Validate the entrancePreview map and its bounded sub-lists
+    function isValidEntrancePreview(ep) {
+      return ep is map &&
+             ep.keys().hasOnly([
+               'entranceType',
+               'stepCount',
+               'rampSlopePercent',
+               'doorWidthCm',
+               'automaticDoor',
+               'model3dUrl',
+               'angles',
+               'hotspots'
+             ]) &&
+             ep.keys().hasAll([
+               'entranceType',
+               'stepCount',
+               'doorWidthCm',
+               'automaticDoor',
+               'angles',
+               'hotspots'
+             ]) &&
+             isStringInRange(ep.entranceType, 1, 200) &&
+             ep.stepCount is int && ep.stepCount >= 0 && ep.stepCount <= 500 &&
+             (!('rampSlopePercent' in ep) || ep.rampSlopePercent == null ||
+               (ep.rampSlopePercent is number && ep.rampSlopePercent >= 0 && ep.rampSlopePercent <= 45)) &&
+             ep.doorWidthCm is number && ep.doorWidthCm >= 30 && ep.doorWidthCm <= 1000 &&
+             ep.automaticDoor is bool &&
+             (!('model3dUrl' in ep) || ep.model3dUrl == null || isValidUrl(ep.model3dUrl)) &&
+             ep.angles is list && ep.angles.size() <= 5 &&
+             (ep.angles.size() < 1 || isValidEntranceAngle(ep.angles[0])) &&
+             (ep.angles.size() < 2 || isValidEntranceAngle(ep.angles[1])) &&
+             (ep.angles.size() < 3 || isValidEntranceAngle(ep.angles[2])) &&
+             (ep.angles.size() < 4 || isValidEntranceAngle(ep.angles[3])) &&
+             (ep.angles.size() < 5 || isValidEntranceAngle(ep.angles[4])) &&
+             ep.hotspots is list && ep.hotspots.size() <= 6 &&
+             (ep.hotspots.size() < 1 || isValidEntranceHotspot(ep.hotspots[0])) &&
+             (ep.hotspots.size() < 2 || isValidEntranceHotspot(ep.hotspots[1])) &&
+             (ep.hotspots.size() < 3 || isValidEntranceHotspot(ep.hotspots[2])) &&
+             (ep.hotspots.size() < 4 || isValidEntranceHotspot(ep.hotspots[3])) &&
+             (ep.hotspots.size() < 5 || isValidEntranceHotspot(ep.hotspots[4])) &&
+             (ep.hotspots.size() < 6 || isValidEntranceHotspot(ep.hotspots[5]));
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidLocation(data) {
+      return hasOnlyAllowedFields(data, [
+               'name',
+               'category',
+               'address',
+               'coordinates',
+               'hasWheelchairRamp',
+               'hasElevator',
+               'hasAccessibleRestroom',
+               'hasTactileGuidance',
+               'hasAudioSignals',
+               'pavementType',
+               'accessibilityScore',
+               'communityNotes',
+               'entrancePreview',
+               'updatedAt',
+               'createdBy',
+               'isCommunityAdded'
+             ]) &&
+             hasRequiredFields(data, [
+               'name',
+               'category',
+               'address',
+               'coordinates',
+               'hasWheelchairRamp',
+               'hasElevator',
+               'hasAccessibleRestroom',
+               'hasTactileGuidance',
+               'hasAudioSignals',
+               'pavementType',
+               'accessibilityScore',
+               'communityNotes',
+               'entrancePreview',
+               'updatedAt',
+               'createdBy',
+               'isCommunityAdded'
+             ]) &&
+             isStringInRange(data.name, 2, 120) &&
+             data.category in ['Behörde', 'Gesundheit', 'Kultur', 'ÖPNV', 'Bildung'] &&
+             isStringInRange(data.address, 3, 180) &&
+             isValidTrierCoordinates(data.coordinates) &&
+             data.hasWheelchairRamp is bool &&
+             data.hasElevator is bool &&
+             data.hasAccessibleRestroom is bool &&
+             data.hasTactileGuidance is bool &&
+             data.hasAudioSignals is bool &&
+             isStringInRange(data.pavementType, 2, 80) &&
+             data.accessibilityScore is int &&
+             data.accessibilityScore >= 1 &&
+             data.accessibilityScore <= 5 &&
+             isStringInRange(data.communityNotes, 0, 1000) &&
+             isValidEntrancePreview(data.entrancePreview) &&
+             isValidTimestampOrDateString(data.updatedAt) &&
+             isStringInRange(data.createdBy, 1, 128) &&
+             data.isCommunityAdded is bool;
+    }
+
+    function isValidBarrierReport(data) {
+      return hasOnlyAllowedFields(data, [
+               'title',
+               'barrierType',
+               'severity',
+               'locationName',
+               'coordinates',
+               'description',
+               'status',
+               'reportedAt',
+               'createdBy',
+               'locationId',
+               'photoUrl'
+             ]) &&
+             hasRequiredFields(data, [
+               'title',
+               'barrierType',
+               'severity',
+               'locationName',
+               'coordinates',
+               'description',
+               'status',
+               'reportedAt',
+               'createdBy'
+             ]) &&
+             isStringInRange(data.title, 3, 140) &&
+             data.barrierType in [
+               'construction',
+               'broken_elevator',
+               'blocked_sidewalk',
+               'cobblestone_damage',
+               'other'
+             ] &&
+             data.severity in ['info', 'warning', 'critical'] &&
+             isStringInRange(data.locationName, 2, 160) &&
+             isValidTrierCoordinates(data.coordinates) &&
+             isStringInRange(data.description, 5, 1200) &&
+             data.status in ['active', 'resolved'] &&
+             isValidTimestampOrDateString(data.reportedAt) &&
+             isStringInRange(data.createdBy, 1, 128) &&
+             (!('locationId' in data) || data.locationId == null ||
+               isStringInRange(data.locationId, 0, 128)) &&
+             (!('photoUrl' in data) || data.photoUrl == null ||
+               isValidUrl(data.photoUrl));
+    }
+
+    // Enforce valid barrier report status lifecycle transitions on update
+    function isValidReportStatusTransition() {
+      let prev = resource.data.status;
+      let next = request.resource.data.status;
+      return prev == next ||
+             (prev == 'active' && next == 'resolved') ||
+             (isAdmin() && prev == 'resolved' && next == 'active');
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Accessible locations in Trier (publicly browsable civic directory)
+    match /locations/{locationId} {
+      allow read: if true;
+
+      allow create: if isAuthenticated() &&
+                       isValidLocation(request.resource.data) &&
+                       createdByMatchesAuth();
+
+      allow update: if (isDocCreator() || isAdmin()) &&
+                       isValidLocation(request.resource.data) &&
+                       createdByNotModified();
+
+      allow delete: if isDocCreator() || isAdmin();
+    }
+
+    // Live community barrier reports in Trier (publicly visible alerts)
+    match /barrierReports/{reportId} {
+      allow read: if true;
+
+      allow create: if isAuthenticated() &&
+                       isValidBarrierReport(request.resource.data) &&
+                       request.resource.data.status == 'active' &&
+                       createdByMatchesAuth();
+
+      allow update: if (isDocCreator() || isAdmin()) &&
+                       isValidBarrierReport(request.resource.data) &&
+                       createdByNotModified() &&
+                       areImmutableFieldsUnchanged(['reportedAt']) &&
+                       isValidReportStatusTransition();
+
+      allow delete: if isDocCreator() || isAdmin();
+    }
+
+    // ===============================================================
+    // Default Deny — Block all other collections and subcollections
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

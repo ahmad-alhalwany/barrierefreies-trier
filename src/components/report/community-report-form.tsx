@@ -1,0 +1,666 @@
+"use client";
+
+import React, { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Crosshair,
+  MapPinPlus,
+  Send,
+} from "lucide-react";
+import { useLocale } from "@/context/locale-context";
+import { useLocations } from "@/context/locations-context";
+import {
+  TRIER_CENTER,
+  type LocationCategory,
+  type PavementType,
+} from "@/domain/models/location";
+import type { BarrierSeverity, BarrierType } from "@/domain/models/report";
+
+const CATEGORIES: LocationCategory[] = [
+  "Behörde",
+  "Gesundheit",
+  "Kultur",
+  "ÖPNV",
+  "Bildung",
+];
+
+const PAVEMENT_OPTIONS: PavementType[] = [
+  "Glatt / Asphalt",
+  "Ebene Gehwegplatten",
+  "Kopfsteinpflaster / Cobblestone",
+  "Gemischt (Asphalt & Kopfsteinpflaster)",
+];
+
+export function CommunityReportForm() {
+  const { t } = useLocale();
+  const {
+    addBarrierReport,
+    addLocation,
+    barrierReports,
+    markBarrierResolved,
+    confirmBarrierStillActive,
+    reopenBarrierReport,
+  } = useLocations();
+  const searchParams = useSearchParams();
+
+  const initialLocName = searchParams.get("location") ?? "";
+  const initialLat = Number(searchParams.get("lat")) || TRIER_CENTER.lat;
+  const initialLng = Number(searchParams.get("lng")) || TRIER_CENTER.lng;
+
+  const [tab, setTab] = useState<"barrier" | "place">("barrier");
+  const [submitting, setSubmitting] = useState(false);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  // Barrier form state
+  const [barrierTitle, setBarrierTitle] = useState("");
+  const [barrierType, setBarrierType] = useState<BarrierType>("construction");
+  const [severity, setSeverity] = useState<BarrierSeverity>("warning");
+  const [locationName, setLocationName] = useState(initialLocName);
+  const [description, setDescription] = useState("");
+  const [lat, setLat] = useState(initialLat);
+  const [lng, setLng] = useState(initialLng);
+
+  // New place form state
+  const [placeName, setPlaceName] = useState("");
+  const [category, setCategory] = useState<LocationCategory>("Behörde");
+  const [address, setAddress] = useState("");
+  const [pavementType, setPavementType] =
+    useState<PavementType>("Glatt / Asphalt");
+  const [score, setScore] = useState<1 | 2 | 3 | 4 | 5>(4);
+  const [hasRamp, setHasRamp] = useState(true);
+  const [hasElevator, setHasElevator] = useState(false);
+  const [hasRestroom, setHasRestroom] = useState(true);
+  const [hasTactile, setHasTactile] = useState(false);
+  const [hasAudio, setHasAudio] = useState(false);
+  const [stepCount, setStepCount] = useState(0);
+  const [doorWidthCm, setDoorWidthCm] = useState(110);
+  const [autoDoor, setAutoDoor] = useState(false);
+  const [communityNotes, setCommunityNotes] = useState("");
+
+  const handleUseGeolocation = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLat(Number(pos.coords.latitude.toFixed(5)));
+        setLng(Number(pos.coords.longitude.toFixed(5)));
+      },
+      () => {
+        // Keep Trier default coordinates if permission denied
+      }
+    );
+  };
+
+  const handleBarrierSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!barrierTitle.trim() || !locationName.trim()) return;
+    setSubmitting(true);
+    setSuccessMsg(null);
+    try {
+      await addBarrierReport({
+        title: barrierTitle.trim(),
+        barrierType,
+        severity,
+        locationName: locationName.trim(),
+        coordinates: { lat, lng },
+        description: description.trim(),
+      });
+      setBarrierTitle("");
+      setDescription("");
+      setSuccessMsg(t.report.successBarrier);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handlePlaceSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!placeName.trim() || !address.trim()) return;
+    setSubmitting(true);
+    setSuccessMsg(null);
+    try {
+      await addLocation({
+        name: placeName.trim(),
+        category,
+        address: address.trim(),
+        coordinates: { lat, lng },
+        hasWheelchairRamp: hasRamp,
+        hasElevator,
+        hasAccessibleRestroom: hasRestroom,
+        hasTactileGuidance: hasTactile,
+        hasAudioSignals: hasAudio,
+        pavementType,
+        accessibilityScore: score,
+        communityNotes: communityNotes.trim(),
+        stepCount,
+        doorWidthCm,
+        automaticDoor: autoDoor,
+      });
+      setPlaceName("");
+      setAddress("");
+      setCommunityNotes("");
+      setSuccessMsg(t.report.successPlace);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <section className="rounded-2xl border-2 border-[#0F2942] bg-white p-6 shadow-sm">
+        <h1 className="text-2xl font-extrabold text-[#0F2942] sm:text-3xl">
+          {t.report.heading}
+        </h1>
+        <p className="mt-2 text-base text-slate-700">{t.report.subheading}</p>
+
+        {/* Accessible Mode Tabs */}
+        <div
+          role="tablist"
+          aria-label={t.report.heading}
+          className="mt-5 grid gap-3 sm:grid-cols-2"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "barrier"}
+            onClick={() => {
+              setTab("barrier");
+              setSuccessMsg(null);
+            }}
+            className={`flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 px-4 text-sm font-extrabold transition ${
+              tab === "barrier"
+                ? "border-amber-700 bg-amber-600 text-white"
+                : "border-slate-300 bg-slate-50 text-[#0F2942] hover:border-amber-600"
+            }`}
+          >
+            <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+            <span>{t.report.tabBarrier}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "place"}
+            onClick={() => {
+              setTab("place");
+              setSuccessMsg(null);
+            }}
+            className={`flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 px-4 text-sm font-extrabold transition ${
+              tab === "place"
+                ? "border-[#008080] bg-[#008080] text-white"
+                : "border-slate-300 bg-slate-50 text-[#0F2942] hover:border-[#008080]"
+            }`}
+          >
+            <MapPinPlus className="h-5 w-5" aria-hidden="true" />
+            <span>{t.report.tabNewPlace}</span>
+          </button>
+        </div>
+
+        {successMsg && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-5 flex items-center gap-3 rounded-xl border-2 border-emerald-700 bg-emerald-50 p-4 font-bold text-emerald-950"
+          >
+            <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden="true" />
+            <span>{successMsg}</span>
+          </div>
+        )}
+
+        {tab === "barrier" ? (
+          <form onSubmit={handleBarrierSubmit} className="mt-6 space-y-5">
+            <div>
+              <label
+                htmlFor="barrier-title"
+                className="block text-sm font-extrabold text-[#0F2942]"
+              >
+                {t.report.barrierTitleLabel} *
+              </label>
+              <input
+                id="barrier-title"
+                type="text"
+                required
+                value={barrierTitle}
+                onChange={(e) => setBarrierTitle(e.target.value)}
+                placeholder={t.report.barrierTitlePlaceholder}
+                className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-slate-300 px-4 text-base text-[#0F2942]"
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="barrier-type"
+                  className="block text-sm font-extrabold text-[#0F2942]"
+                >
+                  {t.report.barrierTypeLabel}
+                </label>
+                <select
+                  id="barrier-type"
+                  value={barrierType}
+                  onChange={(e) => setBarrierType(e.target.value as BarrierType)}
+                  className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-slate-300 bg-white px-4 text-base text-[#0F2942]"
+                >
+                  {(Object.keys(t.report.barrierTypes) as BarrierType[]).map(
+                    (key) => (
+                      <option key={key} value={key}>
+                        {t.report.barrierTypes[key]}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="barrier-severity"
+                  className="block text-sm font-extrabold text-[#0F2942]"
+                >
+                  {t.report.severityLabel}
+                </label>
+                <select
+                  id="barrier-severity"
+                  value={severity}
+                  onChange={(e) =>
+                    setSeverity(e.target.value as BarrierSeverity)
+                  }
+                  className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-slate-300 bg-white px-4 text-base text-[#0F2942]"
+                >
+                  {(Object.keys(t.report.severities) as BarrierSeverity[]).map(
+                    (key) => (
+                      <option key={key} value={key}>
+                        {t.report.severities[key]}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="barrier-location"
+                className="block text-sm font-extrabold text-[#0F2942]"
+              >
+                {t.report.locationNameLabel} *
+              </label>
+              <input
+                id="barrier-location"
+                type="text"
+                required
+                value={locationName}
+                onChange={(e) => setLocationName(e.target.value)}
+                placeholder={t.report.locationNamePlaceholder}
+                className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-slate-300 px-4 text-base text-[#0F2942]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="barrier-desc"
+                className="block text-sm font-extrabold text-[#0F2942]"
+              >
+                {t.report.descriptionLabel} *
+              </label>
+              <textarea
+                id="barrier-desc"
+                required
+                rows={4}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder={t.report.descriptionPlaceholder}
+                className="mt-1.5 w-full rounded-xl border-2 border-slate-300 p-4 text-base text-[#0F2942]"
+              />
+            </div>
+
+            <div className="rounded-xl border border-slate-300 bg-slate-50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-extrabold text-[#0F2942]">
+                  {t.report.coordinatesLabel}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleUseGeolocation}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-[#0F2942] bg-white px-3 text-xs font-extrabold text-[#0F2942] hover:bg-slate-100"
+                >
+                  <Crosshair className="h-4 w-4" aria-hidden="true" />
+                  <span>{t.report.useCurrentLocation}</span>
+                </button>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <input
+                  type="number"
+                  step="0.0001"
+                  value={lat}
+                  onChange={(e) => setLat(Number(e.target.value))}
+                  aria-label="Breitengrad (Latitude)"
+                  className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                />
+                <input
+                  type="number"
+                  step="0.0001"
+                  value={lng}
+                  onChange={(e) => setLng(Number(e.target.value))}
+                  aria-label="Längengrad (Longitude)"
+                  className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#0F2942] px-6 text-base font-extrabold text-white transition hover:bg-[#008080] disabled:opacity-60"
+            >
+              <Send className="h-5 w-5" aria-hidden="true" />
+              <span>{t.report.submitBarrier}</span>
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handlePlaceSubmit} className="mt-6 space-y-5">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="place-name"
+                  className="block text-sm font-extrabold text-[#0F2942]"
+                >
+                  {t.report.placeNameLabel} *
+                </label>
+                <input
+                  id="place-name"
+                  type="text"
+                  required
+                  value={placeName}
+                  onChange={(e) => setPlaceName(e.target.value)}
+                  placeholder={t.report.placeNamePlaceholder}
+                  className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-slate-300 px-4 text-base text-[#0F2942]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="place-category"
+                  className="block text-sm font-extrabold text-[#0F2942]"
+                >
+                  {t.report.categoryLabel}
+                </label>
+                <select
+                  id="place-category"
+                  value={category}
+                  onChange={(e) =>
+                    setCategory(e.target.value as LocationCategory)
+                  }
+                  className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-slate-300 bg-white px-4 text-base text-[#0F2942]"
+                >
+                  {CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {t.categories[cat]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="place-address"
+                className="block text-sm font-extrabold text-[#0F2942]"
+              >
+                {t.report.addressLabel} *
+              </label>
+              <input
+                id="place-address"
+                type="text"
+                required
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder={t.report.addressPlaceholder}
+                className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-slate-300 px-4 text-base text-[#0F2942]"
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="place-pavement"
+                  className="block text-sm font-extrabold text-[#0F2942]"
+                >
+                  {t.report.pavementLabel}
+                </label>
+                <select
+                  id="place-pavement"
+                  value={pavementType}
+                  onChange={(e) =>
+                    setPavementType(e.target.value as PavementType)
+                  }
+                  className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-slate-300 bg-white px-4 text-base text-[#0F2942]"
+                >
+                  {PAVEMENT_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="place-score"
+                  className="block text-sm font-extrabold text-[#0F2942]"
+                >
+                  {t.report.scoreLabel}
+                </label>
+                <select
+                  id="place-score"
+                  value={score}
+                  onChange={(e) =>
+                    setScore(Number(e.target.value) as 1 | 2 | 3 | 4 | 5)
+                  }
+                  className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-slate-300 bg-white px-4 text-base text-[#0F2942]"
+                >
+                  <option value={5}>5 / 5 — Vollständig barrierefrei</option>
+                  <option value={4}>4 / 5 — Gut zugänglich</option>
+                  <option value={3}>3 / 5 — Eingeschränkt zugänglich</option>
+                  <option value={2}>2 / 5 — Deutliche Barrieren</option>
+                  <option value={1}>1 / 5 — Schwer zugänglich</option>
+                </select>
+              </div>
+            </div>
+
+            <fieldset className="rounded-xl border-2 border-slate-300 p-4">
+              <legend className="px-2 text-sm font-extrabold text-[#0F2942]">
+                {t.report.featuresLabel}
+              </legend>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {[
+                  { label: t.home.ramp, checked: hasRamp, set: setHasRamp },
+                  {
+                    label: t.home.elevator,
+                    checked: hasElevator,
+                    set: setHasElevator,
+                  },
+                  {
+                    label: t.home.restroom,
+                    checked: hasRestroom,
+                    set: setHasRestroom,
+                  },
+                  {
+                    label: t.home.tactile,
+                    checked: hasTactile,
+                    set: setHasTactile,
+                  },
+                  {
+                    label: t.detail.autoDoorLabel,
+                    checked: autoDoor,
+                    set: setAutoDoor,
+                  },
+                  {
+                    label: t.report.audioSignalsLabel,
+                    checked: hasAudio,
+                    set: setHasAudio,
+                  },
+                ].map((item) => (
+                  <label
+                    key={item.label}
+                    className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold text-[#0F2942]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={item.checked}
+                      onChange={(e) => item.set(e.target.checked)}
+                      className="h-5 w-5 accent-[#008080]"
+                    />
+                    <span>{item.label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="place-steps"
+                  className="block text-sm font-extrabold text-[#0F2942]"
+                >
+                  {t.detail.stepsLabel}
+                </label>
+                <input
+                  id="place-steps"
+                  type="number"
+                  min={0}
+                  max={200}
+                  value={stepCount}
+                  onChange={(e) => setStepCount(Number(e.target.value))}
+                  className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-slate-300 px-4 text-base"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="place-door-width"
+                  className="block text-sm font-extrabold text-[#0F2942]"
+                >
+                  {t.detail.doorWidthLabel} (cm)
+                </label>
+                <input
+                  id="place-door-width"
+                  type="number"
+                  min={60}
+                  max={400}
+                  value={doorWidthCm}
+                  onChange={(e) => setDoorWidthCm(Number(e.target.value))}
+                  className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-slate-300 px-4 text-base"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="place-notes"
+                className="block text-sm font-extrabold text-[#0F2942]"
+              >
+                {t.report.notesLabel}
+              </label>
+              <textarea
+                id="place-notes"
+                rows={3}
+                value={communityNotes}
+                onChange={(e) => setCommunityNotes(e.target.value)}
+                placeholder={t.report.notesPlaceholder}
+                className="mt-1.5 w-full rounded-xl border-2 border-slate-300 p-4 text-base text-[#0F2942]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#008080] px-6 text-base font-extrabold text-white transition hover:bg-[#0F2942] disabled:opacity-60"
+            >
+              <MapPinPlus className="h-5 w-5" aria-hidden="true" />
+              <span>{t.report.submitPlace}</span>
+            </button>
+          </form>
+        )}
+      </section>
+
+      {/* Live Community Barrier Feed */}
+      <section className="rounded-2xl border-2 border-slate-300 bg-white p-6 shadow-sm">
+        <h2 className="text-lg font-extrabold text-[#0F2942]">
+          {t.report.recentReportsTitle} ({barrierReports.length})
+        </h2>
+        <div className="mt-4 space-y-3">
+          {barrierReports.map((rep) => {
+            const isResolved = rep.status === "resolved";
+            return (
+              <article
+                key={rep.id}
+                className={`rounded-xl border-2 p-4 ${
+                  isResolved
+                    ? "border-emerald-300 bg-emerald-50/50 opacity-85"
+                    : "border-slate-200 bg-slate-50"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-base font-extrabold text-[#0F2942]">
+                    {rep.title}
+                  </h3>
+                  <span
+                    className={`rounded-full px-3 py-0.5 text-xs font-extrabold ${
+                      isResolved
+                        ? "bg-emerald-100 text-emerald-950"
+                        : rep.severity === "critical"
+                          ? "bg-red-100 text-red-950"
+                          : "bg-amber-100 text-amber-950"
+                    }`}
+                  >
+                    {isResolved
+                      ? t.report.resolvedBadge
+                      : t.report.severities[rep.severity]}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs font-bold text-[#008080]">
+                  {rep.locationName} • {t.report.barrierTypes[rep.barrierType]}
+                </p>
+                <p className="mt-2 text-sm text-slate-800">{rep.description}</p>
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {isResolved ? (
+                    <button
+                      type="button"
+                      onClick={() => void reopenBarrierReport(rep.id)}
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border-2 border-[#0F2942] bg-white px-3 text-xs font-extrabold text-[#0F2942] hover:bg-slate-100"
+                    >
+                      <span>{t.report.reopenReport}</span>
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void markBarrierResolved(rep.id)}
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border-2 border-emerald-700 bg-emerald-50 px-3 text-xs font-extrabold text-emerald-950 hover:bg-emerald-100"
+                      >
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                        <span>{t.report.markResolved}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void confirmBarrierStillActive(rep.id)}
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border-2 border-amber-700 bg-amber-50 px-3 text-xs font-extrabold text-amber-950 hover:bg-amber-100"
+                      >
+                        <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                        <span>
+                          {t.report.stillActive} ({rep.stillActiveCount ?? 1})
+                        </span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}

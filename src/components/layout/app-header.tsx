@@ -1,0 +1,151 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Accessibility,
+  Contrast,
+  Eye,
+  HeartHandshake,
+  Info,
+  MapPin,
+  PlusCircle,
+  Type,
+} from "lucide-react";
+import { useAccessibility } from "@/context/accessibility-context";
+import { useLocale } from "@/context/locale-context";
+import { SUPPORTED_LOCALES } from "@/i18n";
+
+export function AppHeader() {
+  const pathname = usePathname();
+  const { locale, setLocale, t } = useLocale();
+  const { highContrast, toggleHighContrast, textScale, cycleTextScale } =
+    useAccessibility();
+
+  const navItems = [
+    { href: "/", label: t.nav.map, icon: MapPin },
+    { href: "/sehhilfe", label: t.nav.vision, icon: Eye },
+    { href: "/melden", label: t.nav.report, icon: PlusCircle },
+    { href: "/ueber", label: t.nav.about, icon: Info },
+  ];
+
+  const textScaleBadge =
+    textScale === "normal" ? "A" : textScale === "large" ? "A+" : "A++";
+
+  return (
+    <header className="sticky top-0 z-40 border-b-2 border-[#008080] bg-[#0F2942] text-white shadow-md">
+      {/* Top accessibility & civic utility bar */}
+      <div className="border-b border-white/15 bg-[#091A2B]">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-sm">
+          <div className="flex items-center gap-2 font-medium text-teal-200">
+            <HeartHandshake className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{t.app.nonProfitBadge}</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* High Contrast Toggle */}
+            <button
+              type="button"
+              onClick={toggleHighContrast}
+              aria-pressed={highContrast}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold transition ${
+                highContrast
+                  ? "border-yellow-300 bg-yellow-300 text-black"
+                  : "border-white/30 bg-white/10 text-white hover:bg-white/20"
+              }`}
+            >
+              <Contrast className="h-4 w-4" aria-hidden="true" />
+              <span>{t.app.highContrast}</span>
+            </button>
+
+            {/* Text Size Toggle */}
+            <button
+              type="button"
+              onClick={cycleTextScale}
+              aria-label={`${t.app.textSize}: ${textScaleBadge}`}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/30 bg-white/10 px-3 py-1 text-xs font-bold text-white transition hover:bg-white/20"
+            >
+              <Type className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {t.app.textSize} ({textScaleBadge})
+              </span>
+            </button>
+
+            {/* Language Switcher */}
+            <div
+              role="group"
+              aria-label={t.app.languageLabel}
+              className="inline-flex overflow-hidden rounded-lg border border-white/30 bg-white/10"
+            >
+              {SUPPORTED_LOCALES.map((item) => {
+                const active = locale === item.code;
+                return (
+                  <button
+                    key={item.code}
+                    type="button"
+                    onClick={() => setLocale(item.code)}
+                    aria-pressed={active}
+                    className={`min-h-10 min-w-11 px-2.5 text-xs font-bold transition ${
+                      active
+                        ? "bg-[#008080] text-white"
+                        : "text-slate-100 hover:bg-white/15"
+                    }`}
+                  >
+                    {item.nativeLabel}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main navigation bar */}
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
+        <Link
+          href="/"
+          className="flex min-h-12 items-center gap-3 rounded-xl px-1 transition hover:opacity-95"
+        >
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-teal-300 bg-[#008080] text-white shadow-sm">
+            <Accessibility className="h-7 w-7" aria-hidden="true" />
+          </div>
+          <div>
+            <span className="block text-lg font-extrabold tracking-tight sm:text-xl">
+              {t.app.title}
+            </span>
+            <span className="hidden text-xs text-slate-200 sm:block">
+              {t.app.subtitle}
+            </span>
+          </div>
+        </Link>
+
+        {/* Desktop Nav */}
+        <nav aria-label="Hauptnavigation" className="hidden items-center gap-2 md:flex">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive =
+              item.href === "/"
+                ? pathname === "/" || pathname.startsWith("/ort/")
+                : pathname.startsWith(item.href);
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={`inline-flex min-h-12 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
+                  isActive
+                    ? "bg-[#008080] text-white ring-2 ring-teal-200"
+                    : "text-slate-100 hover:bg-white/15"
+                }`}
+              >
+                <Icon className="h-5 w-5" aria-hidden="true" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+    </header>
+  );
+}

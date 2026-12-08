@@ -1,0 +1,52 @@
+import type { Metadata, Viewport } from "next";
+import { AppProviders } from "@/context/app-providers";
+import { AppHeader } from "@/components/layout/app-header";
+import { BottomNav } from "@/components/layout/bottom-nav";
+import { PwaRegister } from "@/components/layout/pwa-register";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Barrierefreies Trier — Barrierefreie Navigation & KI-Sehhilfe",
+  description:
+    "Gemeinnützige Open-Source-PWA für barrierefreie Orte, 3D-Eingangsvorschauen, KI-Sehhilfe und Hindernismeldungen in Trier.",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: "/icons/icon-192.svg",
+    apple: "/icons/icon-192.svg",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0F2942",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="de-DE" dir="ltr" data-text-scale="normal">
+      <body className="min-h-screen bg-[var(--civic-bg)] text-[var(--civic-text)] antialiased">
+        <AppProviders>
+          <PwaRegister />
+          <a href="#main-content" className="skip-link">
+            Direkt zum Hauptinhalt springen
+          </a>
+          <div className="flex min-h-screen flex-col">
+            <AppHeader />
+            <main
+              id="main-content"
+              className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-6 md:pb-12"
+            >
+              {children}
+            </main>
+            <BottomNav />
+          </div>
+        </AppProviders>
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,338 @@
+import {
+  addDoc,
+  collection,
+  doc,
+  getDocs,
+  onSnapshot,
+  orderBy,
+  query,
+  updateDoc,
+} from "firebase/firestore";
+import {
+  ensureAnonymousAuth,
+  getFirebaseDb,
+  isFirebaseConfigured,
+} from "@/data/firebase/config";
+import {
+  SEEDED_BARRIER_REPORTS,
+  SEEDED_TRIER_LOCATIONS,
+} from "@/data/seed/trier-locations";
+import type { TrierLocation } from "@/domain/models/location";
+import type { BarrierReport, NewLocationInput } from "@/domain/models/report";
+import type { AccessibilityRepository } from "@/domain/repositories/accessibility-repository";
+
+const LOCAL_LOCATIONS_KEY = "bt_custom_locations_v1";
+const LOCAL_REPORTS_KEY = "bt_barrier_reports_v1";
+const LOCAL_REPORT_OVERRIDES_KEY = "bt_barrier_overrides_v1";
+
+function safeReadLocal<T>(key: string, fallback: T): T {
+  if (typeof window === "undefined") return fallback;
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function safeWriteLocal<T>(key: string, data: T): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(data));
+  } catch {
+    // Ignore storage quota errors in restricted/private browsing
+  }
+}
+
+function buildLocationFromInput(
+  id: string,
+  input: NewLocationInput
+): TrierLocation {
+  const stepStatus =
+    input.stepCount === 0
+      ? "good"
+      : input.stepCount <= 2
+        ? "warning"
+        : "barrier";
+
+  return {
+    id,
+    name: input.name.trim(),
+    category: input.category,
+    address: input.address.trim(),
+    coordinates: input.coordinates,
+    hasWheelchairRamp: input.hasWheelchairRamp,
+    hasElevator: input.hasElevator,
+    hasAccessibleRestroom: input.hasAccessibleRestroom,
+    hasTactileGuidance: input.hasTactileGuidance,
+    hasAudioSignals: input.hasAudioSignals,
+    pavementType: input.pavementType,
+    accessibilityScore: input.accessibilityScore,
+    communityNotes: input.communityNotes.trim(),
+    isCommunityAdded: true,
+    updatedAt: new Date().toISOString(),
+    entrancePreview: {
+      entranceType:
+        input.stepCount === 0
+          ? "Stufenloser Zugang (Community-Eintrag)"
+          : `Eingang mit ${input.stepCount} Stufe(n)`,
+      stepCount: input.stepCount,
+      rampSlopePercent: input.hasWheelchairRamp ? 6 : undefined,
+      doorWidthCm: input.doorWidthCm,
+      automaticDoor: input.automaticDoor,
+      angles: [
+        {
+          id: "front",
+          title: "Eingangsbereich",
+          caption: input.communityNotes.trim() || "Von der Trierer Community gemeldeter Ort.",
+          surfaceNote: input.pavementType,
+        },
+      ],
+      hotspots: [
+        {
+          id: `${id}-hs-1`,
+          label:
+            input.stepCount === 0
+              ? "Stufenloser Eingang"
+              : `${input.stepCount} Stufe(n) am Zugang`,
+          status: stepStatus,
+          detail: `Türbreite ca. ${input.doorWidthCm} cm (${input.automaticDoor ? "Automatik-Tür" : "manuelle Tür"}).`,
+          x: 50,
+          y: 46,
+        },
+        {
+          id: `${id}-hs-2`,
+          label: input.pavementType,
+          status:
+            input.pavementType.includes("Kopfsteinpflaster") ? "warning" : "good",
+          detail: "Bodenbelag direkt vor dem Eingangsbereich.",
+          x: 30,
+          y: 76,
+        },
+      ],
+    },
+  };
+}
+
+class HybridAccessibilityRepository implements AccessibilityRepository {
+  isCloudSynced(): boolean {
+    return isFirebaseConfigured();
+  }
+
+  async getLocations(): Promise<TrierLocation[]> {
+    const localAdded = safeReadLocal<TrierLocation[]>(LOCAL_LOCATIONS_KEY, []);
+    const db = getFirebaseDb();
+
+    if (db) {
+      try {
+        const snapshot = await getDocs(
+          query(collection(db, "locations"), orderBy("updatedAt", "desc"))
+        );
+        const cloudLocations: TrierLocation[] = snapshot.docs.map((doc) => ({
+          ...(doc.data() as Omit<TrierLocation, "id">),
+          id: doc.id,
+        }));
+        const mergedMap = new Map<string, TrierLocation>();
+        for (const loc of [...SEEDED_TRIER_LOCATIONS, ...cloudLocations]) {
+          mergedMap.set(loc.id, loc);
+        }
+        return Array.from(mergedMap.values());
+      } catch {
+        // Gracefully fall back to seed + localStorage if Firestore is unreachable
+      }
+    }
+
+    return [...localAdded, ...SEEDED_TRIER_LOCATIONS];
+  }
+
+  async getLocationById(id: string): Promise<TrierLocation | undefined> {
+    const all = await this.getLocations();
+    return all.find((loc) => loc.id === id);
+  }
+
+  async addLocation(input: NewLocationInput): Promise<TrierLocation> {
+    const tempId = `loc-${Date.now()}`;
+    const newLocation = buildLocationFromInput(tempId, input);
+    const db = getFirebaseDb();
+
+    if (db) {
+      try {
+        const uid = await ensureAnonymousAuth();
+        const { id: _unused, ...payload } = newLocation;
+        const docRef = await addDoc(collection(db, "locations"), {
+          ...payload,
+          createdBy: uid ?? "anonymous",
+        });
+        return { ...newLocation, id: docRef.id };
+      } catch {
+        // Fallback to local persistence
+      }
+    }
+
+    const existing = safeReadLocal<TrierLocation[]>(LOCAL_LOCATIONS_KEY, []);
+    safeWriteLocal(LOCAL_LOCATIONS_KEY, [newLocation, ...existing]);
+    return newLocation;
+  }
+
+  async getBarrierReports(): Promise<BarrierReport[]> {
+    const localReports = safeReadLocal<BarrierReport[]>(LOCAL_REPORTS_KEY, []);
+    const overrides = safeReadLocal<
+      Record<string, Partial<Pick<BarrierReport, "status" | "stillActiveCount">>>
+    >(LOCAL_REPORT_OVERRIDES_KEY, {});
+    const applyOverrides = (list: BarrierReport[]) =>
+      list.map((rep) => ({ ...rep, ...(overrides[rep.id] ?? {}) }));
+
+    const db = getFirebaseDb();
+
+    if (db) {
+      try {
+        const snapshot = await getDocs(
+          query(collection(db, "barrierReports"), orderBy("reportedAt", "desc"))
+        );
+        const cloudReports: BarrierReport[] = snapshot.docs.map((doc) => ({
+          ...(doc.data() as Omit<BarrierReport, "id">),
+          id: doc.id,
+        }));
+        return applyOverrides([...cloudReports, ...SEEDED_BARRIER_REPORTS]);
+      } catch {
+        // Fallback to local
+      }
+    }
+
+    return applyOverrides([...localReports, ...SEEDED_BARRIER_REPORTS]);
+  }
+
+  async updateBarrierReport(
+    id: string,
+    patch: Partial<Pick<BarrierReport, "status" | "stillActiveCount">>
+  ): Promise<void> {
+    const overrides = safeReadLocal<
+      Record<string, Partial<Pick<BarrierReport, "status" | "stillActiveCount">>>
+    >(LOCAL_REPORT_OVERRIDES_KEY, {});
+    overrides[id] = { ...(overrides[id] ?? {}), ...patch };
+    safeWriteLocal(LOCAL_REPORT_OVERRIDES_KEY, overrides);
+
+    const db = getFirebaseDb();
+    if (db && patch.status) {
+      try {
+        await updateDoc(doc(db, "barrierReports", id), {
+          status: patch.status,
+        });
+      } catch {
+        // Seeded or non-owned cloud doc stays updated locally
+      }
+    }
+  }
+
+  async addBarrierReport(
+    report: Omit<BarrierReport, "id" | "reportedAt" | "status">
+  ): Promise<BarrierReport> {
+    const newReport: BarrierReport = {
+      ...report,
+      id: `rep-${Date.now()}`,
+      reportedAt: new Date().toISOString(),
+      status: "active",
+    };
+
+    const db = getFirebaseDb();
+    if (db) {
+      try {
+        const uid = await ensureAnonymousAuth();
+        const { id: _unused, photoDataUrl: _inlinePhoto, ...payload } = newReport;
+        const docRef = await addDoc(collection(db, "barrierReports"), {
+          ...payload,
+          createdBy: uid ?? "anonymous",
+        });
+        return { ...newReport, id: docRef.id };
+      } catch {
+        // Fallback to local
+      }
+    }
+
+    const existing = safeReadLocal<BarrierReport[]>(LOCAL_REPORTS_KEY, []);
+    safeWriteLocal(LOCAL_REPORTS_KEY, [newReport, ...existing]);
+    return newReport;
+  }
+}
+
+export const accessibilityRepository: AccessibilityRepository & {
+  subscribeToLiveUpdates: (callbacks: {
+    onLocations: (locations: TrierLocation[]) => void;
+    onBarriers: (reports: BarrierReport[]) => void;
+  }) => () => void;
+} = Object.assign(new HybridAccessibilityRepository(), {
+  subscribeToLiveUpdates(callbacks: {
+    onLocations: (locations: TrierLocation[]) => void;
+    onBarriers: (reports: BarrierReport[]) => void;
+  }) {
+    const unsubs: (() => void)[] = [];
+    const db = getFirebaseDb();
+
+    if (db) {
+      const unsubLoc = onSnapshot(
+        query(collection(db, "locations"), orderBy("updatedAt", "desc")),
+        (snap) => {
+          const cloudLocs: TrierLocation[] = snap.docs.map((d) => ({
+            ...(d.data() as Omit<TrierLocation, "id">),
+            id: d.id,
+          }));
+          const merged = new Map<string, TrierLocation>();
+          for (const loc of [...SEEDED_TRIER_LOCATIONS, ...cloudLocs]) {
+            merged.set(loc.id, loc);
+          }
+          callbacks.onLocations(Array.from(merged.values()));
+        },
+        () => {
+          // Ignore transient offline listener errors
+        }
+      );
+      const unsubRep = onSnapshot(
+        query(collection(db, "barrierReports"), orderBy("reportedAt", "desc")),
+        (snap) => {
+          const cloudReps: BarrierReport[] = snap.docs.map((d) => ({
+            ...(d.data() as Omit<BarrierReport, "id">),
+            id: d.id,
+          }));
+          const overrides = safeReadLocal<
+            Record<
+              string,
+              Partial<Pick<BarrierReport, "status" | "stillActiveCount">>
+            >
+          >(LOCAL_REPORT_OVERRIDES_KEY, {});
+          callbacks.onBarriers(
+            [...cloudReps, ...SEEDED_BARRIER_REPORTS].map((r) => ({
+              ...r,
+              ...(overrides[r.id] ?? {}),
+            }))
+          );
+        },
+        () => {
+          // Ignore transient offline listener errors
+        }
+      );
+      unsubs.push(unsubLoc, unsubRep);
+    } else if (typeof window !== "undefined") {
+      // Real-time cross-tab sync in local mode
+      const onStorage = (e: StorageEvent) => {
+        if (
+          e.key === LOCAL_LOCATIONS_KEY ||
+          e.key === LOCAL_REPORTS_KEY ||
+          e.key === LOCAL_REPORT_OVERRIDES_KEY
+        ) {
+          void accessibilityRepository
+            .getLocations()
+            .then(callbacks.onLocations);
+          void accessibilityRepository
+            .getBarrierReports()
+            .then(callbacks.onBarriers);
+        }
+      };
+      window.addEventListener("storage", onStorage);
+      unsubs.push(() => window.removeEventListener("storage", onStorage));
+    }
+
+    return () => {
+      for (const fn of unsubs) fn();
+    };
+  },
+});
