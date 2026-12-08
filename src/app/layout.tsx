@@ -39,7 +39,7 @@ export default function RootLayout({
             <AppHeader />
             <main
               id="main-content"
-              className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-6 md:pb-12"
+              className="mx-auto w-full max-w-7xl flex-1 overflow-x-hidden px-3 pb-24 pt-4 sm:px-4 sm:pt-6 md:pb-12"
             >
               {children}
             </main>

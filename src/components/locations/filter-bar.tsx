@@ -31,7 +31,7 @@ export function FilterBar({ activeFilter, onChange }: FilterBarProps) {
     <div
       role="group"
       aria-label={t.home.filtersLabel}
-      className="flex flex-wrap gap-2.5"
+      className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2.5"
     >
       {chips.map((chip) => {
         const Icon = chip.icon;
@@ -43,13 +43,13 @@ export function FilterBar({ activeFilter, onChange }: FilterBarProps) {
             type="button"
             onClick={() => onChange(chip.id)}
             aria-pressed={selected}
-            className={`inline-flex min-h-12 items-center gap-2 rounded-xl border-2 px-4 py-2 text-sm font-bold transition ${
+            className={`inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl border-2 px-2 py-2 text-center text-[11px] font-bold leading-tight transition sm:justify-start sm:gap-2 sm:px-4 sm:text-sm ${
               selected
                 ? "border-[#0F2942] bg-[#0F2942] text-white shadow-sm"
                 : "border-slate-300 bg-white text-[#0F2942] hover:border-[#008080] hover:bg-teal-50"
             }`}
           >
-            <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <Icon className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" aria-hidden="true" />
             <span>{chip.label}</span>
           </button>
         );

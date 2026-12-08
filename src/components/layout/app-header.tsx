@@ -33,16 +33,16 @@ export function AppHeader() {
     textScale === "normal" ? "A" : textScale === "large" ? "A+" : "A++";
 
   return (
-    <header className="sticky top-0 z-40 border-b-2 border-[#008080] bg-[#0F2942] text-white shadow-md">
+    <header className="z-40 border-b-2 border-[#008080] bg-[#0F2942] text-white shadow-md md:sticky md:top-0">
       {/* Top accessibility & civic utility bar */}
       <div className="border-b border-white/15 bg-[#091A2B]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-sm">
-          <div className="flex items-center gap-2 font-medium text-teal-200">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-sm sm:px-4">
+          <div className="hidden items-center gap-2 font-medium text-teal-200 sm:flex">
             <HeartHandshake className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{t.app.nonProfitBadge}</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center justify-between gap-1.5 sm:w-auto sm:justify-end sm:gap-2">
             {/* High Contrast Toggle */}
             <button
               type="button"
@@ -101,16 +101,16 @@ export function AppHeader() {
       </div>
 
       {/* Main navigation bar */}
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2.5 sm:gap-4 sm:px-4 sm:py-3">
         <Link
           href="/"
-          className="flex min-h-12 items-center gap-3 rounded-xl px-1 transition hover:opacity-95"
+          className="flex min-h-11 items-center gap-2.5 rounded-xl px-1 transition hover:opacity-95 sm:min-h-12 sm:gap-3"
         >
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-teal-300 bg-[#008080] text-white shadow-sm">
-            <Accessibility className="h-7 w-7" aria-hidden="true" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-teal-300 bg-[#008080] text-white shadow-sm sm:h-12 sm:w-12">
+            <Accessibility className="h-6 w-6 sm:h-7 sm:w-7" aria-hidden="true" />
           </div>
           <div>
-            <span className="block text-lg font-extrabold tracking-tight sm:text-xl">
+            <span className="block text-base font-extrabold tracking-tight sm:text-xl">
               {t.app.title}
             </span>
             <span className="hidden text-xs text-slate-200 sm:block">
