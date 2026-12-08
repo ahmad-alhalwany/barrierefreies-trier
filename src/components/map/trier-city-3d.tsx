@@ -139,6 +139,7 @@ export default function TrierCity3D({
     title: string;
     detail: string;
     isBarrier?: boolean;
+    isExample?: boolean;
     locationId?: string;
     distance?: number;
   } | null>(null);
@@ -219,6 +220,7 @@ export default function TrierCity3D({
       title: rep.title,
       detail: summary,
       isBarrier: true,
+      isExample: rep.isExample,
       distance: dist,
     });
 
@@ -272,7 +274,21 @@ export default function TrierCity3D({
     );
 
     map.on("load", () => {
-      // Enhance real 3D extruded buildings across all of Trier
+      if (locations.length > 0) {
+        const initialBounds = new maplibregl.LngLatBounds();
+        for (const loc of locations) {
+          initialBounds.extend([loc.coordinates.lng, loc.coordinates.lat]);
+        }
+        map.fitBounds(initialBounds, {
+          padding: 56,
+          maxZoom: 15.5,
+          pitch: 58,
+          bearing: -22,
+          duration: 0,
+        });
+      }
+
+      // Enhance 3D extruded buildings from OpenStreetMap building data
       const layers = map.getStyle().layers ?? [];
       const has3dLayer = layers.some((l) => l.type === "fill-extrusion");
       if (!has3dLayer) {
@@ -658,14 +674,14 @@ export default function TrierCity3D({
       </div>
 
       {/* Controls */}
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
         <button
           type="button"
           onClick={() => {
             if (!isTourRunning && gpsActive) toggleGps();
             setIsTourRunning((v) => !v);
           }}
-          className={`inline-flex min-h-12 items-center gap-2 rounded-xl px-4 text-sm font-extrabold text-white transition ${
+          className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold text-white transition sm:min-h-12 sm:justify-start sm:px-4 sm:text-sm ${
             isTourRunning
               ? "bg-amber-600 hover:bg-amber-700"
               : "bg-[#008080] hover:bg-[#0F2942]"
@@ -673,75 +689,77 @@ export default function TrierCity3D({
         >
           {isTourRunning ? (
             <>
-              <Pause className="h-5 w-5" aria-hidden="true" />
+              <Pause className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" aria-hidden="true" />
               <span>{copy.pauseTour}</span>
             </>
           ) : (
             <>
-              <Play className="h-5 w-5" aria-hidden="true" />
+              <Play className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" aria-hidden="true" />
               <span>{copy.startTour}</span>
             </>
           )}
         </button>
 
-        <button
-          type="button"
-          onClick={toggleGps}
-          className={`inline-flex min-h-12 items-center gap-2 rounded-xl border-2 px-4 text-sm font-extrabold transition ${
-            gpsActive
-              ? "border-blue-700 bg-blue-700 text-white"
-              : "border-[#0F2942] bg-white text-[#0F2942] hover:bg-slate-100"
-          }`}
-        >
-          <Navigation className="h-5 w-5" aria-hidden="true" />
-          <span>{gpsActive ? copy.stopGps : copy.startGps}</span>
-        </button>
+        <div className="grid grid-cols-2 gap-2 sm:contents">
+          <button
+            type="button"
+            onClick={toggleGps}
+            className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2 text-center text-xs font-extrabold leading-tight transition sm:min-h-12 sm:justify-start sm:gap-2 sm:px-4 sm:text-sm ${
+              gpsActive
+                ? "border-blue-700 bg-blue-700 text-white"
+                : "border-[#0F2942] bg-white text-[#0F2942] hover:bg-slate-100"
+            }`}
+          >
+            <Navigation className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" aria-hidden="true" />
+            <span>{gpsActive ? copy.stopGps : copy.startGps}</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setShowCrowdLayer((v) => !v)}
-          aria-pressed={showCrowdLayer}
-          className={`inline-flex min-h-12 items-center gap-2 rounded-xl border-2 px-4 text-sm font-extrabold transition ${
-            showCrowdLayer
-              ? "border-amber-700 bg-amber-50 text-amber-950"
-              : "border-slate-300 bg-white text-slate-700"
-          }`}
-        >
-          <Users className="h-5 w-5" aria-hidden="true" />
-          <span>{showCrowdLayer ? copy.crowdLayerOn : copy.crowdLayerOff}</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setShowCrowdLayer((v) => !v)}
+            aria-pressed={showCrowdLayer}
+            className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2 text-center text-xs font-extrabold leading-tight transition sm:min-h-12 sm:justify-start sm:gap-2 sm:px-4 sm:text-sm ${
+              showCrowdLayer
+                ? "border-amber-700 bg-amber-50 text-amber-950"
+                : "border-slate-300 bg-white text-slate-700"
+            }`}
+          >
+            <Users className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" aria-hidden="true" />
+            <span>{showCrowdLayer ? copy.crowdLayerOn : copy.crowdLayerOff}</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setAudioEnabled((v) => !v)}
-          aria-pressed={audioEnabled}
-          className={`inline-flex min-h-12 items-center gap-2 rounded-xl border-2 px-4 text-sm font-extrabold transition ${
-            audioEnabled
-              ? "border-emerald-700 bg-emerald-50 text-emerald-950"
-              : "border-slate-300 bg-slate-100 text-slate-700"
-          }`}
-        >
-          {audioEnabled ? (
-            <Volume2 className="h-5 w-5" aria-hidden="true" />
-          ) : (
-            <VolumeX className="h-5 w-5" aria-hidden="true" />
-          )}
-          <span>{audioEnabled ? copy.audioOn : copy.audioOff}</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setAudioEnabled((v) => !v)}
+            aria-pressed={audioEnabled}
+            className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2 text-center text-xs font-extrabold leading-tight transition sm:min-h-12 sm:justify-start sm:gap-2 sm:px-4 sm:text-sm ${
+              audioEnabled
+                ? "border-emerald-700 bg-emerald-50 text-emerald-950"
+                : "border-slate-300 bg-slate-100 text-slate-700"
+            }`}
+          >
+            {audioEnabled ? (
+              <Volume2 className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" aria-hidden="true" />
+            ) : (
+              <VolumeX className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" aria-hidden="true" />
+            )}
+            <span>{audioEnabled ? copy.audioOn : copy.audioOff}</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setFollowCamera((v) => !v)}
-          aria-pressed={followCamera}
-          className={`inline-flex min-h-12 items-center gap-2 rounded-xl border-2 px-3.5 text-xs font-extrabold transition ${
-            followCamera
-              ? "border-[#0F2942] bg-[#0F2942] text-white"
-              : "border-slate-300 bg-white text-[#0F2942]"
-          }`}
-        >
-          <Video className="h-4 w-4" aria-hidden="true" />
-          <span>{copy.followCam}</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setFollowCamera((v) => !v)}
+            aria-pressed={followCamera}
+            className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2 text-center text-xs font-extrabold leading-tight transition sm:min-h-12 sm:justify-start sm:gap-2 sm:px-3.5 ${
+              followCamera
+                ? "border-[#0F2942] bg-[#0F2942] text-white"
+                : "border-slate-300 bg-white text-[#0F2942]"
+            }`}
+          >
+            <Video className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{copy.followCam}</span>
+          </button>
+        </div>
       </div>
 
       {gpsStatusMsg && (
@@ -754,18 +772,16 @@ export default function TrierCity3D({
       )}
 
       {/* Real 3D OpenStreetMap City Viewport (MapLibre GL) */}
-      <div className="relative h-[500px] w-full overflow-hidden rounded-2xl border-2 border-[#0F2942] bg-slate-100 sm:h-[580px]">
+      <div className="relative h-[380px] w-full overflow-hidden rounded-2xl border-2 border-[#0F2942] bg-slate-100 sm:h-[480px] lg:h-[560px]">
         <div
           ref={mapContainerRef}
           className="h-full w-full"
           aria-label={copy.title}
         />
 
-        <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-wrap gap-2">
-          <span className="rounded-lg bg-[#0F2942]/90 px-3 py-1.5 text-xs font-bold text-white shadow">
-            {isTourRunning
-              ? copy.tourRunning
-              : "Real 3D Trier • OpenStreetMap / OpenFreeMap"}
+        <div className="pointer-events-none absolute left-3 right-14 top-3 z-10 flex flex-wrap gap-2">
+          <span className="max-w-full rounded-lg bg-[#0F2942]/90 px-3 py-1.5 text-xs font-bold leading-snug text-white shadow">
+            {isTourRunning ? copy.tourRunning : copy.osmModelBadge}
           </span>
         </div>
       </div>
@@ -782,7 +798,7 @@ export default function TrierCity3D({
           }`}
         >
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-sm font-extrabold">
+            <div className="flex flex-wrap items-center gap-2 text-sm font-extrabold">
               {activeNarration.isBarrier ? (
                 <AlertTriangle
                   className="h-5 w-5 shrink-0 text-amber-700"
@@ -795,6 +811,11 @@ export default function TrierCity3D({
                 />
               )}
               <span>{activeNarration.title}</span>
+              {activeNarration.isExample && (
+                <span className="rounded-full border border-slate-400 bg-white px-2 py-0.5 text-[11px] font-bold text-slate-800">
+                  {t.report.exampleTag}
+                </span>
+              )}
               {activeNarration.distance !== undefined && (
                 <span className="rounded-full bg-white px-2 py-0.5 text-xs font-extrabold">
                   ~{activeNarration.distance} {copy.metersAway}
@@ -819,18 +840,18 @@ export default function TrierCity3D({
       )}
 
       {/* Live Crowd / Congestion Meter Panel */}
-      <div className="rounded-2xl border-2 border-slate-300 bg-slate-50 p-4 sm:p-5">
+      <div className="rounded-2xl border-2 border-slate-300 bg-slate-50 p-3.5 sm:p-5">
         <div>
           <h3 className="flex items-center gap-2 text-base font-extrabold text-[#0F2942]">
-            <Users className="h-5 w-5 text-[#008080]" aria-hidden="true" />
+            <Users className="h-5 w-5 shrink-0 text-[#008080]" aria-hidden="true" />
             <span>{copy.crowdPanelTitle}</span>
           </h3>
-          <p className="mt-0.5 text-xs text-slate-700">
+          <p className="mt-1 text-xs leading-relaxed text-slate-700">
             {copy.crowdPanelSubtitle}
           </p>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {locations.map((loc) => {
             const pct = crowdMap[loc.id] ?? 45;
             const lvl = getCrowdLevel(pct);
@@ -850,53 +871,55 @@ export default function TrierCity3D({
             return (
               <div
                 key={loc.id}
-                className="rounded-xl border border-slate-300 bg-white p-3.5 shadow-xs"
+                className="flex min-w-0 flex-col justify-between rounded-xl border border-slate-300 bg-white p-3.5 shadow-xs"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => flyToLocation(loc)}
-                    className="truncate text-start text-sm font-extrabold text-[#0F2942] hover:text-[#008080]"
-                  >
-                    {loc.name}
-                  </button>
-                  <span
-                    className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-extrabold ${badgeColor}`}
-                  >
-                    {crowdLabelText(pct)} ({pct}%)
-                  </span>
+                <div>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => flyToLocation(loc)}
+                      className="min-w-0 flex-1 break-words text-start text-sm font-extrabold leading-snug text-[#0F2942] hover:text-[#008080]"
+                    >
+                      {loc.name}
+                    </button>
+                    <span
+                      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${badgeColor}`}
+                    >
+                      {crowdLabelText(pct)} ({pct}%)
+                    </span>
+                  </div>
+
+                  <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
                 </div>
 
-                <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
-                  <div
-                    className={`h-full rounded-full transition-all duration-300 ${barColor}`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-
-                <div className="mt-2.5 flex items-center justify-between gap-1.5 text-[11px]">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px]">
                   <span className="font-bold text-slate-600">
                     {copy.crowdUpdatePrompt}
                   </span>
-                  <div className="flex gap-1">
+                  <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
                       onClick={() => updateCrowd(loc.id, 22)}
-                      className="min-h-8 rounded-lg border border-emerald-700 bg-emerald-50 px-2 font-extrabold text-emerald-950 hover:bg-emerald-100"
+                      className="min-h-8 rounded-lg border border-emerald-700 bg-emerald-50 px-2.5 py-1 font-extrabold text-emerald-950 transition hover:bg-emerald-100"
                     >
                       {copy.crowdLow}
                     </button>
                     <button
                       type="button"
                       onClick={() => updateCrowd(loc.id, 55)}
-                      className="min-h-8 rounded-lg border border-amber-700 bg-amber-50 px-2 font-extrabold text-amber-950 hover:bg-amber-100"
+                      className="min-h-8 rounded-lg border border-amber-700 bg-amber-50 px-2.5 py-1 font-extrabold text-amber-950 transition hover:bg-amber-100"
                     >
                       {copy.crowdMedium}
                     </button>
                     <button
                       type="button"
                       onClick={() => updateCrowd(loc.id, 88)}
-                      className="min-h-8 rounded-lg border border-red-700 bg-red-50 px-2 font-extrabold text-red-950 hover:bg-red-100"
+                      className="min-h-8 rounded-lg border border-red-700 bg-red-50 px-2.5 py-1 font-extrabold text-red-950 transition hover:bg-red-100"
                     >
                       {copy.crowdHigh}
                     </button>

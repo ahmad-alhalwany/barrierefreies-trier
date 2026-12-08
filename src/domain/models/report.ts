@@ -22,6 +22,7 @@ export interface BarrierReport {
   reportedAt: string;
   status: "active" | "resolved";
   stillActiveCount?: number;
+  isExample?: boolean;
 }
 
 export interface NewLocationInput {

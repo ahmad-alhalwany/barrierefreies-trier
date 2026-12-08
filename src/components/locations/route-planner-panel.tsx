@@ -138,7 +138,7 @@ export function RoutePlannerPanel({
 
       {/* A -> B Selectors */}
       <div className="mt-4 grid items-end gap-3 md:grid-cols-12">
-        <div className="md:col-span-5">
+        <div className="min-w-0 md:col-span-5">
           <label
             htmlFor="route-from"
             className="block text-xs font-extrabold text-[#0F2942]"
@@ -149,7 +149,7 @@ export function RoutePlannerPanel({
             id="route-from"
             value={fromId}
             onChange={(e) => setFromId(e.target.value)}
-            className="mt-1 min-h-12 w-full rounded-xl border-2 border-slate-300 bg-white px-3 text-sm font-bold text-[#0F2942]"
+            className="mt-1 min-h-12 w-full truncate rounded-xl border-2 border-slate-300 bg-white px-3 text-sm font-bold text-[#0F2942]"
           >
             {locations.map((loc) => (
               <option key={loc.id} value={loc.id}>
@@ -164,13 +164,13 @@ export function RoutePlannerPanel({
             type="button"
             onClick={handleSwap}
             aria-label={copy.swapLabel}
-            className="inline-flex h-12 w-12 items-center justify-center rounded-xl border-2 border-[#0F2942] bg-slate-50 text-[#0F2942] hover:bg-slate-100"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border-2 border-[#0F2942] bg-slate-50 text-[#0F2942] hover:bg-slate-100 md:h-12 md:w-12"
           >
-            <ArrowLeftRight className="h-5 w-5" aria-hidden="true" />
+            <ArrowLeftRight className="h-5 w-5 rotate-90 md:rotate-0" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="md:col-span-5">
+        <div className="min-w-0 md:col-span-5">
           <label
             htmlFor="route-to"
             className="block text-xs font-extrabold text-[#0F2942]"
@@ -181,7 +181,7 @@ export function RoutePlannerPanel({
             id="route-to"
             value={toId}
             onChange={(e) => setToId(e.target.value)}
-            className="mt-1 min-h-12 w-full rounded-xl border-2 border-slate-300 bg-white px-3 text-sm font-bold text-[#0F2942]"
+            className="mt-1 min-h-12 w-full truncate rounded-xl border-2 border-slate-300 bg-white px-3 text-sm font-bold text-[#0F2942]"
           >
             {locations.map((loc) => (
               <option key={loc.id} value={loc.id}>
@@ -191,7 +191,7 @@ export function RoutePlannerPanel({
           </select>
         </div>
 
-        <div className="md:col-span-1">
+        <div className="hidden md:block md:col-span-1">
           <button
             type="button"
             onClick={handleCalculate}
@@ -205,14 +205,14 @@ export function RoutePlannerPanel({
       </div>
 
       {/* Smart Accessibility Avoidance Toggles */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-3">
+      <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-2.5">
           <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-extrabold text-[#0F2942]">
             <input
               type="checkbox"
               checked={avoidCobblestones}
               onChange={(e) => setAvoidCobblestones(e.target.checked)}
-              className="h-4 w-4 accent-[#008080]"
+              className="h-4 w-4 shrink-0 accent-[#008080]"
             />
             <span>{copy.avoidCobblestones}</span>
           </label>
@@ -222,7 +222,7 @@ export function RoutePlannerPanel({
               type="checkbox"
               checked={avoidBarriers}
               onChange={(e) => setAvoidBarriers(e.target.checked)}
-              className="h-4 w-4 accent-[#008080]"
+              className="h-4 w-4 shrink-0 accent-[#008080]"
             />
             <span>{copy.avoidBarriers}</span>
           </label>
@@ -232,9 +232,9 @@ export function RoutePlannerPanel({
           type="button"
           onClick={handleCalculate}
           disabled={fromId === toId}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#0F2942] px-4 text-xs font-extrabold text-white transition hover:bg-[#008080] disabled:opacity-40"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0F2942] px-4 text-xs font-extrabold text-white transition hover:bg-[#008080] disabled:opacity-40 sm:w-auto"
         >
-          <Navigation className="h-4 w-4" aria-hidden="true" />
+          <Navigation className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{copy.calculateBtn}</span>
         </button>
       </div>
@@ -288,9 +288,9 @@ export function RoutePlannerPanel({
               {activeRoute.steps.map((step, idx) => (
                 <li
                   key={`${step.streetName}-${idx}`}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
                 >
-                  <span className="font-bold text-[#0F2942]">
+                  <span className="min-w-0 flex-1 break-words font-bold text-[#0F2942]">
                     {idx + 1}. {step.streetName} ({step.distanceMeters} m)
                   </span>
                   <span

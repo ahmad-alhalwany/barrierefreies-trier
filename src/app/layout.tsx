@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { AppProviders } from "@/context/app-providers";
+import { AppFooter } from "@/components/layout/app-footer";
 import { AppHeader } from "@/components/layout/app-header";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { PwaRegister } from "@/components/layout/pwa-register";
@@ -39,10 +40,11 @@ export default function RootLayout({
             <AppHeader />
             <main
               id="main-content"
-              className="mx-auto w-full max-w-7xl flex-1 overflow-x-hidden px-3 pb-24 pt-4 sm:px-4 sm:pt-6 md:pb-12"
+              className="mx-auto w-full max-w-7xl flex-1 overflow-x-hidden px-3 pb-8 pt-4 sm:px-4 sm:pt-6 md:pb-10"
             >
               {children}
             </main>
+            <AppFooter />
             <BottomNav />
           </div>
         </AppProviders>

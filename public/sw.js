@@ -1,4 +1,4 @@
-const CACHE_NAME = "barrierefreies-trier-v1";
+const CACHE_NAME = "barrierefreies-trier-v2";
 const STATIC_ASSETS = ["/", "/sehhilfe", "/melden", "/ueber", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {

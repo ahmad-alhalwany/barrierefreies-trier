@@ -116,7 +116,7 @@ export function AiVisionAssistant() {
   return (
     <div className="space-y-6">
       {/* Ultra-High-Contrast Capture Panel */}
-      <section className="rounded-2xl border-4 border-[#0F2942] bg-[#0F2942] p-6 text-white shadow-lg sm:p-8">
+      <section className="rounded-2xl border-4 border-[#0F2942] bg-[#0F2942] p-4 text-white shadow-lg sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
             {t.vision.heading}
@@ -220,7 +220,7 @@ export function AiVisionAssistant() {
       {(previewUrl || selectedDemoLabel || result) && (
         <section
           aria-live="polite"
-          className="rounded-2xl border-2 border-[#0F2942] bg-white p-6 shadow-sm"
+          className="rounded-2xl border-2 border-[#0F2942] bg-white p-4 shadow-sm sm:p-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-extrabold text-[#0F2942]">
@@ -286,7 +286,7 @@ export function AiVisionAssistant() {
                   <div
                     role="group"
                     aria-label={t.vision.speedLabel}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-teal-700 bg-white p-1"
+                    className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-xl border border-teal-700 bg-white p-1"
                   >
                     {[
                       { rate: 0.78, label: t.vision.speedSlow },

@@ -31,7 +31,7 @@ html[data-text-scale="xlarge"] {
   font-size: 20px;
 }
 
-/* Extra-High-Contrast WCAG AAA Mode */
+/* High-Contrast Mode (built along WCAG 2.1 AA guidelines) */
 html.high-contrast {
   --civic-navy: #000000;
   --civic-navy-dark: #000000;

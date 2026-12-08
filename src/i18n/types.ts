@@ -14,6 +14,7 @@ export interface Dictionary {
     languageLabel: string;
     demoModeNotice: string;
     cloudSyncedNotice: string;
+    weatherUpdatedLabel: string;
   };
   nav: {
     map: string;
@@ -46,6 +47,7 @@ export interface Dictionary {
     tactile: string;
     available: string;
     notAvailable: string;
+    demoDataNotice: string;
   };
   detail: {
     backToMap: string;
@@ -138,6 +140,7 @@ export interface Dictionary {
     stillActive: string;
     resolvedBadge: string;
     reopenReport: string;
+    exampleTag: string;
     barrierTypes: {
       construction: string;
       broken_elevator: string;
@@ -171,5 +174,11 @@ export interface Dictionary {
     Kultur: string;
     ÖPNV: string;
     Bildung: string;
+  };
+  footer: {
+    impressum: string;
+    privacy: string;
+    about: string;
+    github: string;
   };
 }

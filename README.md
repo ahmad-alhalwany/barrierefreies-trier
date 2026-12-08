@@ -15,7 +15,7 @@ Historisches Kopfsteinpflaster, denkmalgeschützte Eingänge und temporäre Baus
 1. **Interaktive Barrierefreiheits-Karte & Liste (`/`):**
    - OpenStreetMap via **Leaflet** (zentriert auf Trier: `49.7596° N, 6.6441° E`).
    - 6 realitätsnah vorbefüllte Trierer Schlüsselorte: *Porta Nigra*, *Rathaus Trier*, *Ausländerbehörde Trier*, *Trier Hauptbahnhof*, *Universität Trier* und *Klinikum Mutterhaus*.
-   - WCAG-konforme Filter-Chips: **Alle**, **Rollstuhlgerecht**, **Aufzug**, **Blindenfreundlich** + Volltextsuche.
+   - Barrierearme Filter-Chips (orientiert an WCAG 2.1 AA): **Alle**, **Rollstuhlgerecht**, **Aufzug**, **Blindenfreundlich** + Volltextsuche.
    - Farbcodierte Bewertungs-Badges (1–5) sowie Bodenbelags-Hinweise (z. B. *Glatt / Asphalt* vs. *Kopfsteinpflaster*).
 2. **Ortsdetails & Interaktive 3D-Eingangsvorschau (`/ort/[id]`):**
    - Klare Checkliste (Grün/Bernstein/Rot) für Rampe, Aufzug, barrierefreies WC und Blindenleitsystem.
@@ -28,8 +28,8 @@ Historisches Kopfsteinpflaster, denkmalgeschützte Eingänge und temporäre Baus
 4. **Community-Meldungen (`/melden`):**
    - Neuen barrierefreien Ort in Trier anlegen oder temporäres Hindernis (Baustelle, defekter Aufzug, blockierter Gehweg) melden.
    - Synchronisiert automatisch mit **Firebase Firestore** (und funktioniert im Offline-/Lokalmodus nahtlos über `localStorage`).
-5. **Barrierefreiheit & Mehrsprachigkeit (WCAG 2.1 AA/AAA):**
-   - Standardsprache **Deutsch (`de-DE`)**, umschaltbar auf **Arabisch (`ar`, inkl. vollem RTL-Layout)** und **Englisch (`en`)**.
+5. **Barrierefreiheit & Mehrsprachigkeit (orientiert an den WCAG 2.1 AA-Richtlinien / built along WCAG 2.1 AA guidelines):**
+   - Standardsprache **Deutsch (`de-DE`)**, umschaltbar auf **Arabisch (`ar`, inkl. vollem RTL-Layout)**, **Englisch (`en`)** und **Ukrainisch (`uk`)**.
    - Große Tippflächen (`>= 48×48 px`), Tastatur-Skip-Link, skalierbare Schriftgröße (`A / A+ / A++`) und optionaler **Hochkontrast-Modus**.
 6. **Über das Projekt (`/ueber`):**
    - Transparente Darstellung der gemeinnützigen, offenen Civic-Tech-Mission.

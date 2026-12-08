@@ -30,18 +30,18 @@ export function BottomNav() {
               : pathname.startsWith(item.href);
 
           return (
-            <li key={item.href}>
+            <li key={item.href} className="min-w-0">
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-16 flex-col items-center justify-center gap-1 px-2 py-2 text-xs font-bold transition ${
+                className={`flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 px-1.5 py-2 text-[11px] font-bold transition sm:px-2 sm:text-xs ${
                   active
                     ? "bg-[#0F2942] text-white"
                     : "text-[#0F2942] hover:bg-slate-100"
                 }`}
               >
-                <Icon className="h-6 w-6" aria-hidden="true" />
-                <span className="truncate">{item.label}</span>
+                <Icon className="h-5 w-5 shrink-0 sm:h-6 sm:w-6" aria-hidden="true" />
+                <span className="max-w-full truncate">{item.label}</span>
               </Link>
             </li>
           );

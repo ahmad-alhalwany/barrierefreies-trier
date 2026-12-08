@@ -460,6 +460,7 @@ export const SEEDED_BARRIER_REPORTS: BarrierReport[] = [
       "Schmale Durchfahrt neben dem Bauzaun (ca. 95 cm). Eine steile Kabelbrücke erschwert die Passage mit E-Rollstuhl. Ausweichroute über die Glockenstraße empfohlen.",
     reportedAt: "2026-12-07T09:30:00.000Z",
     status: "active",
+    isExample: true,
   },
   {
     id: "rep-hbf-aufzug",
@@ -473,5 +474,6 @@ export const SEEDED_BARRIER_REPORTS: BarrierReport[] = [
       "Laut Aushang am Bahnsteig befindet sich der Aufzug bis voraussichtlich Freitag in Reparatur. Bitte frühzeitig DB Mobilitätsservice kontaktieren.",
     reportedAt: "2026-12-08T07:45:00.000Z",
     status: "active",
+    isExample: true,
   },
 ];

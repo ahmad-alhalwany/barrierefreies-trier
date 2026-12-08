@@ -16,10 +16,10 @@ export default function UeberPage() {
 
   const stack = [
     "Next.js (App Router) & TypeScript",
-    "Tailwind CSS (WCAG AA/AAA Civic Design)",
-    "Leaflet + OpenStreetMap (No Paid API Keys)",
-    "Firebase (Firestore, Auth, Storage)",
-    "Gemini Vision API + Web Speech API (de-DE)",
+    "Tailwind CSS (built along WCAG 2.1 AA guidelines)",
+    "Leaflet + MapLibre GL + OpenStreetMap",
+    "Firebase (Firestore, Anonymous Auth)",
+    "Gemini Vision API + Web Speech API",
     "PWA (Installable & Offline-Ready)",
   ];
 

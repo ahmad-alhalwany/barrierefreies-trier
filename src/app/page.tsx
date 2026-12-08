@@ -10,6 +10,7 @@ import {
   CloudRain,
   Columns2,
   HardDrive,
+  Info,
   List,
   Map as MapIcon,
   RefreshCw,
@@ -109,20 +110,20 @@ export default function HomePage() {
               </div>
             )}
 
-            {/* Live Real-Time Sync Indicator + Manual Refresh */}
+            {/* Weather Sync Timestamp + Manual Refresh (does not claim places/barriers are live) */}
             <button
               type="button"
               onClick={() => void handleManualRefresh()}
               className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#0F2942] transition hover:border-[#008080] hover:bg-teal-50"
             >
-              <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-600" />
               {isCloudSynced ? (
                 <Cloud className="h-4 w-4 text-emerald-700" aria-hidden="true" />
               ) : (
                 <HardDrive className="h-4 w-4 text-[#008080]" aria-hidden="true" />
               )}
               <span>
-                Live{formattedSyncTime ? ` • ${formattedSyncTime}` : ""}
+                {t.app.weatherUpdatedLabel}
+                {formattedSyncTime ? ` • ${formattedSyncTime}` : ""}
               </span>
               <RefreshCw
                 className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
@@ -133,8 +134,8 @@ export default function HomePage() {
         </div>
 
         {/* Search & View Switcher */}
-        <div className="mt-5 flex flex-col gap-3 md:flex-row md:items-center">
-          <div className="relative flex-1">
+        <div className="mt-5 flex flex-col gap-3 xl:flex-row xl:items-center">
+          <div className="relative min-w-0 flex-1">
             <Search
               className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500 rtl:left-auto rtl:right-3.5"
               aria-hidden="true"
@@ -152,7 +153,7 @@ export default function HomePage() {
           <div
             role="group"
             aria-label="Ansichtsmodus"
-            className="grid w-full grid-cols-2 gap-1 rounded-xl border-2 border-[#0F2942] bg-slate-50 p-1 md:inline-flex md:w-auto"
+            className="grid w-full grid-cols-2 gap-1 rounded-xl border-2 border-[#0F2942] bg-slate-50 p-1 sm:grid-cols-4 xl:inline-flex xl:w-auto"
           >
             {(
               [
@@ -170,14 +171,14 @@ export default function HomePage() {
                   type="button"
                   onClick={() => setViewMode(mode.id)}
                   aria-pressed={active}
-                  className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-center text-[11px] font-bold leading-tight transition sm:px-3.5 sm:text-sm ${
+                  className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-center text-xs font-bold leading-tight transition sm:px-3.5 sm:text-sm ${
                     active
                       ? "bg-[#0F2942] text-white"
                       : "text-[#0F2942] hover:bg-white"
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
-                  <span>{mode.label}</span>
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="break-words">{mode.label}</span>
                 </button>
               );
             })}
@@ -213,6 +214,10 @@ export default function HomePage() {
               + {t.nav.report}
             </Link>
           </div>
+          <p className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-amber-900">
+            <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{t.home.demoDataNotice}</span>
+          </p>
           <div className="mt-3 grid gap-2.5 md:grid-cols-2">
             {activeBarrierReports.slice(0, 4).map((rep) => (
               <div
@@ -220,19 +225,26 @@ export default function HomePage() {
                 className="flex flex-col justify-between rounded-xl border border-amber-400 bg-white p-3.5 text-sm text-slate-900"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <strong className="font-extrabold text-[#0F2942]">
                       {rep.title}
                     </strong>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
-                        rep.severity === "critical"
-                          ? "bg-red-100 text-red-900"
-                          : "bg-amber-100 text-amber-950"
-                      }`}
-                    >
-                      {t.report.severities[rep.severity]}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {rep.isExample && (
+                        <span className="rounded-full border border-slate-400 bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-800">
+                          {t.report.exampleTag}
+                        </span>
+                      )}
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
+                          rep.severity === "critical"
+                            ? "bg-red-100 text-red-900"
+                            : "bg-amber-100 text-amber-950"
+                        }`}
+                      >
+                        {t.report.severities[rep.severity]}
+                      </span>
+                    </div>
                   </div>
                   <div className="mt-0.5 text-xs font-bold text-slate-600">
                     {rep.locationName}
@@ -275,14 +287,18 @@ export default function HomePage() {
         onRouteChange={setActiveRoute}
       />
 
-      {/* Results Count */}
+      {/* Results Count + Demo Data Notice */}
       <div
         role="status"
         aria-live="polite"
-        className="flex items-center justify-between text-sm font-bold text-slate-700"
+        className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-slate-700"
       >
         <span>
           {filteredLocations.length} {t.home.resultsCount}
+        </span>
+        <span className="inline-flex max-w-full items-start gap-1.5 rounded-lg border border-amber-500 bg-amber-50 px-2.5 py-1.5 text-xs font-bold leading-snug text-amber-950 sm:items-center">
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 sm:mt-0" aria-hidden="true" />
+          <span>{t.home.demoDataNotice}</span>
         </span>
       </div>
 
@@ -304,7 +320,7 @@ export default function HomePage() {
           }
         >
           {(viewMode === "split" || viewMode === "map") && (
-            <div className={viewMode === "split" ? "lg:col-span-7 lg:sticky lg:top-28" : ""}>
+            <div className={viewMode === "split" ? "min-w-0 lg:col-span-7 lg:sticky lg:top-28" : "min-w-0"}>
               <TrierMapWrapper
                 locations={filteredLocations}
                 barrierReports={activeBarrierReports}
@@ -316,7 +332,7 @@ export default function HomePage() {
           )}
 
           {(viewMode === "split" || viewMode === "list") && (
-            <div className={viewMode === "split" ? "space-y-4 lg:col-span-5" : "grid gap-4 md:grid-cols-2"}>
+            <div className={viewMode === "split" ? "min-w-0 space-y-4 lg:col-span-5" : "grid gap-4 md:grid-cols-2"}>
               {filteredLocations.length === 0 ? (
                 <div className="rounded-2xl border-2 border-slate-300 bg-white p-8 text-center">
                   <p className="text-base font-bold text-[#0F2942]">

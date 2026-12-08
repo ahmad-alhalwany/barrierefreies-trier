@@ -5,15 +5,15 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowLeft,
-  CheckCircle2,
   ExternalLink,
   Footprints,
+  Info,
   MapPin,
   Volume2,
   VolumeX,
-  XCircle,
 } from "lucide-react";
 import { EntrancePreview } from "@/components/locations/entrance-preview";
+import { FeatureChip } from "@/components/locations/feature-chip";
 import { ScoreBadge } from "@/components/locations/score-badge";
 import { useLocale } from "@/context/locale-context";
 import { useLocations } from "@/context/locations-context";
@@ -142,19 +142,25 @@ export default function LocationDetailPage({
         </div>
       </div>
 
+      {/* Honest Demo Data Notice */}
+      <div className="flex items-center gap-2 rounded-xl border border-amber-600 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-950">
+        <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>{t.home.demoDataNotice}</span>
+      </div>
+
       {/* Location Header Card */}
-      <section className="rounded-2xl border-2 border-[#0F2942] bg-white p-6 shadow-sm">
+      <section className="rounded-2xl border-2 border-[#0F2942] bg-white p-4 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
+          <div className="min-w-0 flex-1">
             <span className="inline-block rounded-lg bg-teal-50 px-3 py-1 text-xs font-extrabold uppercase text-[#008080]">
               {t.categories[location.category]}
             </span>
-            <h1 className="mt-2 text-2xl font-extrabold text-[#0F2942] sm:text-3xl">
+            <h1 className="mt-2 break-words text-2xl font-extrabold text-[#0F2942] sm:text-3xl">
               {location.name}
             </h1>
-            <p className="mt-2 flex items-center gap-2 text-base font-medium text-slate-700">
-              <MapPin className="h-5 w-5 text-[#008080]" aria-hidden="true" />
-              <span>{location.address}</span>
+            <p className="mt-2 flex items-start gap-2 text-base font-medium text-slate-700">
+              <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#008080]" aria-hidden="true" />
+              <span className="break-words">{location.address}</span>
             </p>
           </div>
           <ScoreBadge
@@ -169,26 +175,12 @@ export default function LocationDetailPage({
         </h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {checklist.map((item) => (
-            <div
+            <FeatureChip
               key={item.label}
-              className={`flex items-center gap-3 rounded-xl border-2 p-4 ${
-                item.available
-                  ? "border-emerald-700 bg-emerald-50 text-emerald-950"
-                  : "border-red-700 bg-red-50 text-red-950"
-              }`}
-            >
-              {item.available ? (
-                <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden="true" />
-              ) : (
-                <XCircle className="h-6 w-6 shrink-0" aria-hidden="true" />
-              )}
-              <div>
-                <div className="text-sm font-extrabold">{item.label}</div>
-                <div className="text-xs font-semibold">
-                  {item.available ? t.home.available : t.home.notAvailable}
-                </div>
-              </div>
-            </div>
+              label={item.label}
+              available={item.available}
+              variant="card"
+            />
           ))}
         </div>
 
@@ -210,7 +202,7 @@ export default function LocationDetailPage({
       <EntrancePreview location={location} />
 
       {/* Community Notes & Barrier Report CTA */}
-      <section className="rounded-2xl border-2 border-slate-300 bg-white p-6 shadow-sm">
+      <section className="rounded-2xl border-2 border-slate-300 bg-white p-4 shadow-sm sm:p-6">
         <h2 className="text-lg font-extrabold text-[#0F2942]">
           {t.detail.communityNotesTitle}
         </h2>

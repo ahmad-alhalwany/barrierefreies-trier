@@ -1647,7 +1647,7 @@ export function Building3DCanvas({
       </div>
 
       {/* Real WebGL 3D Architectural Canvas + Projected 3D Hotspot Pins */}
-      <div className="relative h-96 w-full overflow-hidden rounded-2xl border-2 border-[#0F2942] bg-sky-100 shadow-inner sm:h-[460px]">
+      <div className="relative h-80 w-full overflow-hidden rounded-2xl border-2 border-[#0F2942] bg-sky-100 shadow-inner sm:h-[460px]">
         <div
           ref={containerRef}
           className="h-full w-full cursor-grab active:cursor-grabbing"
@@ -1668,7 +1668,7 @@ export function Building3DCanvas({
                 left: `${pin.x}px`,
                 top: `${pin.y}px`,
               }}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full border-2 text-sm font-extrabold shadow-lg transition ${pinColor(
+              className={`absolute -translate-x-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full border-2 text-xs font-extrabold shadow-lg transition sm:h-11 sm:w-11 sm:text-sm ${pinColor(
                 pin.hotspot.status
               )} ${active ? "scale-115 ring-4 ring-yellow-300" : "hover:scale-105"}`}
             >
@@ -1677,11 +1677,11 @@ export function Building3DCanvas({
           );
         })}
 
-        <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="rounded-lg bg-[#0F2942]/90 px-3 py-1.5 text-xs font-bold text-white shadow">
+        <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 flex flex-wrap items-center justify-between gap-1.5 sm:inset-x-3 sm:bottom-3 sm:gap-2">
+          <span className="max-w-full rounded-lg bg-[#0F2942]/90 px-2.5 py-1 text-[11px] font-bold leading-snug text-white shadow sm:px-3 sm:py-1.5 sm:text-xs">
             {dragHint}
           </span>
-          <span className="rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-extrabold text-[#0F2942] shadow">
+          <span className="hidden rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-extrabold text-[#0F2942] shadow sm:inline-block">
             WebGL 3D • {location.name}
           </span>
         </div>

@@ -123,7 +123,7 @@ export function HearingCaptionsTool() {
 
   return (
     <section className="space-y-5">
-      <div className="rounded-2xl border-4 border-[#0F2942] bg-[#0F2942] p-6 text-white shadow-lg sm:p-8">
+      <div className="rounded-2xl border-4 border-[#0F2942] bg-[#0F2942] p-4 text-white shadow-lg sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-2.5 text-2xl font-extrabold">
             <Ear className="h-7 w-7 text-teal-300" aria-hidden="true" />
@@ -159,12 +159,12 @@ export function HearingCaptionsTool() {
           </div>
         )}
 
-        <div className="mt-5 flex flex-wrap gap-3">
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <button
             type="button"
             onClick={toggleListening}
             disabled={!supported}
-            className={`inline-flex min-h-16 flex-1 items-center justify-center gap-3 rounded-2xl border-4 px-6 text-lg font-extrabold transition disabled:opacity-50 ${
+            className={`inline-flex min-h-14 min-w-0 flex-1 items-center justify-center gap-3 rounded-2xl border-4 px-4 py-3 text-base font-extrabold transition disabled:opacity-50 sm:min-h-16 sm:px-6 sm:text-lg ${
               isListening
                 ? "border-yellow-300 bg-red-600 text-white hover:bg-red-700"
                 : "border-yellow-300 bg-[#008080] text-white hover:bg-teal-600"
@@ -195,7 +195,7 @@ export function HearingCaptionsTool() {
       </div>
 
       {/* Giant High-Contrast Live Caption Display */}
-      <div className="rounded-2xl border-4 border-[#0F2942] bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border-4 border-[#0F2942] bg-white p-4 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
           <div className="flex items-center gap-2 text-sm font-extrabold text-[#0F2942]">
             {isListening && (
@@ -204,7 +204,7 @@ export function HearingCaptionsTool() {
             <span>{isListening ? copy.listeningNow : "Live-Untertitel"}</span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setLargeFont((v) => !v)}
@@ -236,8 +236,8 @@ export function HearingCaptionsTool() {
         <div
           role="log"
           aria-live="polite"
-          className={`mt-4 min-h-48 rounded-xl bg-slate-950 p-6 font-extrabold leading-relaxed text-yellow-300 ${
-            largeFont ? "text-2xl sm:text-3xl" : "text-lg sm:text-xl"
+          className={`mt-4 min-h-48 break-words rounded-xl bg-slate-950 p-4 font-extrabold leading-relaxed text-yellow-300 sm:p-6 ${
+            largeFont ? "text-xl sm:text-3xl" : "text-base sm:text-xl"
           }`}
         >
           {transcript || interimText ? (

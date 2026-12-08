@@ -14,6 +14,7 @@ export const de: Dictionary = {
     languageLabel: "Sprache wählen",
     demoModeNotice: "Lokaler Modus aktiv (Daten werden im Browser gespeichert)",
     cloudSyncedNotice: "Mit Firebase Cloud synchronisiert",
+    weatherUpdatedLabel: "Wetter aktualisiert",
   },
   nav: {
     map: "Orte & Karte",
@@ -45,8 +46,9 @@ export const de: Dictionary = {
     elevator: "Aufzug",
     restroom: "Barrierefreies WC",
     tactile: "Blindenleitsystem",
-    available: "Vorhanden",
-    notAvailable: "Nicht vorhanden",
+    available: "vorhanden",
+    notAvailable: "nicht vorhanden",
+    demoDataNotice: "Beispieldaten – Demo-Version, nicht vor Ort geprüft",
   },
   detail: {
     backToMap: "Zurück zur Übersicht",
@@ -147,6 +149,7 @@ export const de: Dictionary = {
     stillActive: "Noch vorhanden",
     resolvedBadge: "Als behoben gemeldet",
     reopenReport: "Wieder öffnen",
+    exampleTag: "Beispiel",
     barrierTypes: {
       construction: "Baustelle / Absperrung",
       broken_elevator: "Defekter Aufzug",
@@ -167,7 +170,7 @@ export const de: Dictionary = {
     missionTitle: "Unsere Mission",
     missionBody:
       "Trier fasziniert durch über 2.000 Jahre Geschichte – doch historisches Kopfsteinpflaster, schmale Altstadtgassen und unübersichtliche Zugänge stellen Menschen mit Rollstuhl, Rollator, Sehbehinderung sowie Seniorinnen und Senioren täglich vor Herausforderungen. „Barrierefreies Trier“ bündelt verlässliche Ortsdaten, 3D-Eingangsvorschauen und KI-gestützte Sehhilfe kostenlos und werbefrei.",
-    accessibilityTitle: "Barrierefreiheit von Grund auf (WCAG 2.1 AA/AAA)",
+    accessibilityTitle: "Orientiert an den WCAG 2.1 AA-Richtlinien",
     accessibilityPoints: [
       "Kontraststarke Farbpalette (Tiefes Marineblau, Barrierefreies Petrol, Warmes Bernstein) plus optionaler Hochkontrast-Modus.",
       "Große Klick- und Tippflächen (mindestens 48 × 48 px) und skalierbare Schriftgrößen.",
@@ -189,5 +192,11 @@ export const de: Dictionary = {
     Kultur: "Kultur",
     ÖPNV: "ÖPNV",
     Bildung: "Bildung",
+  },
+  footer: {
+    impressum: "Impressum",
+    privacy: "Datenschutz",
+    about: "Über uns",
+    github: "GitHub",
   },
 };

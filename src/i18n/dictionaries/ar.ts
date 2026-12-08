@@ -14,6 +14,7 @@ export const ar: Dictionary = {
     languageLabel: "اختر اللغة",
     demoModeNotice: "الوضع المحلي نشط (تُحفظ البيانات في المتصفح)",
     cloudSyncedNotice: "متزامن مع Firebase السحابي",
+    weatherUpdatedLabel: "تحديث الطقس",
   },
   nav: {
     map: "الخريطة والأماكن",
@@ -47,6 +48,7 @@ export const ar: Dictionary = {
     tactile: "مسار إرشادي للمكفوفين",
     available: "متوفر",
     notAvailable: "غير متوفر",
+    demoDataNotice: "بيانات تجريبية – نسخة عرض، لم يتم التحقق منها ميدانياً",
   },
   detail: {
     backToMap: "العودة إلى القائمة والخريطة",
@@ -142,6 +144,7 @@ export const ar: Dictionary = {
     stillActive: "لا يزال قائماً",
     resolvedBadge: "تم إصلاح العائق",
     reopenReport: "إعادة تفعيل",
+    exampleTag: "مثال",
     barrierTypes: {
       construction: "أعمال بناء / إغلاق طريق",
       broken_elevator: "مصعد معطّل",
@@ -162,7 +165,7 @@ export const ar: Dictionary = {
     missionTitle: "رسالتنا",
     missionBody:
       "تمتاز مدينة ترير بتاريخ يمتد لأكثر من ألفي عام، لكن الشوارع التاريخية المرصوفة بالحصى والمداخل القديمة تشكّل تحدياً يومياً لمستخدمي الكراسي المتحركة والمشايات والمكفوفين وكبار السن. يهدف مشروع «ترير بلا عوائق» لتوفير خريطة مجتمعية موثوقة ومعاينة ثلاثية الأبعاد للمداخل ومساعد بصري ذكي مجاناً وبلا إعلانات.",
-    accessibilityTitle: "إمكانية الوصول أولاً (معايير WCAG)",
+    accessibilityTitle: "مبني وفق إرشادات WCAG 2.1 AA",
     accessibilityPoints: [
       "ألوان عالية التباين (أزرق كحلي عميق، تركوازي ميسّر، كهرماني للتنبيه) مع وضع تباين فائق إضافي.",
       "أزرار لمس كبيرة (48 × 48 بكسل على الأقل) وإمكانية تكبير الخط بنقرة واحدة.",
@@ -184,5 +187,11 @@ export const ar: Dictionary = {
     Kultur: "ثقافة ومعالم",
     ÖPNV: "مواصلات عامة",
     Bildung: "تعليم وجامعة",
+  },
+  footer: {
+    impressum: "بيانات النشر (Impressum)",
+    privacy: "الخصوصية (Datenschutz)",
+    about: "عن المشروع",
+    github: "GitHub",
   },
 };

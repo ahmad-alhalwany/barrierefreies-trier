@@ -68,10 +68,10 @@ export function EntrancePreview({ location }: EntrancePreviewProps) {
   return (
     <section
       aria-labelledby="entrance-preview-heading"
-      className="rounded-2xl border-2 border-[#0F2942] bg-white p-5 shadow-sm sm:p-6"
+      className="rounded-2xl border-2 border-[#0F2942] bg-white p-4 shadow-sm sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <h2
             id="entrance-preview-heading"
             className="text-xl font-extrabold text-[#0F2942]"
@@ -86,20 +86,20 @@ export function EntrancePreview({ location }: EntrancePreviewProps) {
         <div
           role="tablist"
           aria-label={t.detail.entrancePreviewTitle}
-          className="inline-flex rounded-xl border-2 border-[#0F2942] p-1"
+          className="grid w-full grid-cols-2 gap-1 rounded-xl border-2 border-[#0F2942] p-1 sm:inline-flex sm:w-auto"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === "3d"}
             onClick={() => setActiveTab("3d")}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-3.5 text-sm font-bold transition ${
+            className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-center text-xs font-bold leading-tight transition sm:gap-2 sm:px-3.5 sm:text-sm ${
               activeTab === "3d"
                 ? "bg-[#0F2942] text-white"
                 : "text-[#0F2942] hover:bg-slate-100"
             }`}
           >
-            <Box className="h-4 w-4" aria-hidden="true" />
+            <Box className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{t.detail.interactive3dTab}</span>
           </button>
           <button
@@ -107,13 +107,13 @@ export function EntrancePreview({ location }: EntrancePreviewProps) {
             role="tab"
             aria-selected={activeTab === "gallery"}
             onClick={() => setActiveTab("gallery")}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-3.5 text-sm font-bold transition ${
+            className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-center text-xs font-bold leading-tight transition sm:gap-2 sm:px-3.5 sm:text-sm ${
               activeTab === "gallery"
                 ? "bg-[#0F2942] text-white"
                 : "text-[#0F2942] hover:bg-slate-100"
             }`}
           >
-            <Camera className="h-4 w-4" aria-hidden="true" />
+            <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{t.detail.galleryTab}</span>
           </button>
         </div>

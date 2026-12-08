@@ -51,7 +51,7 @@ export function SpeechAacTool() {
 
   return (
     <section className="space-y-6">
-      <div className="rounded-2xl border-4 border-[#0F2942] bg-[#0F2942] p-6 text-white shadow-lg sm:p-8">
+      <div className="rounded-2xl border-4 border-[#0F2942] bg-[#0F2942] p-4 text-white shadow-lg sm:p-8">
         <h2 className="flex items-center gap-2.5 text-2xl font-extrabold">
           <MessageSquareText className="h-7 w-7 text-teal-300" aria-hidden="true" />
           <span>{copy.title}</span>
@@ -90,7 +90,7 @@ export function SpeechAacTool() {
 
           <p
             dir="ltr"
-            className="mt-4 text-3xl font-black leading-snug sm:text-4xl"
+            className="mt-4 break-words text-2xl font-black leading-snug sm:text-4xl"
           >
             {bigCardText.german}
           </p>
@@ -128,7 +128,7 @@ export function SpeechAacTool() {
       )}
 
       {/* Quick Trier AAC Phrase Board */}
-      <div className="rounded-2xl border-2 border-[#0F2942] bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border-2 border-[#0F2942] bg-white p-4 shadow-sm sm:p-6">
         <h3 className="text-lg font-extrabold text-[#0F2942]">
           {copy.quickPhrasesTitle}
         </h3>
@@ -139,7 +139,7 @@ export function SpeechAacTool() {
               key={phrase.id}
               type="button"
               onClick={() => handleCardClick(phrase)}
-              className={`flex min-h-28 flex-col justify-between rounded-2xl border-2 p-4 text-start transition ${
+              className={`flex min-h-28 min-w-0 flex-col justify-between rounded-2xl border-2 p-4 text-start transition ${
                 phrase.urgent
                   ? "border-red-700 bg-red-50 text-red-950 hover:bg-red-100"
                   : "border-slate-300 bg-slate-50 text-[#0F2942] hover:border-[#008080] hover:bg-teal-50"
@@ -173,7 +173,7 @@ export function SpeechAacTool() {
       </div>
 
       {/* Custom Type-to-Speak & Giant Card Box */}
-      <div className="rounded-2xl border-2 border-slate-300 bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border-2 border-slate-300 bg-white p-4 shadow-sm sm:p-6">
         <label
           htmlFor="aac-custom-input"
           className="block text-lg font-extrabold text-[#0F2942]"

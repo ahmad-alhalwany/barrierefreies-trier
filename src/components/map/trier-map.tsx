@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import L from "leaflet";
 import {
@@ -121,15 +121,33 @@ function createUserLocationIcon(): L.DivIcon {
 }
 
 function MapViewportController({
+  locations,
   target,
   routeCoordinates,
   userPosition,
 }: {
+  locations: TrierLocation[];
   target?: TrierLocation;
   routeCoordinates?: Coordinates[];
   userPosition?: Coordinates | null;
 }) {
   const map = useMap();
+  const hasFittedInitialRef = useRef(false);
+
+  useEffect(() => {
+    if (hasFittedInitialRef.current || locations.length === 0) return;
+    hasFittedInitialRef.current = true;
+    const bounds = L.latLngBounds(
+      locations.map(
+        (loc) => [loc.coordinates.lat, loc.coordinates.lng] as [number, number]
+      )
+    );
+    const frame = window.requestAnimationFrame(() => {
+      map.invalidateSize();
+      map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [map, locations]);
 
   useEffect(() => {
     if (!target) return;
@@ -229,7 +247,7 @@ export default function TrierMap({
     <div
       role="region"
       aria-label="Interaktive OpenStreetMap-Karte von Trier"
-      className="relative h-[460px] w-full overflow-hidden rounded-2xl border-2 border-[#0F2942] shadow-md lg:h-[640px]"
+      className="relative h-[380px] w-full overflow-hidden rounded-2xl border-2 border-[#0F2942] shadow-md sm:h-[460px] lg:h-[640px]"
     >
       <MapContainer
         center={[TRIER_CENTER.lat, TRIER_CENTER.lng]}
@@ -243,6 +261,7 @@ export default function TrierMap({
         />
 
         <MapViewportController
+          locations={locations}
           target={selectedLocation}
           routeCoordinates={routeCoordinates}
           userPosition={userPos}
@@ -314,9 +333,16 @@ export default function TrierMap({
           >
             <Popup>
               <div className="min-w-[200px] space-y-1.5 text-[#0F2942]">
-                <span className="inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-extrabold text-amber-950">
-                  {t.report.severities[rep.severity]}
-                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-extrabold text-amber-950">
+                    {t.report.severities[rep.severity]}
+                  </span>
+                  {rep.isExample && (
+                    <span className="inline-block rounded border border-slate-400 bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-800">
+                      {t.report.exampleTag}
+                    </span>
+                  )}
+                </div>
                 <div className="text-sm font-extrabold">{rep.title}</div>
                 <div className="text-xs font-semibold text-slate-700">
                   {rep.locationName}
@@ -390,7 +416,7 @@ export default function TrierMap({
       </div>
 
       {/* High-contrast Map Legend */}
-      <div className="pointer-events-auto absolute bottom-3 left-3 z-[400] flex flex-wrap gap-2 rounded-xl border-2 border-[#0F2942] bg-white/95 px-3 py-2 text-xs font-bold text-[#0F2942] shadow">
+      <div className="pointer-events-auto absolute bottom-6 left-2.5 right-2.5 z-[400] flex max-w-[calc(100%-1.25rem)] flex-wrap gap-x-3 gap-y-1.5 rounded-xl border-2 border-[#0F2942] bg-white/95 px-3 py-2 text-[11px] font-bold text-[#0F2942] shadow sm:bottom-3 sm:left-3 sm:right-auto sm:text-xs">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-3.5 w-3.5 rounded-full bg-emerald-700" /> 4–5/5
         </span>

@@ -14,6 +14,7 @@ export const en: Dictionary = {
     languageLabel: "Select language",
     demoModeNotice: "Local mode active (changes saved in browser)",
     cloudSyncedNotice: "Synced with Firebase Cloud",
+    weatherUpdatedLabel: "Weather updated",
   },
   nav: {
     map: "Map & Places",
@@ -45,8 +46,9 @@ export const en: Dictionary = {
     elevator: "Elevator",
     restroom: "Accessible Restroom",
     tactile: "Tactile Guidance",
-    available: "Available",
-    notAvailable: "Not available",
+    available: "available",
+    notAvailable: "not available",
+    demoDataNotice: "Example data – demo version, not verified on site",
   },
   detail: {
     backToMap: "Back to overview",
@@ -135,13 +137,14 @@ export const en: Dictionary = {
     notesPlaceholder: "e.g., Assistance bell next to side door, courtyard elevator...",
     submitPlace: "Save New Location",
     audioSignalsLabel: "Audio Signals",
-    successBarrier: "Thank you! Your barrier report is live and visible immediately.",
+    successBarrier: "Thank you! Your barrier report has been saved and is visible immediately.",
     successPlace: "Thank you! The new location has been added to the Trier map.",
     recentReportsTitle: "Recently Reported Barriers",
     markResolved: "Resolved",
     stillActive: "Still present",
     resolvedBadge: "Marked as resolved",
     reopenReport: "Reopen",
+    exampleTag: "Example",
     barrierTypes: {
       construction: "Construction / Roadblock",
       broken_elevator: "Broken Elevator",
@@ -161,8 +164,8 @@ export const en: Dictionary = {
       "A voluntary, non-profit, open-source civic tech initiative built for the citizens and visitors of Trier, Germany.",
     missionTitle: "Our Mission",
     missionBody:
-      "Trier is celebrated for more than 2,000 years of history—yet historic cobblestones, narrow alleys, and stepped entrances create everyday barriers for wheelchair users, people with visual impairments, and older adults. Barrierefreies Trier brings together community-verified accessibility data, interactive entrance previews, and AI visual assistance completely free of charge.",
-    accessibilityTitle: "Accessibility First (WCAG 2.1 AA/AAA)",
+      "Trier is celebrated for more than 2,000 years of history—yet historic cobblestones, narrow alleys, and stepped entrances create everyday barriers for wheelchair users, people with visual impairments, and older adults. Barrierefreies Trier brings together accessibility information, interactive entrance previews, and AI visual assistance completely free of charge.",
+    accessibilityTitle: "Built along WCAG 2.1 AA guidelines",
     accessibilityPoints: [
       "High-contrast civic palette (Deep Navy, Accessible Teal, Warm Amber) plus an optional Extra-High-Contrast mode.",
       "Large touch targets (minimum 48 × 48 px) and scalable typography controls.",
@@ -184,5 +187,11 @@ export const en: Dictionary = {
     Kultur: "Culture & Heritage",
     ÖPNV: "Public Transit",
     Bildung: "Education",
+  },
+  footer: {
+    impressum: "Impressum",
+    privacy: "Privacy Policy",
+    about: "About",
+    github: "GitHub",
   },
 };

@@ -148,7 +148,7 @@ export function CommunityReportForm() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border-2 border-[#0F2942] bg-white p-6 shadow-sm">
+      <section className="rounded-2xl border-2 border-[#0F2942] bg-white p-4 shadow-sm sm:p-6">
         <h1 className="text-2xl font-extrabold text-[#0F2942] sm:text-3xl">
           {t.report.heading}
         </h1>
@@ -584,11 +584,16 @@ export function CommunityReportForm() {
         )}
       </section>
 
-      {/* Live Community Barrier Feed */}
-      <section className="rounded-2xl border-2 border-slate-300 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-extrabold text-[#0F2942]">
-          {t.report.recentReportsTitle} ({barrierReports.length})
-        </h2>
+      {/* Community Barrier Feed */}
+      <section className="rounded-2xl border-2 border-slate-300 bg-white p-4 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-extrabold text-[#0F2942]">
+            {t.report.recentReportsTitle} ({barrierReports.length})
+          </h2>
+          <span className="max-w-full rounded-lg border border-amber-500 bg-amber-50 px-2.5 py-1 text-xs font-bold leading-snug text-amber-950">
+            {t.home.demoDataNotice}
+          </span>
+        </div>
         <div className="mt-4 space-y-3">
           {barrierReports.map((rep) => {
             const isResolved = rep.status === "resolved";
@@ -605,19 +610,26 @@ export function CommunityReportForm() {
                   <h3 className="text-base font-extrabold text-[#0F2942]">
                     {rep.title}
                   </h3>
-                  <span
-                    className={`rounded-full px-3 py-0.5 text-xs font-extrabold ${
-                      isResolved
-                        ? "bg-emerald-100 text-emerald-950"
-                        : rep.severity === "critical"
-                          ? "bg-red-100 text-red-950"
-                          : "bg-amber-100 text-amber-950"
-                    }`}
-                  >
-                    {isResolved
-                      ? t.report.resolvedBadge
-                      : t.report.severities[rep.severity]}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {rep.isExample && (
+                      <span className="rounded-full border border-slate-400 bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-800">
+                        {t.report.exampleTag}
+                      </span>
+                    )}
+                    <span
+                      className={`rounded-full px-3 py-0.5 text-xs font-extrabold ${
+                        isResolved
+                          ? "bg-emerald-100 text-emerald-950"
+                          : rep.severity === "critical"
+                            ? "bg-red-100 text-red-950"
+                            : "bg-amber-100 text-amber-950"
+                      }`}
+                    >
+                      {isResolved
+                        ? t.report.resolvedBadge
+                        : t.report.severities[rep.severity]}
+                    </span>
+                  </div>
                 </div>
                 <p className="mt-1 text-xs font-bold text-[#008080]">
                   {rep.locationName} • {t.report.barrierTypes[rep.barrierType]}
