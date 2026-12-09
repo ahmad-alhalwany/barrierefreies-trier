@@ -1,13 +1,13 @@
 # Barrierefreies Trier — Barrier-Free Trier 🏛️♿
 
-> **Gemeinnützige Open-Source Progressive Web App (PWA) für barrierefreie Navigation in Trier.**  
-> **Non-Profit, Open-Source Civic-Tech PWA for accessible navigation in Trier, Germany.**
+> **Ehrenamtliche Open-Source Progressive Web App (PWA) für barrierefreie Navigation in Trier.**  
+> **Volunteer, Open-Source Civic-Tech PWA for accessible navigation in Trier, Germany.**
 
 ---
 
 ## 🇩🇪 Deutsch — Projektübersicht & Gesellschaftlicher Nutzen
 
-**Barrierefreies Trier** ist eine ehrenamtliche, gemeinnützige Open-Source-Initiative für Menschen mit Mobilitätseinschränkungen, blinde und sehbehinderte Menschen sowie Seniorinnen und Senioren in der ältesten Stadt Deutschlands.
+**Barrierefreies Trier** ist eine ehrenamtliche Open-Source-Initiative für Menschen mit Behinderungen sowie Seniorinnen und Senioren in der ältesten Stadt Deutschlands.
 
 Historisches Kopfsteinpflaster, denkmalgeschützte Eingänge und temporäre Baustellen machen den Alltag in Trier oft unvorhersehbar. Diese Web-App bündelt verlässliche Zugänglichkeitsdaten, interaktive 3D-Eingangsvorschauen, eine KI-gestützte Sehhilfe mit deutscher Sprachausgabe sowie Community-Meldungen — **kostenlos, werbefrei und ohne kommerzielle Karten-API-Schlüssel**.
 
@@ -32,13 +32,13 @@ Historisches Kopfsteinpflaster, denkmalgeschützte Eingänge und temporäre Baus
    - Standardsprache **Deutsch (`de-DE`)**, umschaltbar auf **Arabisch (`ar`, inkl. vollem RTL-Layout)**, **Englisch (`en`)** und **Ukrainisch (`uk`)**.
    - Große Tippflächen (`>= 48×48 px`), Tastatur-Skip-Link, skalierbare Schriftgröße (`A / A+ / A++`) und optionaler **Hochkontrast-Modus**.
 6. **Über das Projekt (`/ueber`):**
-   - Transparente Darstellung der gemeinnützigen, offenen Civic-Tech-Mission.
+   - Transparente Darstellung der ehrenamtlichen, offenen Civic-Tech-Mission.
 
 ---
 
 ## 🇬🇧 English — Overview & Civic Impact
 
-**Barrierefreies Trier** is a voluntary, non-profit, open-source civic-tech Progressive Web App (PWA) designed to help wheelchair users, people with visual impairments, and older adults safely navigate the historic city of Trier, Germany.
+**Barrierefreies Trier** is a volunteer, open-source civic-tech Progressive Web App (PWA) designed to help wheelchair users, people with visual impairments, and older adults safely navigate the historic city of Trier, Germany.
 
 ### Technical Architecture
 

@@ -8,13 +8,16 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
+  Crosshair,
   Globe,
   HelpCircle,
+  MapPin,
   Navigation,
   Pause,
   Play,
   RotateCcw,
   Route,
+  Search,
   Vibrate,
   Volume2,
   VolumeX,
@@ -41,8 +44,13 @@ import {
   buildTurnByTurnInstructions,
   triggerHapticCue,
 } from "@/domain/services/guidance-service";
+import {
+  searchTrierAddresses,
+  type NominatimSearchResult,
+} from "@/data/osm/nominatim-search";
 import type { Locale } from "@/i18n/types";
 import { DEAF_SUPPORT_COPY } from "@/i18n/deaf-dict";
+import { ROUTE_PICKER_COPY } from "@/i18n/route-picker-dict";
 import { ROUTING_COPY } from "@/i18n/routing-dict";
 
 interface RoutePlannerPanelProps {
@@ -51,6 +59,37 @@ interface RoutePlannerPanelProps {
   activeBarriers: BarrierReport[];
   activeRoute: ComputedRoute | null;
   onRouteChange: (route: ComputedRoute | null) => void;
+  mapPickMode?: "from" | "to" | null;
+  onSetMapPickMode?: (mode: "from" | "to" | null) => void;
+  pickedEndpoint?: {
+    target: "from" | "to";
+    point: { name: string; lat: number; lng: number };
+  } | null;
+  onConsumePickedEndpoint?: () => void;
+}
+
+function makeCustomEndpointLocation(
+  id: string,
+  name: string,
+  lat: number,
+  lng: number
+): TrierLocation {
+  return {
+    id,
+    name,
+    category: "Alltag & Handel",
+    address: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+    coordinates: { lat, lng },
+    hasWheelchairRamp: false,
+    hasElevator: false,
+    hasAccessibleRestroom: false,
+    hasTactileGuidance: false,
+    hasAudioSignals: false,
+    pavementType: "Keine Angabe",
+    accessibilityScore: 3,
+    communityNotes: "",
+    updatedAt: new Date().toISOString(),
+  };
 }
 
 const ROUTER_PROFILES: readonly RouterProfileId[] = [
@@ -65,6 +104,10 @@ export function RoutePlannerPanel({
   activeBarriers,
   activeRoute,
   onRouteChange,
+  mapPickMode = null,
+  onSetMapPickMode,
+  pickedEndpoint = null,
+  onConsumePickedEndpoint,
 }: RoutePlannerPanelProps) {
   const { locale, t } = useLocale();
   const {
@@ -74,12 +117,30 @@ export function RoutePlannerPanel({
     toggleHapticsEnabled,
   } = useAccessibility();
   const copy = ROUTING_COPY[locale];
+  const pickerCopy = ROUTE_PICKER_COPY[locale];
 
   const [profile, setProfile] = useState<RouterProfileId>("manual_wheelchair");
   const [fromId, setFromId] = useState(locations[0]?.id ?? "porta-nigra");
   const [toId, setToId] = useState(
     locations[3]?.id ?? locations[1]?.id ?? "trier-hauptbahnhof"
   );
+  const [customFromPoint, setCustomFromPoint] = useState<TrierLocation | null>(
+    null
+  );
+  const [customToPoint, setCustomToPoint] = useState<TrierLocation | null>(
+    null
+  );
+  const [osmFilterQuery, setOsmFilterQuery] = useState("");
+  const [endpointStatus, setEndpointStatus] = useState<string | null>(null);
+  const [addressSearchTarget, setAddressSearchTarget] = useState<
+    "from" | "to" | null
+  >(null);
+  const [addressQuery, setAddressQuery] = useState("");
+  const [addressResults, setAddressResults] = useState<NominatimSearchResult[]>(
+    []
+  );
+  const [isSearchingAddress, setIsSearchingAddress] = useState(false);
+  const [addressSearchedOnce, setAddressSearchedOnce] = useState(false);
   const [avoidSteps, setAvoidSteps] = useState(true);
   const [avoidCobblestones, setAvoidCobblestones] = useState(true);
   const [avoidBarriers, setAvoidBarriers] = useState(true);
@@ -182,26 +243,136 @@ export function RoutePlannerPanel({
     setActiveStepIdx(0);
   }, [activeRoute?.fromName, activeRoute?.toName]);
 
+  // Consume map-clicked or popup-selected arbitrary route endpoint
+  useEffect(() => {
+    if (!pickedEndpoint) return;
+    const { target, point } = pickedEndpoint;
+    const id = target === "from" ? "custom-from" : "custom-to";
+    const loc = makeCustomEndpointLocation(
+      id,
+      `${pickerCopy.mapPointLabel}: ${point.name}`,
+      point.lat,
+      point.lng
+    );
+    if (target === "from") {
+      setCustomFromPoint(loc);
+      setFromId(id);
+    } else {
+      setCustomToPoint(loc);
+      setToId(id);
+    }
+    setEndpointStatus(
+      `${pickerCopy.selectedEndpointPrefix} (${
+        target === "from" ? copy.fromLabel : copy.toLabel
+      }): ${point.name}`
+    );
+    onConsumePickedEndpoint?.();
+  }, [
+    pickedEndpoint,
+    onConsumePickedEndpoint,
+    pickerCopy.mapPointLabel,
+    pickerCopy.selectedEndpointPrefix,
+    copy.fromLabel,
+    copy.toLabel,
+  ]);
+
   const routableOsmPlaces = useMemo(() => {
-    return osmPlaces
+    const q = osmFilterQuery.trim().toLowerCase();
+    const named = osmPlaces.filter(
+      (p) => !p.name.startsWith("OSM ") && !p.name.startsWith("OSM (")
+    );
+    if (!q) return named.slice(0, 250);
+    return named
       .filter(
         (p) =>
-          !p.name.startsWith("OSM ") &&
-          !p.name.startsWith("OSM (") &&
-          p.coordinates.lat >= 49.743 &&
-          p.coordinates.lat <= 49.766 &&
-          p.coordinates.lng >= 6.628 &&
-          p.coordinates.lng <= 6.693
+          p.name.toLowerCase().includes(q) ||
+          p.address.toLowerCase().includes(q) ||
+          (p.osmMeta?.rawCategory ?? "").toLowerCase().includes(q)
       )
-      .slice(0, 120);
-  }, [osmPlaces]);
+      .slice(0, 250);
+  }, [osmPlaces, osmFilterQuery]);
 
   const allLookup = useMemo(() => {
     const map = new Map<string, TrierLocation>();
     for (const l of locations) map.set(l.id, l);
-    for (const p of routableOsmPlaces) map.set(p.id, p);
+    for (const p of osmPlaces) map.set(p.id, p);
+    if (customFromPoint) map.set(customFromPoint.id, customFromPoint);
+    if (customToPoint) map.set(customToPoint.id, customToPoint);
     return map;
-  }, [locations, routableOsmPlaces]);
+  }, [locations, osmPlaces, customFromPoint, customToPoint]);
+
+  const handleUseMyLocation = (target: "from" | "to") => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setEndpointStatus(pickerCopy.gpsUnsupported);
+      return;
+    }
+    setEndpointStatus(pickerCopy.gpsLoading);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const id = target === "from" ? "custom-from" : "custom-to";
+        const loc = makeCustomEndpointLocation(
+          id,
+          `${pickerCopy.myLocationLabel} (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
+          lat,
+          lng
+        );
+        if (target === "from") {
+          setCustomFromPoint(loc);
+          setFromId(id);
+        } else {
+          setCustomToPoint(loc);
+          setToId(id);
+        }
+        setEndpointStatus(
+          `${pickerCopy.selectedEndpointPrefix} (${
+            target === "from" ? copy.fromLabel : copy.toLabel
+          }): ${pickerCopy.myLocationLabel}`
+        );
+      },
+      () => {
+        setEndpointStatus(pickerCopy.gpsDenied);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  const handleAddressSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!addressSearchTarget || addressQuery.trim().length < 2) return;
+    setIsSearchingAddress(true);
+    setAddressSearchedOnce(true);
+    try {
+      const results = await searchTrierAddresses(addressQuery);
+      setAddressResults(results);
+    } finally {
+      setIsSearchingAddress(false);
+    }
+  };
+
+  const handleSelectNominatimResult = (item: NominatimSearchResult) => {
+    if (!addressSearchTarget) return;
+    const id = addressSearchTarget === "from" ? "custom-from" : "custom-to";
+    const shortName = item.displayName.split(",").slice(0, 2).join(", ");
+    const loc = makeCustomEndpointLocation(id, shortName, item.lat, item.lng);
+    if (addressSearchTarget === "from") {
+      setCustomFromPoint(loc);
+      setFromId(id);
+    } else {
+      setCustomToPoint(loc);
+      setToId(id);
+    }
+    setEndpointStatus(
+      `${pickerCopy.selectedEndpointPrefix} (${
+        addressSearchTarget === "from" ? copy.fromLabel : copy.toLabel
+      }): ${shortName}`
+    );
+    setAddressSearchTarget(null);
+    setAddressResults([]);
+    setAddressQuery("");
+    setAddressSearchedOnce(false);
+  };
 
   // Auto-recalculate when profile, avoid toggles, barriers, or lazy OSM graph changes
   useEffect(() => {
@@ -256,8 +427,21 @@ export function RoutePlannerPanel({
 
   const handleSwap = () => {
     const prevFrom = fromId;
-    setFromId(toId);
-    setToId(prevFrom);
+    const prevTo = toId;
+    const prevCustomFrom = customFromPoint;
+    const prevCustomTo = customToPoint;
+
+    const nextCustomFrom = prevCustomTo
+      ? { ...prevCustomTo, id: "custom-from" }
+      : null;
+    const nextCustomTo = prevCustomFrom
+      ? { ...prevCustomFrom, id: "custom-to" }
+      : null;
+
+    setCustomFromPoint(nextCustomFrom);
+    setCustomToPoint(nextCustomTo);
+    setFromId(prevTo === "custom-to" ? "custom-from" : prevTo);
+    setToId(prevFrom === "custom-from" ? "custom-to" : prevFrom);
   };
 
   const speechLangCode =
@@ -398,9 +582,29 @@ export function RoutePlannerPanel({
         </p>
       </div>
 
-      {/* A -> B Selectors */}
-      <div className="mt-4 grid items-end gap-3 md:grid-cols-12">
-        <div className="min-w-0 md:col-span-5">
+      {/* Optional OSM Place Quick Filter for all loaded Trier OSM places */}
+      {osmPlaces.length > 0 && (
+        <div className="mt-3">
+          <label
+            htmlFor="route-osm-filter"
+            className="block text-xs font-extrabold text-[#0F2942]"
+          >
+            {pickerCopy.osmSearchLabel} ({osmPlaces.length})
+          </label>
+          <input
+            id="route-osm-filter"
+            type="search"
+            value={osmFilterQuery}
+            onChange={(e) => setOsmFilterQuery(e.target.value)}
+            placeholder={pickerCopy.osmSearchPlaceholder}
+            className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-[#0F2942]"
+          />
+        </div>
+      )}
+
+      {/* A -> B Selectors (Any OSM Place, GPS, Map Click, or Nominatim Address) */}
+      <div className="mt-4 grid items-start gap-3 md:grid-cols-12">
+        <div className="min-w-0 space-y-2 md:col-span-5">
           <label
             htmlFor="route-from"
             className="block text-xs font-extrabold text-[#0F2942]"
@@ -411,8 +615,15 @@ export function RoutePlannerPanel({
             id="route-from"
             value={fromId}
             onChange={(e) => setFromId(e.target.value)}
-            className="mt-1 min-h-12 w-full truncate rounded-xl border-2 border-slate-300 bg-white px-3 text-sm font-bold text-[#0F2942]"
+            className="min-h-12 w-full truncate rounded-xl border-2 border-slate-300 bg-white px-3 text-sm font-bold text-[#0F2942]"
           >
+            {customFromPoint && (
+              <optgroup label={pickerCopy.customPointGroup}>
+                <option value={customFromPoint.id}>
+                  {customFromPoint.name}
+                </option>
+              </optgroup>
+            )}
             <optgroup label={t.osm.detailProfileBadge}>
               {locations.map((loc) => (
                 <option key={loc.id} value={loc.id}>
@@ -430,9 +641,60 @@ export function RoutePlannerPanel({
               </optgroup>
             )}
           </select>
+
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleUseMyLocation("from")}
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 text-xs font-extrabold text-[#0F2942] hover:border-[#008080] hover:bg-teal-50"
+            >
+              <Crosshair className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />
+              <span>{pickerCopy.myLocationBtn}</span>
+            </button>
+
+            {onSetMapPickMode && (
+              <button
+                type="button"
+                onClick={() =>
+                  onSetMapPickMode(mapPickMode === "from" ? null : "from")
+                }
+                aria-pressed={mapPickMode === "from"}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 text-xs font-extrabold ${
+                  mapPickMode === "from"
+                    ? "border-[#008080] bg-[#008080] text-white"
+                    : "border-slate-300 bg-slate-50 text-[#0F2942] hover:border-[#008080]"
+                }`}
+              >
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {mapPickMode === "from"
+                    ? pickerCopy.pickOnMapCancel
+                    : pickerCopy.pickOnMapBtn}
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setAddressSearchTarget((cur) => (cur === "from" ? null : "from"));
+                setAddressResults([]);
+                setAddressSearchedOnce(false);
+              }}
+              aria-expanded={addressSearchTarget === "from"}
+              className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 text-xs font-extrabold ${
+                addressSearchTarget === "from"
+                  ? "border-[#0F2942] bg-[#0F2942] text-white"
+                  : "border-slate-300 bg-slate-50 text-[#0F2942] hover:border-[#0F2942]"
+              }`}
+            >
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{pickerCopy.addressSearchToggle}</span>
+            </button>
+          </div>
         </div>
 
-        <div className="flex justify-center md:col-span-1">
+        <div className="flex justify-center pt-5 md:col-span-1">
           <button
             type="button"
             onClick={handleSwap}
@@ -443,7 +705,7 @@ export function RoutePlannerPanel({
           </button>
         </div>
 
-        <div className="min-w-0 md:col-span-5">
+        <div className="min-w-0 space-y-2 md:col-span-5">
           <label
             htmlFor="route-to"
             className="block text-xs font-extrabold text-[#0F2942]"
@@ -454,8 +716,13 @@ export function RoutePlannerPanel({
             id="route-to"
             value={toId}
             onChange={(e) => setToId(e.target.value)}
-            className="mt-1 min-h-12 w-full truncate rounded-xl border-2 border-slate-300 bg-white px-3 text-sm font-bold text-[#0F2942]"
+            className="min-h-12 w-full truncate rounded-xl border-2 border-slate-300 bg-white px-3 text-sm font-bold text-[#0F2942]"
           >
+            {customToPoint && (
+              <optgroup label={pickerCopy.customPointGroup}>
+                <option value={customToPoint.id}>{customToPoint.name}</option>
+              </optgroup>
+            )}
             <optgroup label={t.osm.detailProfileBadge}>
               {locations.map((loc) => (
                 <option key={loc.id} value={loc.id}>
@@ -473,9 +740,60 @@ export function RoutePlannerPanel({
               </optgroup>
             )}
           </select>
+
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleUseMyLocation("to")}
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 text-xs font-extrabold text-[#0F2942] hover:border-[#008080] hover:bg-teal-50"
+            >
+              <Crosshair className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />
+              <span>{pickerCopy.myLocationBtn}</span>
+            </button>
+
+            {onSetMapPickMode && (
+              <button
+                type="button"
+                onClick={() =>
+                  onSetMapPickMode(mapPickMode === "to" ? null : "to")
+                }
+                aria-pressed={mapPickMode === "to"}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 text-xs font-extrabold ${
+                  mapPickMode === "to"
+                    ? "border-[#008080] bg-[#008080] text-white"
+                    : "border-slate-300 bg-slate-50 text-[#0F2942] hover:border-[#008080]"
+                }`}
+              >
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {mapPickMode === "to"
+                    ? pickerCopy.pickOnMapCancel
+                    : pickerCopy.pickOnMapBtn}
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setAddressSearchTarget((cur) => (cur === "to" ? null : "to"));
+                setAddressResults([]);
+                setAddressSearchedOnce(false);
+              }}
+              aria-expanded={addressSearchTarget === "to"}
+              className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 text-xs font-extrabold ${
+                addressSearchTarget === "to"
+                  ? "border-[#0F2942] bg-[#0F2942] text-white"
+                  : "border-slate-300 bg-slate-50 text-[#0F2942] hover:border-[#0F2942]"
+              }`}
+            >
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{pickerCopy.addressSearchToggle}</span>
+            </button>
+          </div>
         </div>
 
-        <div className="hidden md:block md:col-span-1">
+        <div className="hidden pt-5 md:block md:col-span-1">
           <button
             type="button"
             onClick={handleCalculate}
@@ -487,6 +805,85 @@ export function RoutePlannerPanel({
           </button>
         </div>
       </div>
+
+      {/* Keyboard-Accessible Nominatim Address Search Panel (1 req/sec + OSM attribution) */}
+      {addressSearchTarget && (
+        <div className="mt-3 rounded-xl border-2 border-[#0F2942] bg-slate-50 p-3.5">
+          <form onSubmit={handleAddressSearch} className="space-y-2">
+            <label
+              htmlFor="nominatim-address-input"
+              className="block text-xs font-extrabold text-[#0F2942]"
+            >
+              {addressSearchTarget === "from"
+                ? pickerCopy.addressSearchLabelFrom
+                : pickerCopy.addressSearchLabelTo}
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <input
+                id="nominatim-address-input"
+                type="text"
+                value={addressQuery}
+                onChange={(e) => setAddressQuery(e.target.value)}
+                placeholder={pickerCopy.addressSearchPlaceholder}
+                className="min-h-11 min-w-0 flex-1 rounded-xl border-2 border-slate-300 bg-white px-3 text-sm font-bold text-[#0F2942]"
+              />
+              <button
+                type="submit"
+                disabled={isSearchingAddress || addressQuery.trim().length < 2}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#0F2942] px-4 text-xs font-extrabold text-white hover:bg-[#008080] disabled:opacity-40"
+              >
+                <Search className="h-4 w-4" aria-hidden="true" />
+                <span>{pickerCopy.addressSearchBtn}</span>
+              </button>
+            </div>
+          </form>
+
+          <p className="mt-2 text-[11px] font-semibold text-slate-600">
+            {pickerCopy.nominatimAttribution}
+          </p>
+
+          <div role="status" aria-live="polite" className="mt-2">
+            {isSearchingAddress && (
+              <p className="text-xs font-bold text-[#008080]">
+                {pickerCopy.addressSearching}
+              </p>
+            )}
+            {!isSearchingAddress &&
+              addressSearchedOnce &&
+              addressResults.length === 0 && (
+                <p className="text-xs font-bold text-amber-900">
+                  {pickerCopy.addressNoResults}
+                </p>
+              )}
+            {addressResults.length > 0 && (
+              <ul className="mt-1 space-y-1.5">
+                {addressResults.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectNominatimResult(item)}
+                      className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-start text-xs font-bold text-[#0F2942] hover:border-[#008080] hover:bg-teal-50"
+                    >
+                      {item.displayName}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Accessible Live Status for GPS / Map Pick / Address Selection */}
+      {endpointStatus && (
+        <p
+          role="status"
+          aria-live="polite"
+          className="mt-2 rounded-lg border border-teal-300 bg-teal-50 px-3 py-2 text-xs font-extrabold text-[#0F2942]"
+        >
+          {endpointStatus}
+        </p>
+      )}
 
       {/* Avoid-List Toggles (Steps, Cobblestone, Construction/Barriers, Steep Slopes) */}
       <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">

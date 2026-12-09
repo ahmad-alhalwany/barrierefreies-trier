@@ -11,10 +11,6 @@ export default function DatenschutzPage() {
         <h1 className="text-2xl font-extrabold text-[#0F2942] sm:text-3xl">
           Datenschutzerklärung
         </h1>
-        <p className="mt-2 rounded-xl border border-amber-500 bg-amber-50 p-3 text-xs font-bold text-amber-950">
-          Technische Übersicht auf Basis des Quellcodes mit Platzhaltern – bitte
-          vor dem produktiven Betrieb rechtlich prüfen und vervollständigen.
-        </p>
 
         <div className="mt-6 space-y-6 text-base text-slate-800">
           <div>
@@ -22,7 +18,9 @@ export default function DatenschutzPage() {
               1. Verantwortliche Stelle
             </h2>
             <p className="mt-2 whitespace-pre-line">
-              {"[NAME]\n[ADRESSE]\n[PLZ / ORT]\nE-Mail: [E-MAIL]"}
+              {
+                "Ahmad Alhalwany\nRöntgenstraße 19\n54292 Trier, Deutschland\nE-Mail: ahmad.s.alhalwany@gmail.com"
+              }
             </p>
           </div>
 
@@ -45,12 +43,14 @@ export default function DatenschutzPage() {
             <ul className="mt-2 list-disc space-y-1.5 pl-5">
               <li>
                 <strong>localStorage:</strong> Speichert Spracheinstellung,
-                Kontrast-/Textgrößen-Einstellungen sowie im lokalen Demo-Modus
-                eingetragene Orte, Hindernismeldungen und Status-Änderungen.
+                Kontrast-/Textgrößen-Einstellungen, persönliche Bedürfnisse,
+                AAC-Sätze, optional gespeicherte Live-Untertitel sowie im lokalen
+                Demo-Modus eingetragene Orte, Hindernismeldungen und Status-Änderungen.
               </li>
               <li>
                 <strong>Standort (Geolocation API):</strong> Wird nur abgerufen,
-                wenn Sie aktiv auf die GPS-/Standort-Schaltfläche klicken.
+                wenn Sie aktiv auf die GPS-/Standort-Schaltfläche klicken und
+                der Freigabe zustimmen.
               </li>
               <li>
                 <strong>Sprachausgabe & Spracherkennung (Web Speech API):</strong>{" "}
@@ -80,31 +80,38 @@ export default function DatenschutzPage() {
             </h2>
             <p className="mt-2">
               Wenn Sie in der Funktion „KI-Sehhilfe“ aktiv ein Foto aufnehmen
-              oder hochladen und serverseitig ein API-Schlüssel konfiguriert
-              ist, wird das Bild über den Server-Endpunkt{" "}
-              <code>/api/vision</code> an die <strong>Google Gemini API</strong>{" "}
-              übermittelt, um sichtbaren Text und Hindernisse auszuwerten. Bei
-              Nutzung der Beispiel-Szenen oder ohne API-Schlüssel erfolgt keine
-              Übermittlung an Gemini.
+              oder hochladen, der Übermittlung ausdrücklich zustimmen und
+              serverseitig ein API-Schlüssel konfiguriert ist, wird das Bild
+              über den Server-Endpunkt <code>/api/vision</code> an die{" "}
+              <strong>Google Gemini API</strong> übermittelt, um sichtbaren Text
+              und Hindernisse auszuwerten. Bei Nutzung der Beispiel-Szenen oder
+              ohne API-Schlüssel erfolgt keine Übermittlung an Gemini.
             </p>
           </div>
 
           <div>
             <h2 className="text-lg font-extrabold text-[#0F2942]">
-              6. Karten- und Wetterdienste (OpenStreetMap, OpenFreeMap, Overpass, Open-Meteo)
+              6. Karten-, Such- und Wetterdienste (OpenStreetMap, OpenFreeMap, Overpass, Nominatim, Open-Meteo)
             </h2>
             <ul className="mt-2 list-disc space-y-1.5 pl-5">
               <li>
-                <strong>OpenStreetMap & OpenFreeMap:</strong> Dein Browser lädt
+                <strong>OpenStreetMap & OpenFreeMap:</strong> Ihr Browser lädt
                 Kartenkacheln (2D via <code>tile.openstreetmap.org</code>, 3D
                 via <code>tiles.openfreemap.org</code>) direkt von den
                 jeweiligen Tile-Servern; dabei wird technisch die IP-Adresse
                 übermittelt.
               </li>
               <li>
+                <strong>Nominatim (Adresssuche):</strong> Wenn Sie im
+                Routenplaner eine Adresse suchen, wird die Suchanfrage über die
+                OpenStreetMap-Nominatim-API (<code>nominatim.openstreetmap.org</code>)
+                auf Trier begrenzt aufgelöst.
+              </li>
+              <li>
                 <strong>Overpass API:</strong> Serverseitiger Abruf über{" "}
-                <code>/api/trier-osm</code> für öffentliche barrierefreie WCs
-                und Behindertenparkplätze in Trier.
+                <code>/api/trier-osm</code>, <code>/api/trier-osm-places</code>{" "}
+                und <code>/api/trier-osm-orientation</code> für öffentliche
+                Barrierefreiheitsdaten in Trier.
               </li>
               <li>
                 <strong>Open-Meteo:</strong> Serverseitiger Abruf über{" "}
@@ -119,7 +126,17 @@ export default function DatenschutzPage() {
               7. Ihre Rechte & Kontakt
             </h2>
             <p className="mt-2">
-              {"[ERGÄNZENDE RECHTLICHE HINWEISE ZU BETROFFENENRECHTEN / BESCHWERDERECHT]\nKontakt: [E-MAIL]"}
+              Sie haben das Recht auf Auskunft, Berichtigung, Löschung und
+              Einschränkung der Verarbeitung Ihrer personenbezogenen Daten sowie
+              ein Beschwerderecht bei der zuständigen Datenschutzaufsichtsbehörde.
+              Bei Fragen wenden Sie sich bitte an:{" "}
+              <a
+                href="mailto:ahmad.s.alhalwany@gmail.com"
+                className="font-bold text-[#008080] underline hover:text-[#0F2942]"
+              >
+                ahmad.s.alhalwany@gmail.com
+              </a>
+              .
             </p>
           </div>
         </div>

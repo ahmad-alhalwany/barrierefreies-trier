@@ -10,8 +10,9 @@ import {
   Popup,
   TileLayer,
   useMap,
+  useMapEvents,
 } from "react-leaflet";
-import { Bath, Car, Compass, Crosshair, ExternalLink, Maximize2 } from "lucide-react";
+import { Bath, Car, Compass, Crosshair, ExternalLink, Maximize2, X } from "lucide-react";
 import type { OsmPoi } from "@/app/api/trier-osm/route";
 import {
   TRIER_CENTER,
@@ -23,6 +24,7 @@ import {
 import type { BarrierReport } from "@/domain/models/report";
 import { useAccessibility } from "@/context/accessibility-context";
 import { useLocale } from "@/context/locale-context";
+import { ROUTE_PICKER_COPY } from "@/i18n/route-picker-dict";
 
 interface TrierMapProps {
   locations: TrierLocation[];
@@ -30,6 +32,13 @@ interface TrierMapProps {
   selectedLocationId?: string | null;
   onSelectLocation?: (location: TrierLocation) => void;
   routeCoordinates?: Coordinates[];
+  mapPickMode?: "from" | "to" | null;
+  onMapPickPoint?: (point: { name?: string; lat: number; lng: number }) => void;
+  onCancelMapPick?: () => void;
+  onSelectRouteEndpoint?: (
+    target: "from" | "to",
+    point: { name: string; lat: number; lng: number }
+  ) => void;
 }
 
 function escapeHtml(raw: string): string {
@@ -287,14 +296,36 @@ function MapViewportController({
   return null;
 }
 
+function MapClickPicker({
+  active,
+  onPick,
+}: {
+  active: boolean;
+  onPick?: (point: { lat: number; lng: number }) => void;
+}) {
+  useMapEvents({
+    click(e) {
+      if (active && onPick) {
+        onPick({ lat: e.latlng.lat, lng: e.latlng.lng });
+      }
+    },
+  });
+  return null;
+}
+
 export default function TrierMap({
   locations,
   barrierReports,
   selectedLocationId,
   onSelectLocation,
   routeCoordinates,
+  mapPickMode = null,
+  onMapPickPoint,
+  onCancelMapPick,
+  onSelectRouteEndpoint,
 }: TrierMapProps) {
   const { locale, t } = useLocale();
+  const pickerCopy = ROUTE_PICKER_COPY[locale];
   const {
     prefersReducedMotion,
     derivedDefaults,
@@ -437,6 +468,10 @@ export default function TrierMap({
           routeCoordinates={routeCoordinates}
           userPosition={userPos}
           reducedMotion={prefersReducedMotion}
+        />
+        <MapClickPicker
+          active={Boolean(mapPickMode)}
+          onPick={(pt) => onMapPickPoint?.(pt)}
         />
 
         {routeCoordinates && routeCoordinates.length >= 2 && (
@@ -583,6 +618,36 @@ export default function TrierMap({
                     </div>
 
                     <div className="border-t border-slate-200 pt-1.5 text-[11px] text-slate-600">
+                      {onSelectRouteEndpoint && (
+                        <div className="mb-2 flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onSelectRouteEndpoint("from", {
+                                name: loc.name,
+                                lat: loc.coordinates.lat,
+                                lng: loc.coordinates.lng,
+                              })
+                            }
+                            className="min-h-9 rounded-lg bg-[#008080] px-2.5 text-[11px] font-extrabold text-white hover:bg-[#0F2942]"
+                          >
+                            {pickerCopy.setAsStart}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onSelectRouteEndpoint("to", {
+                                name: loc.name,
+                                lat: loc.coordinates.lat,
+                                lng: loc.coordinates.lng,
+                              })
+                            }
+                            className="min-h-9 rounded-lg bg-[#0F2942] px-2.5 text-[11px] font-extrabold text-white hover:bg-[#008080]"
+                          >
+                            {pickerCopy.setAsDest}
+                          </button>
+                        </div>
+                      )}
                       <div>{t.osm.sourceOdbl}</div>
                       <a
                         href={osmMeta.osmUrl}
@@ -685,6 +750,36 @@ export default function TrierMap({
                       {feat.vibrationSignal && <li>✓ {t.osm.vibrationYes}</li>}
                     </ul>
                     <div className="border-t border-slate-200 pt-1.5 text-[11px] text-slate-600">
+                      {onSelectRouteEndpoint && (
+                        <div className="mb-2 flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onSelectRouteEndpoint("from", {
+                                name: feat.name ?? t.osm.tactileCrossing,
+                                lat: feat.lat,
+                                lng: feat.lng,
+                              })
+                            }
+                            className="min-h-9 rounded-lg bg-[#008080] px-2.5 text-[11px] font-extrabold text-white hover:bg-[#0F2942]"
+                          >
+                            {pickerCopy.setAsStart}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onSelectRouteEndpoint("to", {
+                                name: feat.name ?? t.osm.tactileCrossing,
+                                lat: feat.lat,
+                                lng: feat.lng,
+                              })
+                            }
+                            className="min-h-9 rounded-lg bg-[#0F2942] px-2.5 text-[11px] font-extrabold text-white hover:bg-[#008080]"
+                          >
+                            {pickerCopy.setAsDest}
+                          </button>
+                        </div>
+                      )}
                       <div>{t.osm.sourceOdbl}</div>
                       <a
                         href={feat.osmUrl}
@@ -775,6 +870,31 @@ export default function TrierMap({
           </Marker>
         ))}
       </MapContainer>
+
+      {/* Active Map-Pick Banner (Start A / Destination B) */}
+      {mapPickMode && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-auto absolute left-14 right-3 top-3 z-[450] flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-yellow-300 bg-[#0F2942]/95 px-3.5 py-2 text-xs font-extrabold text-white shadow-lg"
+        >
+          <span>
+            {mapPickMode === "from"
+              ? pickerCopy.pickOnMapActiveFrom
+              : pickerCopy.pickOnMapActiveTo}
+          </span>
+          {onCancelMapPick && (
+            <button
+              type="button"
+              onClick={onCancelMapPick}
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-white/15 px-2.5 text-xs font-extrabold text-white hover:bg-white/25"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{pickerCopy.pickOnMapCancel}</span>
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Top-Right Quick Map Controls: GPS + Orientierung (Blind/Low-Vision) + OSM WC / Disabled Parking */}
       <div className="pointer-events-auto absolute right-3 top-3 z-[400] flex flex-col gap-2">

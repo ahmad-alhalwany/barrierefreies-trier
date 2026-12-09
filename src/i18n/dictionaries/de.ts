@@ -10,7 +10,7 @@ export const de: Dictionary = {
     skipToContent: "Zum Inhalt",
     skipToMap: "Zur Karte",
     skipToList: "Zur Liste",
-    nonProfitBadge: "Gemeinnützig & Open-Source",
+    nonProfitBadge: "Ehrenamtlich & Open-Source",
     highContrast: "Hoher Kontrast",
     darkTheme: "Dunkelmodus",
     textSize: "Textgröße",
@@ -258,7 +258,7 @@ export const de: Dictionary = {
   about: {
     heading: "Über das Projekt „Barrierefreies Trier“",
     subheading:
-      "Eine ehrenamtliche, gemeinnützige Open-Source Civic-Tech-Initiative für alle Bürgerinnen und Bürger der Stadt Trier.",
+      "Eine ehrenamtliche Open-Source Civic-Tech-Initiative für alle Bürgerinnen und Bürger der Stadt Trier.",
     missionTitle: "Unsere Mission",
     missionBody:
       "Trier fasziniert durch über 2.000 Jahre Geschichte – doch historisches Kopfsteinpflaster, schmale Altstadtgassen und unübersichtliche Zugänge stellen Menschen mit Rollstuhl, Rollator, Sehbehinderung sowie Seniorinnen und Senioren täglich vor Herausforderungen. „Barrierefreies Trier“ bündelt verlässliche Ortsdaten, 3D-Eingangsvorschauen und KI-gestützte Sehhilfe kostenlos und werbefrei.",
@@ -269,7 +269,7 @@ export const de: Dictionary = {
       "Vollständige Tastaturbedienbarkeit, Skip-Links und semantische ARIA-Struktur für Screenreader.",
       "Mehrsprachige Oberfläche auf Deutsch (Standard), Arabisch (inkl. RTL) und Englisch.",
     ],
-    openSourceTitle: "Open-Source & Gemeinnützig",
+    openSourceTitle: "Open-Source & Ehrenamtlich",
     openSourceBody:
       "Dieses Projekt verfolgt keinerlei kommerzielle Interessen. Der gesamte Quellcode steht offen unter einer freien Lizenz, damit lokale Vereine, Studierende der Universität und Hochschule Trier sowie die Stadtgesellschaft gemeinsam weiterentwickeln können.",
     privacyTitle: "Datenschutz & offene Karten",

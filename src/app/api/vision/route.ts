@@ -314,7 +314,7 @@ export async function POST(request: NextRequest) {
 Previous context: ${body.previousSummary ?? ""}
 User question: ${body.followUpQuestion?.trim()}
 Reply EXCLUSIVELY as valid JSON: {"extractedText":"","obstacleSummary":"","navigationTip":"","spokenText":"Your clear direct answer in ${targetLang}","followUpAnswer":"Your clear direct answer in ${targetLang}"}`
-      : `You are "KI-Sehhilfe" for the non-profit accessibility app "Barrierefreies Trier", assisting blind, visually impaired, and mobility-impaired people in Trier, Germany.
+      : `You are "KI-Sehhilfe" for the volunteer accessibility app "Barrierefreies Trier", assisting blind, visually impaired, and mobility-impaired people in Trier, Germany.
 Analysis mode: ${analysisMode}. ${MODE_INSTRUCTIONS[analysisMode]}
 Analyze the uploaded image and reply EXCLUSIVELY as a valid JSON object with these 4 fields written in clear, natural ${targetLang}:
 {

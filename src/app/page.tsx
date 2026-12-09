@@ -70,6 +70,11 @@ export default function HomePage() {
     null
   );
   const [activeRoute, setActiveRoute] = useState<ComputedRoute | null>(null);
+  const [mapPickMode, setMapPickMode] = useState<"from" | "to" | null>(null);
+  const [pickedEndpoint, setPickedEndpoint] = useState<{
+    target: "from" | "to";
+    point: { name: string; lat: number; lng: number };
+  } | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [visibleListLimit, setVisibleListLimit] = useState(INITIAL_LIST_LIMIT);
   const [sortByDistance, setSortByDistance] = useState(false);
@@ -388,6 +393,22 @@ export default function HomePage() {
         activeBarriers={activeBarrierReports}
         activeRoute={activeRoute}
         onRouteChange={setActiveRoute}
+        mapPickMode={mapPickMode}
+        onSetMapPickMode={(mode) => {
+          setMapPickMode(mode);
+          if (mode) {
+            if (viewMode === "list" || viewMode === "city3d") {
+              setViewMode("split");
+            }
+            setTimeout(() => {
+              document
+                .getElementById("map-section")
+                ?.scrollIntoView({ behavior: "smooth", block: "center" });
+            }, 60);
+          }
+        }}
+        pickedEndpoint={pickedEndpoint}
+        onConsumePickedEndpoint={() => setPickedEndpoint(null)}
       />
 
       {/* Results Count + Sort by Distance + Honest Data Source Labels */}
@@ -466,6 +487,26 @@ export default function HomePage() {
                 selectedLocationId={selectedLocationId}
                 onSelectLocation={(loc) => setSelectedLocationId(loc.id)}
                 routeCoordinates={activeRoute?.coordinates}
+                mapPickMode={mapPickMode}
+                onMapPickPoint={(pt) => {
+                  if (!mapPickMode) return;
+                  setPickedEndpoint({
+                    target: mapPickMode,
+                    point: {
+                      name:
+                        pt.name ??
+                        `${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}`,
+                      lat: pt.lat,
+                      lng: pt.lng,
+                    },
+                  });
+                  setMapPickMode(null);
+                }}
+                onCancelMapPick={() => setMapPickMode(null)}
+                onSelectRouteEndpoint={(target, pt) => {
+                  setPickedEndpoint({ target, point: pt });
+                  setMapPickMode(null);
+                }}
               />
             </div>
           )}

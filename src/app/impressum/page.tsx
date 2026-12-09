@@ -11,9 +11,8 @@ export default function ImpressumPage() {
         <h1 className="text-2xl font-extrabold text-[#0F2942] sm:text-3xl">
           Impressum
         </h1>
-        <p className="mt-2 rounded-xl border border-amber-500 bg-amber-50 p-3 text-xs font-bold text-amber-950">
-          Platzhalter-Struktur – bitte vor dem produktiven Betrieb mit den
-          eigenen Angaben vervollständigen.
+        <p className="mt-2 text-sm font-bold text-slate-700">
+          Privates, nicht-kommerzielles Open-Source-Projekt.
         </p>
 
         <div className="mt-6 space-y-5 text-base text-slate-800">
@@ -22,14 +21,20 @@ export default function ImpressumPage() {
               Angaben gemäß § 5 DDG
             </h2>
             <p className="mt-2 whitespace-pre-line">
-              {"[NAME]\n[ADRESSE]\n[PLZ / ORT]"}
+              {"Ahmad Alhalwany\nRöntgenstraße 19\n54292 Trier, Deutschland"}
             </p>
           </div>
 
           <div>
             <h2 className="text-lg font-extrabold text-[#0F2942]">Kontakt</h2>
-            <p className="mt-2 whitespace-pre-line">
-              {"E-Mail: [E-MAIL]\nTelefon (optional): [TELEFON]"}
+            <p className="mt-2">
+              E-Mail:{" "}
+              <a
+                href="mailto:ahmad.s.alhalwany@gmail.com"
+                className="font-bold text-[#008080] underline hover:text-[#0F2942]"
+              >
+                ahmad.s.alhalwany@gmail.com
+              </a>
             </p>
           </div>
 
@@ -38,7 +43,7 @@ export default function ImpressumPage() {
               Verantwortlich für den Inhalt
             </h2>
             <p className="mt-2 whitespace-pre-line">
-              {"[NAME]\n[ADRESSE]\n[PLZ / ORT]"}
+              {"Ahmad Alhalwany\nRöntgenstraße 19\n54292 Trier, Deutschland"}
             </p>
           </div>
         </div>

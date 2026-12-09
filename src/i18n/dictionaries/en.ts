@@ -10,7 +10,7 @@ export const en: Dictionary = {
     skipToContent: "Skip to content",
     skipToMap: "Skip to map",
     skipToList: "Skip to list",
-    nonProfitBadge: "Non-Profit & Open-Source",
+    nonProfitBadge: "Volunteer & Open-Source",
     highContrast: "High Contrast",
     darkTheme: "Dark Mode",
     textSize: "Text Size",
@@ -253,7 +253,7 @@ export const en: Dictionary = {
   about: {
     heading: "About “Barrierefreies Trier”",
     subheading:
-      "A voluntary, non-profit, open-source civic tech initiative built for the citizens and visitors of Trier, Germany.",
+      "A volunteer, open-source civic tech initiative built for the citizens and visitors of Trier, Germany.",
     missionTitle: "Our Mission",
     missionBody:
       "Trier is celebrated for more than 2,000 years of history—yet historic cobblestones, narrow alleys, and stepped entrances create everyday barriers for wheelchair users, people with visual impairments, and older adults. Barrierefreies Trier brings together accessibility information, interactive entrance previews, and AI visual assistance completely free of charge.",
@@ -264,7 +264,7 @@ export const en: Dictionary = {
       "Full keyboard navigation, skip links, and semantic ARIA landmarks for screen readers.",
       "Multilingual interface in German (default), Arabic (full RTL), and English.",
     ],
-    openSourceTitle: "Open-Source & Non-Profit",
+    openSourceTitle: "Open-Source & Volunteer",
     openSourceBody:
       "This project has zero commercial motive. The full source code is openly available so local accessibility groups, University of Trier students, and civic volunteers can collaborate and improve it together.",
     privacyTitle: "Privacy & Open Maps",

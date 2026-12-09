@@ -10,7 +10,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Barrierefreies Trier — Barrierefreie Navigation & KI-Sehhilfe",
   description:
-    "Gemeinnützige Open-Source-PWA für barrierefreie Orte, 3D-Eingangsvorschauen, KI-Sehhilfe und Hindernismeldungen in Trier.",
+    "Ehrenamtliche Open-Source-PWA für barrierefreie Orte, 3D-Eingangsvorschauen, KI-Sehhilfe und Hindernismeldungen in Trier.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: "/icons/icon-192.svg",

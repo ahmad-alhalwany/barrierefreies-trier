@@ -1,7 +1,7 @@
 {
   "name": "Barrierefreies Trier",
   "short_name": "Trier Mobil",
-  "description": "Gemeinnützige Open-Source-App für barrierefreie Navigation in Trier mit Karte, 3D-Eingangsvorschau und KI-Sehhilfe.",
+  "description": "Ehrenamtliche Open-Source-App für barrierefreie Navigation in Trier mit Karte, 3D-Eingangsvorschau und KI-Sehhilfe.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FFFFFF",

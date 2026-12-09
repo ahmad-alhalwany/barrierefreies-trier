@@ -22,6 +22,13 @@ interface TrierMapWrapperProps {
   selectedLocationId?: string | null;
   onSelectLocation?: (location: TrierLocation) => void;
   routeCoordinates?: Coordinates[];
+  mapPickMode?: "from" | "to" | null;
+  onMapPickPoint?: (point: { name?: string; lat: number; lng: number }) => void;
+  onCancelMapPick?: () => void;
+  onSelectRouteEndpoint?: (
+    target: "from" | "to",
+    point: { name: string; lat: number; lng: number }
+  ) => void;
 }
 
 export function TrierMapWrapper(props: TrierMapWrapperProps) {
