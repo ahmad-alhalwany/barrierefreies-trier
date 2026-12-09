@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 
+export type VisionAnalysisMode = "sign" | "document" | "surroundings";
+
 export interface VisionAnalysisResponse {
   mode: "gemini" | "demo";
   extractedText: string;
   obstacleSummary: string;
   navigationTip: string;
   spokenText: string;
+  followUpAnswer?: string;
 }
 
 type SupportedLocale = "de" | "ar" | "en" | "uk";
@@ -224,53 +227,107 @@ function parseStructuredOutput(
   };
 }
 
+const MODE_INSTRUCTIONS: Record<VisionAnalysisMode, string> = {
+  sign: "Focus on reading signs, official notices, opening hours, and directional labels accurately.",
+  document:
+    "Focus on reading letters, forms, or official documents completely and summarizing key dates, deadlines, and required actions.",
+  surroundings:
+    "Focus on describing the surrounding environment, obstacles, steps, curbs, doorways, lighting, and tactile cues.",
+};
+
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as {
       imageBase64?: string;
       mimeType?: string;
       demoPreset?: "sign" | "notice" | "obstacle";
+      analysisMode?: VisionAnalysisMode;
+      followUpQuestion?: string;
+      previousSummary?: string;
       locale?: SupportedLocale;
     };
 
     const locale: SupportedLocale =
       body.locale && body.locale in DEMO_SCENES ? body.locale : "de";
+    const analysisMode: VisionAnalysisMode =
+      body.analysisMode && body.analysisMode in MODE_INSTRUCTIONS
+        ? body.analysisMode
+        : "sign";
 
     if (body.demoPreset && DEMO_SCENES[locale][body.demoPreset]) {
+      const base = DEMO_SCENES[locale][body.demoPreset];
+      if (body.followUpQuestion?.trim()) {
+        const demoReply =
+          locale === "de"
+            ? `Demo-Antwort auf Ihre Rückfrage („${body.followUpQuestion.trim()}“): ${base.navigationTip}`
+            : locale === "ar"
+              ? `إجابة تجريبية على سؤالك («${body.followUpQuestion.trim()}»): ${base.navigationTip}`
+              : locale === "uk"
+                ? `Демо-відповідь на запитання («${body.followUpQuestion.trim()}»): ${base.navigationTip}`
+                : `Demo follow-up answer (“${body.followUpQuestion.trim()}”): ${base.navigationTip}`;
+        return NextResponse.json<VisionAnalysisResponse>({
+          mode: "demo",
+          ...base,
+          followUpAnswer: demoReply,
+          spokenText: demoReply,
+        });
+      }
       return NextResponse.json<VisionAnalysisResponse>({
         mode: "demo",
-        ...DEMO_SCENES[locale][body.demoPreset],
+        ...base,
       });
     }
 
-    if (!body.imageBase64) {
+    if (!body.imageBase64 && !body.followUpQuestion?.trim()) {
       return NextResponse.json(
-        { error: "No image provided" },
+        { error: "No image or question provided" },
         { status: 400 }
       );
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
+      const fallback = DEMO_SCENES[locale].fallback;
+      if (body.followUpQuestion?.trim()) {
+        const demoReply =
+          locale === "de"
+            ? `Demo-Antwort (kein GEMINI_API_KEY): ${body.previousSummary ?? fallback.navigationTip}`
+            : `Demo follow-up (no GEMINI_API_KEY): ${body.previousSummary ?? fallback.navigationTip}`;
+        return NextResponse.json<VisionAnalysisResponse>({
+          mode: "demo",
+          ...fallback,
+          followUpAnswer: demoReply,
+          spokenText: demoReply,
+        });
+      }
       return NextResponse.json<VisionAnalysisResponse>({
         mode: "demo",
-        ...DEMO_SCENES[locale].fallback,
+        ...fallback,
       });
     }
 
     const ai = new GoogleGenAI({ apiKey });
     const targetLang = LANGUAGE_NAME[locale];
-    const prompt = `You are "KI-Sehhilfe" for the non-profit accessibility app "Barrierefreies Trier", assisting blind, visually impaired, and mobility-impaired people in Trier, Germany.
+    const isFollowUp = Boolean(body.followUpQuestion?.trim());
+    const prompt = isFollowUp
+      ? `You are "KI-Sehhilfe" for "Barrierefreies Trier". Answer the user's follow-up question about the previously analyzed image in clear, concise ${targetLang}.
+Previous context: ${body.previousSummary ?? ""}
+User question: ${body.followUpQuestion?.trim()}
+Reply EXCLUSIVELY as valid JSON: {"extractedText":"","obstacleSummary":"","navigationTip":"","spokenText":"Your clear direct answer in ${targetLang}","followUpAnswer":"Your clear direct answer in ${targetLang}"}`
+      : `You are "KI-Sehhilfe" for the non-profit accessibility app "Barrierefreies Trier", assisting blind, visually impaired, and mobility-impaired people in Trier, Germany.
+Analysis mode: ${analysisMode}. ${MODE_INSTRUCTIONS[analysisMode]}
 Analyze the uploaded image and reply EXCLUSIVELY as a valid JSON object with these 4 fields written in clear, natural ${targetLang}:
 {
-  "extractedText": "Exact text read from signs, German notices, or labels (translated/explained in ${targetLang} if needed)",
+  "extractedText": "Exact text read from signs, German notices, or documents (translated/explained in ${targetLang} if needed)",
   "obstacleSummary": "Clear description of steps, curbs, cobblestones, ramps, construction barriers, or doorways",
   "navigationTip": "Short practical guidance for safe navigation",
   "spokenText": "A natural 2-4 sentence summary in ${targetLang} ready to be spoken aloud via text-to-speech"
 }`;
 
     const mimeType = body.mimeType || "image/jpeg";
-    const base64Clean = body.imageBase64.replace(/^data:[^;]+;base64,/, "");
+    const base64Clean = body.imageBase64
+      ? body.imageBase64.replace(/^data:[^;]+;base64,/, "")
+      : "";
 
     let rawText = "";
     const aiAny = ai as unknown as {
@@ -282,22 +339,25 @@ Analyze the uploaded image and reply EXCLUSIVELY as a valid JSON object with the
       };
     };
 
+    const parts: unknown[] = [{ type: "text", text: prompt }];
+    if (base64Clean) {
+      parts.push({ type: "image", data: base64Clean, mime_type: mimeType });
+    }
+
     if (aiAny.interactions?.create) {
       const interaction = await aiAny.interactions.create({
         model: "gemini-4-hydrogen",
-        input: [
-          { type: "text", text: prompt },
-          { type: "image", data: base64Clean, mime_type: mimeType },
-        ],
+        input: parts,
       });
       rawText = interaction.output_text ?? "";
     } else if (aiAny.models?.generateContent) {
+      const contentParts: unknown[] = [prompt];
+      if (base64Clean) {
+        contentParts.push({ inlineData: { data: base64Clean, mimeType } });
+      }
       const res = await aiAny.models.generateContent({
         model: "gemini-4-hydrogen",
-        contents: [
-          prompt,
-          { inlineData: { data: base64Clean, mimeType } },
-        ],
+        contents: contentParts,
       });
       rawText = res.text ?? "";
     }
@@ -306,9 +366,11 @@ Analyze the uploaded image and reply EXCLUSIVELY as a valid JSON object with the
       throw new Error("Empty model response");
     }
 
+    const parsed = parseStructuredOutput(rawText);
     return NextResponse.json<VisionAnalysisResponse>({
       mode: "gemini",
-      ...parseStructuredOutput(rawText),
+      ...parsed,
+      followUpAnswer: isFollowUp ? parsed.spokenText : undefined,
     });
   } catch (error) {
     console.error("[/api/vision] Error:", error);

@@ -7,14 +7,70 @@ export const en: Dictionary = {
   app: {
     title: "Barrierefreies Trier",
     subtitle: "Barrier-free navigation in Germany's oldest city",
-    skipToContent: "Skip directly to main content",
+    skipToContent: "Skip to content",
+    skipToMap: "Skip to map",
+    skipToList: "Skip to list",
     nonProfitBadge: "Non-Profit & Open-Source",
     highContrast: "High Contrast",
+    darkTheme: "Dark Mode",
     textSize: "Text Size",
     languageLabel: "Select language",
     demoModeNotice: "Local mode active (changes saved in browser)",
     cloudSyncedNotice: "Synced with Firebase Cloud",
     weatherUpdatedLabel: "Weather updated",
+    mainNavLabel: "Main navigation",
+    mobileNavLabel: "Mobile navigation",
+    legalNavLabel: "Legal and project links",
+  },
+  needs: {
+    buttonLabel: "My Needs",
+    modalTitle: "My Needs",
+    modalSubtitle:
+      "Choose one or more profiles. The app adapts default filters, routing profile, text size, and feedback—stored locally in your browser only.",
+    applyNote:
+      "Your selection applies immediately and is saved locally on this device.",
+    resetButton: "Reset",
+    closeButton: "Close",
+    savedAnnouncement: "Your accessibility needs settings were saved.",
+    activeCountLabel: "active",
+    profiles: {
+      wheelchair: {
+        label: "Manual wheelchair",
+        hint: "Filters wheelchair-accessible places; avoids steps, cobblestones, and inclines above ~6%.",
+      },
+      e_wheelchair: {
+        label: "Power wheelchair",
+        hint: "Filters wheelchair-accessible places; avoids steps and cobblestones (inclines up to ~10%).",
+      },
+      rollator: {
+        label: "Rollator / Stroller",
+        hint: "Avoids steps and rough cobblestone pavements.",
+      },
+      blind: {
+        label: "Blind users",
+        hint: "Enables orientation layer (tactile crossings & acoustic signals), audio and haptic guidance.",
+      },
+      low_vision: {
+        label: "Low-vision users",
+        hint: "Increases text size, enables high-contrast theme, and highlights orientation cues.",
+      },
+      deaf: {
+        label: "Deaf users",
+        hint: "Prefers visual alerts, captions, and vibration cues instead of sound-only cues.",
+      },
+      hard_of_hearing: {
+        label: "Hard-of-hearing users",
+        hint: "Enables visual indicators and live captions as defaults.",
+      },
+      speech_impairment: {
+        label: "People with speech impairments",
+        hint: "Prioritizes AAC phrase board and large display cards.",
+      },
+      plain_language: {
+        label: "Plain language",
+        hint: "Shorter sentences, larger text, and calmer layout.",
+      },
+    },
   },
   nav: {
     map: "Map & Places",
@@ -34,6 +90,8 @@ export const en: Dictionary = {
     filterAll: "All",
     filterWheelchair: "Wheelchair",
     filterElevator: "Elevator",
+    filterRestroom: "Accessible WC",
+    filterAutoDoor: "Automatic Door",
     filterVisuallyImpaired: "Visually Impaired",
     resultsCount: "places found",
     activeBarriersTitle: "Active Temporary Barrier Alerts in Trier",
@@ -49,6 +107,9 @@ export const en: Dictionary = {
     available: "available",
     notAvailable: "not available",
     demoDataNotice: "Example data – demo version, not verified on site",
+    sortByDistance: "Sort by distance",
+    distanceUnitLabel: "m away",
+    largeMapElements: "Larger markers & thick lines",
   },
   detail: {
     backToMap: "Back to overview",
@@ -80,6 +141,13 @@ export const en: Dictionary = {
     camWheelchair: "Wheelchair View (1.15 m)",
     camTop: "Top View",
     mapBarrierLegend: "Barrier",
+    unknownValue: "unknown",
+    mobilityDetailsTitle: "Entrance & Mobility Specifications",
+    euroKeyLabel: "Euro key (Euroschlüssel)",
+    disabledParkingNearbyLabel: "Disabled parking nearby",
+    sourceLabel: "Source",
+    skip3dButton: "Skip 3D preview",
+    entranceTextAltTitle: "Text description of the entrance (3D alternative)",
   },
   vision: {
     heading: "AI Visual & Voice Assistant",
@@ -106,6 +174,22 @@ export const en: Dictionary = {
     demoModeBadge: "Offline Demo Mode (GEMINI_API_KEY optional)",
     clearImage: "Choose another image",
     errorMessage: "Could not complete image analysis. Please try again.",
+    modesLabel: "Select analysis mode",
+    modeSign: "Read sign / notice",
+    modeDocument: "Read document / letter",
+    modeSurroundings: "Describe surroundings",
+    safetyNotice:
+      "AI can make mistakes. Do not use for crossing streets or hazardous situations.",
+    consentTitle: "Consent before sending photo to Google",
+    consentBody:
+      "Your photo is never uploaded automatically. It is only sent to the Google Gemini API after your explicit consent.",
+    consentCheckbox:
+      "I consent to sending this photo to Google Gemini for analysis.",
+    sendForAnalysisBtn: "Analyze photo now",
+    followUpLabel: "Ask a follow-up question",
+    followUpPlaceholder: "e.g., What opening hours or room numbers are shown?",
+    followUpSend: "Send question",
+    followUpAnswerHeading: "Follow-up Answer",
   },
   report: {
     heading: "Add Place or Report Barrier",
@@ -145,6 +229,14 @@ export const en: Dictionary = {
     resolvedBadge: "Marked as resolved",
     reopenReport: "Reopen",
     exampleTag: "Example",
+    validationSummary:
+      "Please fix the highlighted required fields before submitting the form.",
+    errorTitleRequired: "Please enter a short title for the barrier.",
+    errorLocationRequired: "Please enter the street or location in Trier.",
+    errorDescriptionRequired:
+      "Please provide a short description of the barrier.",
+    errorPlaceNameRequired: "Please enter the place name.",
+    errorAddressRequired: "Please enter the address in Trier.",
     barrierTypes: {
       construction: "Construction / Roadblock",
       broken_elevator: "Broken Elevator",
@@ -178,6 +270,8 @@ export const en: Dictionary = {
     privacyTitle: "Privacy & Open Maps",
     privacyBody:
       "Maps are powered by OpenStreetMap with no commercial ad trackers. Community barrier reports can be submitted anonymously.",
+    odblAttribution:
+      "Map tiles, accessible places, crossings, and street surface tags come from OpenStreetMap contributors under the Open Database License (ODbL 1.0) – © OpenStreetMap contributors. OSM tags are community-contributed and not verified on site.",
     techStackTitle: "Technical Architecture",
     contributeCta: "Add a place or report a barrier now",
   },
@@ -187,6 +281,39 @@ export const en: Dictionary = {
     Kultur: "Culture & Heritage",
     ÖPNV: "Public Transit",
     Bildung: "Education",
+    "Alltag & Handel": "Shops & Services",
+  },
+  osm: {
+    toggleLabel: "OSM Data",
+    detailProfileBadge: "Detailed Profile",
+    exampleSourceBadge: "Example Data",
+    osmSourceBadge: "OpenStreetMap",
+    wheelchairYes: "wheelchair accessible",
+    wheelchairLimited: "limited accessibility",
+    wheelchairNo: "not wheelchair accessible",
+    wheelchairStatusLabel: "Wheelchair access",
+    sourceOdbl: "Source: OpenStreetMap contributors (ODbL)",
+    unverifiedNotice:
+      "OpenStreetMap community data (ODbL) – not verified on site",
+    viewOsmObject: "OSM object",
+    loadingOsm: "Loading OpenStreetMap places for Trier…",
+    overpassFallbackCached:
+      "Overpass is slow or unavailable – showing cached OSM places.",
+    overpassFallbackEmpty:
+      "OpenStreetMap query is temporarily unavailable. The app continues working with local entries.",
+    showMorePlaces: "Show more places in list",
+    tagToiletsWheelchair: "Wheelchair WC",
+    tagEntrance: "Entrance",
+    tagSteps: "Steps",
+    tagDoorWidth: "Door width",
+    tagRamp: "Ramp",
+    tagWebsite: "Website",
+    orientationToggle: "Orientation",
+    tactileCrossing: "Crossing with tactile paving",
+    acousticSignal: "Traffic signal with sound/vibration",
+    soundYes: "Acoustic signal: available",
+    vibrationYes: "Vibration signal: available",
+    tactileYes: "Tactile paving: available",
   },
   footer: {
     impressum: "Impressum",

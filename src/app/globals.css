@@ -18,20 +18,43 @@
   --civic-muted: #334155;
 }
 
-/* Scalable typography accessibility controls */
+/* Scalable typography up to 200% (WCAG 2.2 SC 1.4.4) */
 html[data-text-scale="normal"] {
-  font-size: 16px;
+  font-size: 100%;
 }
 
 html[data-text-scale="large"] {
-  font-size: 18px;
+  font-size: 125%;
 }
 
 html[data-text-scale="xlarge"] {
-  font-size: 20px;
+  font-size: 150%;
 }
 
-/* High-Contrast Mode (built along WCAG 2.1 AA guidelines) */
+html[data-text-scale="xxlarge"] {
+  font-size: 200%;
+}
+
+/* At 200% zoom, keep header non-sticky so it never covers content */
+html[data-text-scale="xxlarge"] header {
+  position: static !important;
+}
+
+/* Prevent horizontal overflow at 320px width and 200% text resize */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+html[data-text-scale="xxlarge"] main button,
+html[data-text-scale="xxlarge"] main a,
+html[data-text-scale="xxlarge"] header button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* High-Contrast Mode */
 html.high-contrast {
   --civic-navy: #000000;
   --civic-navy-dark: #000000;
@@ -50,13 +73,129 @@ html.high-contrast body {
   color: #000000;
 }
 
+/* Low-Vision Dark Theme (>= 7:1 primary text contrast) */
+html.dark-theme {
+  --civic-bg: #0b1320;
+  --civic-surface: #132033;
+  --civic-border: #475569;
+  --civic-text: #f8fafc;
+  --civic-muted: #cbd5e1;
+}
+
+html.dark-theme body {
+  background-color: #0b1320;
+  color: #f8fafc;
+}
+
+html.dark-theme main section,
+html.dark-theme main article,
+html.dark-theme footer,
+html.dark-theme nav[aria-label] ul {
+  background-color: #132033;
+  color: #f8fafc;
+  border-color: #475569;
+}
+
+html.dark-theme main h1,
+html.dark-theme main h2,
+html.dark-theme main h3,
+html.dark-theme main strong,
+html.dark-theme main label,
+html.dark-theme main summary,
+html.dark-theme footer a {
+  color: #f8fafc;
+}
+
+html.dark-theme main p,
+html.dark-theme main span,
+html.dark-theme footer p {
+  color: inherit;
+}
+
+html.dark-theme main input,
+html.dark-theme main select,
+html.dark-theme main textarea {
+  background-color: #0f172a;
+  color: #f8fafc;
+  border-color: #64748b;
+}
+
 html.high-contrast a:focus-visible,
 html.high-contrast button:focus-visible,
 html.high-contrast input:focus-visible,
 html.high-contrast select:focus-visible,
-html.high-contrast textarea:focus-visible {
+html.high-contrast textarea:focus-visible,
+html.high-contrast summary:focus-visible,
+html.high-contrast [tabindex]:focus-visible {
   outline: 4px solid #facc15 !important;
   outline-offset: 2px !important;
+  box-shadow: 0 0 0 6px #000000 !important;
+}
+
+/* Respect OS prefers-contrast: more */
+@media (prefers-contrast: more) {
+  :root {
+    --civic-border: #0f2942;
+    --civic-muted: #0f172a;
+  }
+}
+
+/* Respect Windows High Contrast Mode (forced-colors) */
+@media (forced-colors: active) {
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+
+  .skip-link {
+    background: Canvas !important;
+    color: CanvasText !important;
+    border: 3px solid Highlight !important;
+  }
+}
+
+/* Respect OS prefers-reduced-motion: stop CSS animations & transitions */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Calm Mode (Older Adults & Reduced Visual Clutter): bigger buttons, calmer spacing, no auto-motion */
+html.calm-mode *,
+html.calm-mode *::before,
+html.calm-mode *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html.calm-mode body {
+  line-height: 1.75;
+}
+
+html.calm-mode button,
+html.calm-mode a[class*="min-h-"] {
+  min-height: 52px;
+}
+
+html.calm-mode .calm-hide {
+  display: none !important;
 }
 
 body {
@@ -68,15 +207,17 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Strong, unmistakable keyboard focus indicators */
+/* Dual-tone high-contrast keyboard focus ring (>= 3:1 contrast on light & dark surfaces) */
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
+summary:focus-visible,
 [tabindex]:focus-visible {
-  outline: 3px solid #d97706;
+  outline: 3px solid #f59e0b;
   outline-offset: 2px;
+  box-shadow: 0 0 0 5px #0f2942;
 }
 
 /* Leaflet map container fixes for Tailwind v4 */
@@ -96,20 +237,55 @@ textarea:focus-visible,
   margin: 12px 14px;
 }
 
-/* Skip link for keyboard & screen reader users */
-.skip-link {
-  position: absolute;
-  top: -100px;
-  left: 16px;
-  z-index: 100;
-  background: #0f2942;
-  color: #ffffff;
-  padding: 12px 20px;
-  border-radius: 8px;
-  font-weight: 700;
-  border: 3px solid #d97706;
+.leaflet-control-attribution a {
+  text-decoration: underline !important;
+  color: #0f2942 !important;
 }
 
-.skip-link:focus {
-  top: 12px;
+/* Accessible skip links bar */
+.skip-links-nav {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  z-index: 100;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  pointer-events: none;
+}
+
+.skip-link {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  pointer-events: auto;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  background: #0f2942;
+  color: #ffffff;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  font-weight: 800;
+  font-size: 0.875rem;
+  border: 3px solid #f59e0b;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }

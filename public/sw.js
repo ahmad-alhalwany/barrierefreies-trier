@@ -1,5 +1,14 @@
-const CACHE_NAME = "barrierefreies-trier-v2";
-const STATIC_ASSETS = ["/", "/sehhilfe", "/melden", "/ueber", "/manifest.webmanifest"];
+const CACHE_NAME = "barrierefreies-trier-v4";
+const STATIC_ASSETS = [
+  "/",
+  "/sehhilfe",
+  "/notfall",
+  "/barrierefreiheit",
+  "/melden",
+  "/ueber",
+  "/manifest.webmanifest",
+  "/captions/trier-audio-tour-de.vtt",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

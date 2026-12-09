@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { fetchOverpassJson } from "@/data/osm/overpass-client";
 
 export interface OsmPoi {
   id: string;
@@ -7,6 +8,7 @@ export interface OsmPoi {
   lat: number;
   lng: number;
   note?: string;
+  osmUrl?: string;
 }
 
 // Verified Trier fallback POIs in case Overpass API is temporarily busy or offline
@@ -89,29 +91,7 @@ export async function GET() {
       out center 40;
     `;
 
-    const res = await fetch("https://overpass-api.de/api/interpreter", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: `data=${encodeURIComponent(query)}`,
-      next: { revalidate: 3600 },
-    });
-
-    if (!res.ok) {
-      return NextResponse.json({
-        source: "fallback",
-        pois: FALLBACK_TRIER_OSM_POIS,
-      });
-    }
-
-    const data = (await res.json()) as {
-      elements?: {
-        id: number;
-        lat?: number;
-        lon?: number;
-        center?: { lat: number; lon: number };
-        tags?: Record<string, string>;
-      }[];
-    };
+    const data = await fetchOverpassJson(query, 12_000);
 
     const parsed: OsmPoi[] = (data.elements ?? [])
       .map((el): OsmPoi | null => {
@@ -133,12 +113,13 @@ export async function GET() {
             : "Behindertenparkplatz (OpenStreetMap)";
 
         return {
-          id: `osm-${el.id}`,
+          id: `osm-${el.type}-${el.id}`,
           kind: isToilet ? "toilet" : "parking",
           name: tags.name || defaultName,
           lat,
           lng,
           note,
+          osmUrl: `https://www.openstreetmap.org/${el.type}/${el.id}`,
         };
       })
       .filter((p): p is OsmPoi => p !== null);

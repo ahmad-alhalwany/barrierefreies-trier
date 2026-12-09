@@ -30,6 +30,22 @@ export interface City3DCopy {
   crowdHigh: string;
   crowdUpdatePrompt: string;
   crowdSpokenPrefix: string;
+  transcriptTitle: string;
+  transcriptHint: string;
+  vttDownloadLabel: string;
+  visualCaptionBadge: string;
+  barriersLayerOn: string;
+  barriersLayerOff: string;
+  buildings3dOn: string;
+  buildings3dOff: string;
+  loading3dMap: string;
+  activeRouteBadge: string;
+  planRouteCta: string;
+  legendPlaces: string;
+  legendHazards: string;
+  legendRoute: string;
+  legendCrowd: string;
+  legendWalker: string;
 }
 
 export const CITY_3D_COPY: Record<Locale, City3DCopy> = {
@@ -66,6 +82,23 @@ export const CITY_3D_COPY: Record<Locale, City3DCopy> = {
     crowdHigh: "Stark besucht",
     crowdUpdatePrompt: "Demo-Wert ändern:",
     crowdSpokenPrefix: "Geschätzte Auslastung:",
+    transcriptTitle: "Untertitel & vollständiges Text-Transkript (WebVTT)",
+    transcriptHint:
+      "Alle Ansagen des Audio-Rundgangs stehen auch ohne Ton als Text-Transkript und WebVTT-Untertitel bereit.",
+    vttDownloadLabel: "WebVTT-Untertitel (.vtt) öffnen",
+    visualCaptionBadge: "Untertitel (visuell)",
+    barriersLayerOn: "Gefahren/Hindernisse: AN",
+    barriersLayerOff: "Gefahren/Hindernisse: AUS",
+    buildings3dOn: "3D-Gebäude: AN",
+    buildings3dOff: "3D-Gebäude: AUS",
+    loading3dMap: "3D-Stadtmodell wird geladen...",
+    activeRouteBadge: "Kürzeste barrierefreie Route aktiv",
+    planRouteCta: "Route planen (A → B)",
+    legendPlaces: "Orte (Bewertung 1–5)",
+    legendHazards: "Gefahr / Hindernis",
+    legendRoute: "Barrierefreie Route",
+    legendCrowd: "Auslastungs-Zone",
+    legendWalker: "Standort / Rundgang",
   },
   ar: {
     tabLabel: "خريطة 3D وجولة صوتية",
@@ -100,6 +133,23 @@ export const CITY_3D_COPY: Record<Locale, City3DCopy> = {
     crowdHigh: "مزدحم",
     crowdUpdatePrompt: "تجربة التغيير:",
     crowdSpokenPrefix: "تقدير الازدحام:",
+    transcriptTitle: "الترجمة النصية والنص الكامل للجولة الصوتية (WebVTT)",
+    transcriptHint:
+      "جميع إرشادات الجولة الصوتية متوفرة أيضاً كنص مكتوب كامل وملف ترجمة WebVTT دون الحاجة للصوت.",
+    vttDownloadLabel: "فتح ملف الترجمة (WebVTT)",
+    visualCaptionBadge: "ترجمة مرئية",
+    barriersLayerOn: "المخاطر/العوائق: ظاهرة",
+    barriersLayerOff: "المخاطر/العوائق: مخفية",
+    buildings3dOn: "مباني 3D: مفعّلة",
+    buildings3dOff: "مباني 3D: مخفية",
+    loading3dMap: "جارٍ تحميل نموذج 3D...",
+    activeRouteBadge: "أقصر طريق ميسّر نشط",
+    planRouteCta: "تخطيط أقصر طريق (A → B)",
+    legendPlaces: "الأماكن (تقييم 1–5)",
+    legendHazards: "خطر / عائق نشط",
+    legendRoute: "الطريق الميسّر",
+    legendCrowd: "منطقة الازدحام",
+    legendWalker: "الموقع / الجولة",
   },
   en: {
     tabLabel: "3D City & Audio",
@@ -134,6 +184,23 @@ export const CITY_3D_COPY: Record<Locale, City3DCopy> = {
     crowdHigh: "Crowded",
     crowdUpdatePrompt: "Adjust demo value:",
     crowdSpokenPrefix: "Estimated crowd level:",
+    transcriptTitle: "Captions & Full Text Transcript (WebVTT)",
+    transcriptHint:
+      "All audio walking tour announcements are also available without sound as a full text transcript and WebVTT captions.",
+    vttDownloadLabel: "Open WebVTT captions (.vtt)",
+    visualCaptionBadge: "Visual caption",
+    barriersLayerOn: "Hazards/Barriers: ON",
+    barriersLayerOff: "Hazards/Barriers: OFF",
+    buildings3dOn: "3D Buildings: ON",
+    buildings3dOff: "3D Buildings: OFF",
+    loading3dMap: "Loading 3D city model...",
+    activeRouteBadge: "Shortest accessible route active",
+    planRouteCta: "Plan route (A → B)",
+    legendPlaces: "Places (Score 1–5)",
+    legendHazards: "Hazard / Barrier",
+    legendRoute: "Accessible Route",
+    legendCrowd: "Crowd Zone",
+    legendWalker: "Position / Tour",
   },
   uk: {
     tabLabel: "3D-місто й аудіо",
@@ -168,5 +235,22 @@ export const CITY_3D_COPY: Record<Locale, City3DCopy> = {
     crowdHigh: "Багатолюдно",
     crowdUpdatePrompt: "Змінити демо-стан:",
     crowdSpokenPrefix: "Орієнтовна завантаженість:",
+    transcriptTitle: "Субтитри та повна текстова стенограма (WebVTT)",
+    transcriptHint:
+      "Усі оголошення аудіотуру доступні без звуку у вигляді повної текстової стенограми та субтитрів WebVTT.",
+    vttDownloadLabel: "Відкрити субтитри WebVTT (.vtt)",
+    visualCaptionBadge: "Візуальні субтитри",
+    barriersLayerOn: "Небезпеки/Перешкоди: УВІМК",
+    barriersLayerOff: "Небезпеки/Перешкоди: ВИМК",
+    buildings3dOn: "3D-будівлі: УВІМК",
+    buildings3dOff: "3D-будівлі: ВИМК",
+    loading3dMap: "Завантаження 3D-моделі...",
+    activeRouteBadge: "Найкоротший доступний маршрут активний",
+    planRouteCta: "Прокласти маршрут (A → B)",
+    legendPlaces: "Місця (оцінка 1–5)",
+    legendHazards: "Небезпека / Перешкода",
+    legendRoute: "Доступний маршрут",
+    legendCrowd: "Зона завантаженості",
+    legendWalker: "Позиція / Тур",
   },
 };

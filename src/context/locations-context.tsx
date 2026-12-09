@@ -9,6 +9,7 @@ import React, {
   useState,
 } from "react";
 import type { TrierLiveFeed } from "@/app/api/trier-live/route";
+import { useAccessibility } from "@/context/accessibility-context";
 import { accessibilityRepository } from "@/data/firebase/firestore-repository";
 import {
   SEEDED_BARRIER_REPORTS,
@@ -20,9 +21,19 @@ import type {
 } from "@/domain/models/location";
 import type { BarrierReport, NewLocationInput } from "@/domain/models/report";
 
+export type OsmFallbackState = "none" | "cached" | "empty";
+
 interface LocationsContextValue {
+  /** Detailed landmark profiles + community-added places */
   locations: TrierLocation[];
+  /** Real accessible places loaded lazily from OpenStreetMap / Overpass */
+  osmPlaces: TrierLocation[];
+  /** Combined & filtered locations (Detailprofil + optional OSM places) */
   filteredLocations: TrierLocation[];
+  showOsmPlaces: boolean;
+  setShowOsmPlaces: (show: boolean) => void;
+  isOsmLoading: boolean;
+  osmFallbackState: OsmFallbackState;
   barrierReports: BarrierReport[];
   activeBarrierReports: BarrierReport[];
   activeFilter: AccessibilityFilter;
@@ -49,13 +60,27 @@ const LocationsContext = createContext<LocationsContextValue | undefined>(
 );
 
 export function LocationsProvider({ children }: { children: React.ReactNode }) {
+  const { derivedDefaults, needsRevision } = useAccessibility();
   const [locations, setLocations] = useState<TrierLocation[]>(
     SEEDED_TRIER_LOCATIONS
   );
+  const [osmPlaces, setOsmPlaces] = useState<TrierLocation[]>([]);
+  const [showOsmPlaces, setShowOsmPlaces] = useState<boolean>(true);
+  const [isOsmLoading, setIsOsmLoading] = useState<boolean>(false);
+  const [osmFallbackState, setOsmFallbackState] =
+    useState<OsmFallbackState>("none");
+
   const [barrierReports, setBarrierReports] = useState<BarrierReport[]>(
     SEEDED_BARRIER_REPORTS
   );
   const [activeFilter, setActiveFilter] = useState<AccessibilityFilter>("all");
+
+  // Adapt default filter whenever user updates "Meine Bedürfnisse" profiles
+  useEffect(() => {
+    if (needsRevision > 0) {
+      setActiveFilter(derivedDefaults.defaultFilter);
+    }
+  }, [needsRevision, derivedDefaults.defaultFilter]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [liveFeed, setLiveFeed] = useState<TrierLiveFeed | null>(null);
@@ -84,10 +109,44 @@ export function LocationsProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // Load Overpass OSM places lazily after first paint (not blocking initial render)
+  useEffect(() => {
+    let cancelled = false;
+
+    const timer = window.setTimeout(async () => {
+      setIsOsmLoading(true);
+      try {
+        const { loadTrierOsmPlaces } = await import(
+          "@/data/osm/overpass-places"
+        );
+        const res = await loadTrierOsmPlaces(false);
+        if (cancelled) return;
+        setOsmPlaces(res.places);
+        if (res.hadError) {
+          setOsmFallbackState(res.places.length > 0 ? "cached" : "empty");
+        } else {
+          setOsmFallbackState("none");
+        }
+      } catch {
+        if (!cancelled) {
+          setOsmFallbackState("empty");
+        }
+      } finally {
+        if (!cancelled) {
+          setIsOsmLoading(false);
+        }
+      }
+    }, 80);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, []);
+
   useEffect(() => {
     void refreshLiveData();
 
-    // Real-time Firestore onSnapshot / Cross-tab live listener
     const unsubscribe = accessibilityRepository.subscribeToLiveUpdates({
       onLocations: (nextLocs) => {
         setLocations(nextLocs);
@@ -99,7 +158,6 @@ export function LocationsProvider({ children }: { children: React.ReactNode }) {
       },
     });
 
-    // Periodic 60-second live refresh for weather & open Trier data
     const intervalId = window.setInterval(() => {
       void refreshLiveData();
     }, 60_000);
@@ -110,11 +168,28 @@ export function LocationsProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refreshLiveData]);
 
+  const combinedLocations = useMemo(() => {
+    if (!showOsmPlaces || osmPlaces.length === 0) return locations;
+    return [...locations, ...osmPlaces];
+  }, [locations, osmPlaces, showOsmPlaces]);
+
   const filteredLocations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return locations.filter((loc) => {
-      if (activeFilter === "wheelchair" && !loc.hasWheelchairRamp) return false;
+    return combinedLocations.filter((loc) => {
+      if (activeFilter === "wheelchair") {
+        const isWheelchairOk = loc.osmMeta
+          ? loc.osmMeta.wheelchair === "yes"
+          : loc.hasWheelchairRamp;
+        if (!isWheelchairOk) return false;
+      }
       if (activeFilter === "elevator" && !loc.hasElevator) return false;
+      if (activeFilter === "restroom" && !loc.hasAccessibleRestroom) return false;
+      if (activeFilter === "automatic_door") {
+        const hasAuto = loc.osmMeta
+          ? loc.osmMeta.automaticDoor === "yes"
+          : Boolean(loc.entrancePreview?.automaticDoor);
+        if (!hasAuto) return false;
+      }
       if (
         activeFilter === "visually_impaired" &&
         !(loc.hasTactileGuidance || loc.hasAudioSignals)
@@ -126,11 +201,12 @@ export function LocationsProvider({ children }: { children: React.ReactNode }) {
         loc.name.toLowerCase().includes(q) ||
         loc.address.toLowerCase().includes(q) ||
         loc.category.toLowerCase().includes(q) ||
+        (loc.osmMeta?.rawCategory?.toLowerCase().includes(q) ?? false) ||
         loc.pavementType.toLowerCase().includes(q) ||
         loc.communityNotes.toLowerCase().includes(q)
       );
     });
-  }, [locations, activeFilter, searchQuery]);
+  }, [combinedLocations, activeFilter, searchQuery]);
 
   const addLocation = useCallback(async (input: NewLocationInput) => {
     const created = await accessibilityRepository.addLocation(input);
@@ -189,15 +265,22 @@ export function LocationsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const getLocationById = useCallback(
-    (id: string) => locations.find((loc) => loc.id === id),
-    [locations]
+    (id: string) =>
+      locations.find((loc) => loc.id === id) ??
+      osmPlaces.find((loc) => loc.id === id),
+    [locations, osmPlaces]
   );
 
   return (
     <LocationsContext.Provider
       value={{
         locations,
+        osmPlaces,
         filteredLocations,
+        showOsmPlaces,
+        setShowOsmPlaces,
+        isOsmLoading,
+        osmFallbackState,
         barrierReports,
         activeBarrierReports,
         activeFilter,

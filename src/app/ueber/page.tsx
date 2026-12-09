@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useLocale } from "@/context/locale-context";
+import { DgsVideoSlot } from "@/components/layout/dgs-video-slot";
 
 export default function UeberPage() {
   const { t } = useLocale();
@@ -90,6 +91,9 @@ export default function UeberPage() {
           <p className="mt-3 text-base leading-relaxed text-slate-800">
             {t.about.privacyBody}
           </p>
+          <p className="mt-3 rounded-xl border border-teal-700 bg-teal-50 p-3 text-xs font-bold leading-relaxed text-teal-950">
+            {t.about.odblAttribution}
+          </p>
         </section>
 
         <section className="rounded-2xl border-2 border-slate-300 bg-white p-6 shadow-sm">
@@ -108,6 +112,9 @@ export default function UeberPage() {
           </ul>
         </section>
       </div>
+
+      {/* Honest German Sign Language (DGS) Section */}
+      <DgsVideoSlot pageContext={t.about.heading} />
 
       <div className="text-center">
         <Link

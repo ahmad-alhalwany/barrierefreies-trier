@@ -12,12 +12,14 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
+import type { OsmPoi } from "@/app/api/trier-osm/route";
 import { EntrancePreview } from "@/components/locations/entrance-preview";
 import { FeatureChip } from "@/components/locations/feature-chip";
 import { ScoreBadge } from "@/components/locations/score-badge";
 import { useLocale } from "@/context/locale-context";
 import { useLocations } from "@/context/locations-context";
 import { speakText, stopSpeaking } from "@/data/services/speech-service";
+import { haversineMeters } from "@/domain/services/accessible-router";
 
 export default function LocationDetailPage({
   params,
@@ -28,12 +30,53 @@ export default function LocationDetailPage({
   const { t } = useLocale();
   const { getLocationById } = useLocations();
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [nearbyParking, setNearbyParking] = useState<{
+    name: string;
+    distanceMeters: number;
+    fromOsm: boolean;
+  } | null>(null);
 
   const location = getLocationById(id);
 
   useEffect(() => {
     return () => stopSpeaking();
   }, []);
+
+  // Lazily check real nearby disabled parking spaces within 350m (never inventing data)
+  useEffect(() => {
+    if (!location) return;
+    let cancelled = false;
+    fetch("/api/trier-osm")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { source?: string; pois?: OsmPoi[] } | null) => {
+        if (cancelled || !json?.pois) return;
+        let closest: {
+          name: string;
+          distanceMeters: number;
+          fromOsm: boolean;
+        } | null = null;
+        for (const poi of json.pois) {
+          if (poi.kind !== "parking") continue;
+          const dist = haversineMeters(location.coordinates, {
+            lat: poi.lat,
+            lng: poi.lng,
+          });
+          if (dist <= 350 && (!closest || dist < closest.distanceMeters)) {
+            closest = {
+              name: poi.name,
+              distanceMeters: dist,
+              fromOsm: Boolean(poi.osmUrl || json.source === "overpass"),
+            };
+          }
+        }
+        setNearbyParking(closest);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [location]);
 
   if (!location) {
     return (
@@ -52,6 +95,11 @@ export default function LocationDetailPage({
       </div>
     );
   }
+
+  const isOsm = Boolean(location.osmMeta);
+  const baseSourceLabel = isOsm
+    ? t.osm.osmSourceBadge
+    : t.osm.exampleSourceBadge;
 
   const checklist = [
     {
@@ -72,6 +120,125 @@ export default function LocationDetailPage({
     },
   ];
 
+  // Honest specification list: show only known values + source, or explicitly "unbekannt"
+  const unknown = t.detail.unknownValue;
+  const osmMeta = location.osmMeta;
+  const ep = location.entrancePreview;
+
+  const stepValue =
+    osmMeta !== undefined
+      ? osmMeta.stepCount !== undefined
+        ? osmMeta.stepCount === 0
+          ? t.detail.stepFree
+          : `${osmMeta.stepCount}`
+        : unknown
+      : ep
+        ? ep.stepCount === 0
+          ? t.detail.stepFree
+          : `${ep.stepCount}`
+        : unknown;
+
+  const doorWidthValue =
+    osmMeta !== undefined
+      ? osmMeta.doorWidth ?? unknown
+      : ep
+        ? `${ep.doorWidthCm} cm`
+        : unknown;
+
+  const rampValue =
+    osmMeta !== undefined
+      ? osmMeta.rampWheelchair ?? osmMeta.ramp ?? unknown
+      : location.hasWheelchairRamp
+        ? t.detail.yes
+        : t.detail.no;
+
+  const autoDoorValue =
+    osmMeta !== undefined
+      ? osmMeta.automaticDoor ?? unknown
+      : ep
+        ? ep.automaticDoor
+          ? t.detail.yes
+          : t.detail.no
+        : unknown;
+
+  const elevatorValue =
+    osmMeta !== undefined
+      ? osmMeta.elevator ?? unknown
+      : location.hasElevator
+        ? t.detail.yes
+        : t.detail.no;
+
+  const toiletValue =
+    osmMeta !== undefined
+      ? osmMeta.toiletsWheelchair ?? unknown
+      : location.hasAccessibleRestroom
+        ? t.detail.yes
+        : t.detail.no;
+
+  const euroKeyValue =
+    osmMeta !== undefined
+      ? osmMeta.euroKey ?? unknown
+      : location.id === "porta-nigra"
+        ? t.detail.yes
+        : unknown;
+
+  const parkingValue = nearbyParking
+    ? `${nearbyParking.name} (~${nearbyParking.distanceMeters} m)`
+    : unknown;
+
+  const parkingSource = nearbyParking
+    ? nearbyParking.fromOsm
+      ? t.osm.osmSourceBadge
+      : t.osm.exampleSourceBadge
+    : null;
+
+  const mobilitySpecs: {
+    label: string;
+    value: string;
+    source: string | null;
+  }[] = [
+    {
+      label: t.detail.stepsLabel,
+      value: stepValue,
+      source: stepValue !== unknown ? baseSourceLabel : null,
+    },
+    {
+      label: t.detail.doorWidthLabel,
+      value: doorWidthValue,
+      source: doorWidthValue !== unknown ? baseSourceLabel : null,
+    },
+    {
+      label: t.home.ramp,
+      value: rampValue,
+      source: rampValue !== unknown ? baseSourceLabel : null,
+    },
+    {
+      label: t.detail.autoDoorLabel,
+      value: autoDoorValue,
+      source: autoDoorValue !== unknown ? baseSourceLabel : null,
+    },
+    {
+      label: t.home.elevator,
+      value: elevatorValue,
+      source: elevatorValue !== unknown ? baseSourceLabel : null,
+    },
+    {
+      label: t.home.restroom,
+      value: toiletValue,
+      source: toiletValue !== unknown ? baseSourceLabel : null,
+    },
+    {
+      label: t.detail.euroKeyLabel,
+      value: euroKeyValue,
+      source: euroKeyValue !== unknown ? baseSourceLabel : null,
+    },
+    {
+      label: t.detail.disabledParkingNearbyLabel,
+      value: parkingValue,
+      source: parkingSource,
+    },
+  ];
+
   const handleToggleSpeech = () => {
     if (isSpeaking) {
       stopSpeaking();
@@ -80,14 +247,17 @@ export default function LocationDetailPage({
     }
 
     const summary = [
-      `${location.name}, ${location.address}.`,
+      `${location.name}${location.address ? `, ${location.address}` : ""}.`,
       `${t.home.scoreLabel}: ${location.accessibilityScore} / 5.`,
-      `${t.home.pavementLabel}: ${location.pavementType}.`,
-      `${t.home.ramp}: ${location.hasWheelchairRamp ? t.home.available : t.home.notAvailable}.`,
-      `${t.home.elevator}: ${location.hasElevator ? t.home.available : t.home.notAvailable}.`,
-      `${t.home.restroom}: ${location.hasAccessibleRestroom ? t.home.available : t.home.notAvailable}.`,
+      `${t.detail.stepsLabel}: ${stepValue}.`,
+      `${t.detail.doorWidthLabel}: ${doorWidthValue}.`,
+      `${t.home.ramp}: ${rampValue}.`,
+      `${t.home.elevator}: ${elevatorValue}.`,
+      `${t.home.restroom}: ${toiletValue}.`,
       location.communityNotes,
-    ].join(" ");
+    ]
+      .filter(Boolean)
+      .join(" ");
 
     speakText(summary, {
       lang: t.speechLang,
@@ -97,7 +267,9 @@ export default function LocationDetailPage({
     });
   };
 
-  const osmUrl = `https://www.openstreetmap.org/?mlat=${location.coordinates.lat}&mlon=${location.coordinates.lng}#map=18/${location.coordinates.lat}/${location.coordinates.lng}`;
+  const osmUrl =
+    osmMeta?.osmUrl ??
+    `https://www.openstreetmap.org/?mlat=${location.coordinates.lat}&mlon=${location.coordinates.lng}#map=18/${location.coordinates.lat}/${location.coordinates.lng}`;
 
   return (
     <div className="space-y-6">
@@ -142,26 +314,46 @@ export default function LocationDetailPage({
         </div>
       </div>
 
-      {/* Honest Demo Data Notice */}
-      <div className="flex items-center gap-2 rounded-xl border border-amber-600 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-950">
+      {/* Honest Data Source Notice */}
+      <div
+        className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold ${
+          isOsm
+            ? "border-teal-700 bg-teal-50 text-teal-950"
+            : "border-amber-600 bg-amber-50 text-amber-950"
+        }`}
+      >
         <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span>{t.home.demoDataNotice}</span>
+        <span>
+          {isOsm
+            ? `${t.osm.sourceOdbl} — ${t.osm.unverifiedNotice}`
+            : `${t.osm.detailProfileBadge}: ${t.home.demoDataNotice}`}
+        </span>
       </div>
 
       {/* Location Header Card */}
       <section className="rounded-2xl border-2 border-[#0F2942] bg-white p-4 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <span className="inline-block rounded-lg bg-teal-50 px-3 py-1 text-xs font-extrabold uppercase text-[#008080]">
-              {t.categories[location.category]}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-block rounded-lg bg-teal-50 px-3 py-1 text-xs font-extrabold uppercase text-[#008080]">
+                {t.categories[location.category]}
+              </span>
+              <span className="inline-block rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-bold text-[#0F2942]">
+                {t.detail.sourceLabel}: {baseSourceLabel}
+              </span>
+            </div>
             <h1 className="mt-2 break-words text-2xl font-extrabold text-[#0F2942] sm:text-3xl">
               {location.name}
             </h1>
-            <p className="mt-2 flex items-start gap-2 text-base font-medium text-slate-700">
-              <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#008080]" aria-hidden="true" />
-              <span className="break-words">{location.address}</span>
-            </p>
+            {location.address && (
+              <p className="mt-2 flex items-start gap-2 text-base font-medium text-slate-700">
+                <MapPin
+                  className="mt-0.5 h-5 w-5 shrink-0 text-[#008080]"
+                  aria-hidden="true"
+                />
+                <span className="break-words">{location.address}</span>
+              </p>
+            )}
           </div>
           <ScoreBadge
             score={location.accessibilityScore}
@@ -169,45 +361,78 @@ export default function LocationDetailPage({
           />
         </div>
 
-        {/* Checklist Grid */}
+        {/* Checklist Grid (Detailprofil / community) */}
+        {!isOsm && (
+          <>
+            <h2 className="mt-6 text-lg font-extrabold text-[#0F2942]">
+              {t.detail.checklistTitle}
+            </h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {checklist.map((item) => (
+                <FeatureChip
+                  key={item.label}
+                  label={item.label}
+                  available={item.available}
+                  variant="card"
+                />
+              ))}
+            </div>
+          </>
+        )}
+
+        {/* Honest Entrance & Mobility Specification Table (known + source, or "unbekannt") */}
         <h2 className="mt-6 text-lg font-extrabold text-[#0F2942]">
-          {t.detail.checklistTitle}
+          {t.detail.mobilityDetailsTitle}
         </h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {checklist.map((item) => (
-            <FeatureChip
-              key={item.label}
-              label={item.label}
-              available={item.available}
-              variant="card"
-            />
+        <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {mobilitySpecs.map((spec) => (
+            <div
+              key={spec.label}
+              className="min-w-0 rounded-xl border border-slate-300 bg-slate-50 p-3"
+            >
+              <dt className="text-xs font-bold text-slate-600">{spec.label}</dt>
+              <dd className="mt-1 break-words text-sm font-extrabold text-[#0F2942]">
+                {spec.value}
+              </dd>
+              {spec.source && (
+                <dd className="mt-1 text-[11px] font-semibold text-slate-600">
+                  {t.detail.sourceLabel}: {spec.source}
+                </dd>
+              )}
+            </div>
           ))}
-        </div>
+        </dl>
 
         {/* Pavement Highlight */}
-        <div className="mt-4 flex items-center gap-3 rounded-xl border-2 border-amber-700 bg-amber-50 p-4 text-amber-950">
-          <Footprints className="h-6 w-6 shrink-0" aria-hidden="true" />
-          <div>
-            <div className="text-xs font-bold uppercase">
-              {t.home.pavementLabel}
-            </div>
-            <div className="text-base font-extrabold">
-              {location.pavementType}
+        {location.pavementType !== "Keine Angabe" && (
+          <div className="mt-4 flex items-center gap-3 rounded-xl border-2 border-amber-700 bg-amber-50 p-4 text-amber-950">
+            <Footprints className="h-6 w-6 shrink-0" aria-hidden="true" />
+            <div>
+              <div className="text-xs font-bold uppercase">
+                {t.home.pavementLabel}
+              </div>
+              <div className="text-base font-extrabold">
+                {location.pavementType}
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </section>
 
-      {/* Interactive 3D & Entrance Preview */}
-      <EntrancePreview location={location} />
+      {/* Interactive 3D & Entrance Preview + Text Alternative */}
+      {location.entrancePreview && <EntrancePreview location={location} />}
 
       {/* Community Notes & Barrier Report CTA */}
-      <section className="rounded-2xl border-2 border-slate-300 bg-white p-4 shadow-sm sm:p-6">
+      <section
+        id="after-entrance-3d"
+        tabIndex={-1}
+        className="rounded-2xl border-2 border-slate-300 bg-white p-4 shadow-sm focus:outline-none sm:p-6"
+      >
         <h2 className="text-lg font-extrabold text-[#0F2942]">
           {t.detail.communityNotesTitle}
         </h2>
         <p className="mt-2 text-base leading-relaxed text-slate-800">
-          {location.communityNotes}
+          {location.communityNotes || t.detail.unknownValue}
         </p>
 
         <div className="mt-5">

@@ -6,18 +6,23 @@ import * as maplibregl from "maplibre-gl";
 import {
   AlertTriangle,
   ArrowRight,
+  Building2,
   Compass,
+  FileText,
   Navigation,
   Pause,
   Play,
+  Route,
   Users,
   Video,
   Volume2,
   VolumeX,
 } from "lucide-react";
+import { useAccessibility } from "@/context/accessibility-context";
 import { useLocale } from "@/context/locale-context";
 import { useLocations } from "@/context/locations-context";
 import { speakText, stopSpeaking } from "@/data/services/speech-service";
+import { triggerHapticCue } from "@/domain/services/guidance-service";
 import {
   TRIER_CENTER,
   type Coordinates,
@@ -110,16 +115,32 @@ export default function TrierCity3D({
   routeCoordinates,
 }: TrierCity3DProps) {
   const { locale, t } = useLocale();
+  const { prefersReducedMotion, derivedDefaults, needsRevision, hapticsEnabled } =
+    useAccessibility();
   const { liveFeed } = useLocations();
   const copy = CITY_3D_COPY[locale];
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
+  const routeEndpointMarkersRef = useRef<maplibregl.Marker[]>([]);
   const walkerMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const buildingLayerIdsRef = useRef<string[]>([]);
+  const routeCoordinatesRef = useRef<Coordinates[] | undefined>(routeCoordinates);
+  const fallbackAppliedRef = useRef(false);
 
   const [isTourRunning, setIsTourRunning] = useState(false);
   const [audioEnabled, setAudioEnabled] = useState(true);
+  const [showBarriersLayer, setShowBarriersLayer] = useState(true);
+  const [show3dBuildings, setShow3dBuildings] = useState(true);
+  const [mapLoaded, setMapLoaded] = useState(false);
+
+  // Respect "Meine Bedürfnisse" (e.g. deaf profile disables sound-only assumptions)
+  useEffect(() => {
+    if (needsRevision > 0) {
+      setAudioEnabled(!derivedDefaults.preferCaptions);
+    }
+  }, [needsRevision, derivedDefaults.preferCaptions]);
   const [followCamera, setFollowCamera] = useState(true);
   const [showCrowdLayer, setShowCrowdLayer] = useState(true);
   const [crowdMap, setCrowdMap] = useState<Record<string, number>>(
@@ -169,6 +190,10 @@ export default function TrierCity3D({
   }, [crowdMap]);
 
   useEffect(() => {
+    routeCoordinatesRef.current = routeCoordinates;
+  }, [routeCoordinates]);
+
+  useEffect(() => {
     return () => {
       stopSpeaking();
       if (watchIdRef.current !== null && typeof navigator !== "undefined") {
@@ -208,6 +233,7 @@ export default function TrierCity3D({
     if (audioEnabledRef.current) {
       speakText(summary, { lang: t.speechLang, rate: 0.96 });
     }
+    triggerHapticCue("arrived", hapticsEnabled);
   };
 
   const announceBarrier = (rep: BarrierReport, dist?: number) => {
@@ -227,6 +253,7 @@ export default function TrierCity3D({
     if (audioEnabledRef.current) {
       speakText(summary, { lang: t.speechLang, rate: 0.96 });
     }
+    triggerHapticCue("warning", hapticsEnabled);
   };
 
   const crowdGeoJson = useMemo(() => {
@@ -251,6 +278,24 @@ export default function TrierCity3D({
     };
   }, [locations, crowdMap]);
 
+  const barrierGeoJson = useMemo(() => {
+    return {
+      type: "FeatureCollection" as const,
+      features: barrierReports.map((rep) => ({
+        type: "Feature" as const,
+        properties: {
+          id: rep.id,
+          color: rep.severity === "critical" ? "#dc2626" : "#d97706",
+          radius: rep.severity === "critical" ? 30 : 22,
+        },
+        geometry: {
+          type: "Point" as const,
+          coordinates: [rep.coordinates.lng, rep.coordinates.lat],
+        },
+      })),
+    };
+  }, [barrierReports]);
+
   // Initialize Real 3D OpenFreeMap / MapLibre GL City of Trier
   useEffect(() => {
     const container = mapContainerRef.current;
@@ -273,8 +318,24 @@ export default function TrierCity3D({
       "top-right"
     );
 
-    map.on("load", () => {
-      if (locations.length > 0) {
+    const setupCustomLayers = () => {
+      map.resize();
+      setMapLoaded(true);
+
+      const initialRoute = routeCoordinatesRef.current;
+      const hasCustomRoute = Boolean(initialRoute && initialRoute.length >= 2);
+
+      if (hasCustomRoute && initialRoute) {
+        const routeBounds = new maplibregl.LngLatBounds();
+        for (const c of initialRoute) routeBounds.extend([c.lng, c.lat]);
+        map.fitBounds(routeBounds, {
+          padding: 64,
+          maxZoom: 16.5,
+          pitch: 58,
+          bearing: -22,
+          duration: 0,
+        });
+      } else if (locations.length > 0) {
         const initialBounds = new maplibregl.LngLatBounds();
         for (const loc of locations) {
           initialBounds.extend([loc.coordinates.lng, loc.coordinates.lat]);
@@ -289,13 +350,21 @@ export default function TrierCity3D({
       }
 
       // Enhance 3D extruded buildings from OpenStreetMap building data
-      const layers = map.getStyle().layers ?? [];
-      const has3dLayer = layers.some((l) => l.type === "fill-extrusion");
-      if (!has3dLayer) {
+      const layers = map.getStyle()?.layers ?? [];
+      const extrusionIds = layers
+        .filter((l) => l.type === "fill-extrusion")
+        .map((l) => l.id);
+
+      if (extrusionIds.length === 0) {
         const buildingSource = layers.find(
           (l) => "source-layer" in l && l["source-layer"] === "building"
         );
-        if (buildingSource && "source" in buildingSource && buildingSource.source) {
+        if (
+          buildingSource &&
+          "source" in buildingSource &&
+          buildingSource.source &&
+          !map.getLayer("trier-3d-buildings")
+        ) {
           map.addLayer({
             id: "trier-3d-buildings",
             source: String(buildingSource.source),
@@ -317,67 +386,138 @@ export default function TrierCity3D({
               "fill-extrusion-opacity": 0.88,
             },
           });
+          extrusionIds.push("trier-3d-buildings");
         }
       }
+      buildingLayerIdsRef.current = extrusionIds;
 
-      // Add real street-following accessible route line
-      map.addSource("trier-accessible-route", {
-        type: "geojson",
-        data: {
-          type: "Feature",
-          properties: {},
-          geometry: {
-            type: "LineString",
-            coordinates: TRIER_STREET_ROUTE,
+      // Add real street-following accessible route line (uses active A->B route immediately if present)
+      const routeCoords =
+        hasCustomRoute && initialRoute
+          ? initialRoute.map((c) => [c.lng, c.lat])
+          : TRIER_STREET_ROUTE;
+
+      if (!map.getSource("trier-accessible-route")) {
+        map.addSource("trier-accessible-route", {
+          type: "geojson",
+          data: {
+            type: "Feature",
+            properties: {},
+            geometry: {
+              type: "LineString",
+              coordinates: routeCoords,
+            },
           },
-        },
-      });
+        });
+      }
 
-      map.addLayer({
-        id: "trier-accessible-route-casing",
-        type: "line",
-        source: "trier-accessible-route",
-        layout: { "line-join": "round", "line-cap": "round" },
-        paint: {
-          "line-color": "#ffffff",
-          "line-width": 8,
-          "line-opacity": 0.9,
-        },
-      });
+      if (!map.getLayer("trier-accessible-route-casing")) {
+        map.addLayer({
+          id: "trier-accessible-route-casing",
+          type: "line",
+          source: "trier-accessible-route",
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: {
+            "line-color": "#ffffff",
+            "line-width": hasCustomRoute ? 10 : 8,
+            "line-opacity": 0.95,
+          },
+        });
+      }
 
-      map.addLayer({
-        id: "trier-accessible-route-line",
-        type: "line",
-        source: "trier-accessible-route",
-        layout: { "line-join": "round", "line-cap": "round" },
-        paint: {
-          "line-color": "#008080",
-          "line-width": 4.5,
-          "line-dasharray": [2, 1.2],
-        },
-      });
+      if (!map.getLayer("trier-accessible-route-line")) {
+        map.addLayer({
+          id: "trier-accessible-route-line",
+          type: "line",
+          source: "trier-accessible-route",
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: {
+            "line-color": "#008080",
+            "line-width": hasCustomRoute ? 6 : 4.5,
+            ...(hasCustomRoute ? {} : { "line-dasharray": [2, 1.2] }),
+          },
+        });
+      }
 
       // Add live Crowd / Congestion Density Circle Heatmap Layer
-      map.addSource("trier-crowd-zones", {
-        type: "geojson",
-        data: crowdGeoJson,
-      });
+      if (!map.getSource("trier-crowd-zones")) {
+        map.addSource("trier-crowd-zones", {
+          type: "geojson",
+          data: crowdGeoJson,
+        });
+      }
 
-      map.addLayer({
-        id: "trier-crowd-zones-halo",
-        type: "circle",
-        source: "trier-crowd-zones",
-        paint: {
-          "circle-radius": ["get", "radius"],
-          "circle-color": ["get", "color"],
-          "circle-opacity": 0.28,
-          "circle-blur": 0.45,
-          "circle-stroke-width": 2,
-          "circle-stroke-color": ["get", "color"],
-          "circle-stroke-opacity": 0.75,
-        },
-      });
+      if (!map.getLayer("trier-crowd-zones-halo")) {
+        map.addLayer({
+          id: "trier-crowd-zones-halo",
+          type: "circle",
+          source: "trier-crowd-zones",
+          paint: {
+            "circle-radius": ["get", "radius"],
+            "circle-color": ["get", "color"],
+            "circle-opacity": 0.28,
+            "circle-blur": 0.45,
+            "circle-stroke-width": 2,
+            "circle-stroke-color": ["get", "color"],
+            "circle-stroke-opacity": 0.75,
+          },
+        });
+      }
+
+      // Add Hazard / Barrier Danger Zone Halos
+      if (!map.getSource("trier-barrier-zones")) {
+        map.addSource("trier-barrier-zones", {
+          type: "geojson",
+          data: barrierGeoJson,
+        });
+      }
+
+      if (!map.getLayer("trier-barrier-zones-halo")) {
+        map.addLayer({
+          id: "trier-barrier-zones-halo",
+          type: "circle",
+          source: "trier-barrier-zones",
+          paint: {
+            "circle-radius": ["get", "radius"],
+            "circle-color": ["get", "color"],
+            "circle-opacity": 0.26,
+            "circle-stroke-width": 2.5,
+            "circle-stroke-color": ["get", "color"],
+            "circle-stroke-opacity": 0.85,
+          },
+        });
+      }
+    };
+
+    map.on("style.load", setupCustomLayers);
+
+    // Automatic OSM raster fallback if OpenFreeMap vector tiles fail to load
+    map.on("error", () => {
+      if (!fallbackAppliedRef.current && !map.isStyleLoaded()) {
+        fallbackAppliedRef.current = true;
+        map.setStyle({
+          version: 8,
+          sources: {
+            osm: {
+              type: "raster",
+              tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+              tileSize: 256,
+              attribution: "© OpenStreetMap contributors (ODbL)",
+            },
+          },
+          layers: [{ id: "osm-raster", type: "raster", source: "osm" }],
+        });
+      }
     });
+
+    // Ensure WebGL canvas resizes properly on mobile / tab switch
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            map.resize();
+          })
+        : null;
+    resizeObserver?.observe(container);
 
     // Live Blue User / Walker Marker
     const walkerEl = document.createElement("div");
@@ -391,8 +531,11 @@ export default function TrierCity3D({
     mapRef.current = map;
 
     return () => {
+      resizeObserver?.disconnect();
       markersRef.current.forEach((m) => m.remove());
       markersRef.current = [];
+      routeEndpointMarkersRef.current.forEach((m) => m.remove());
+      routeEndpointMarkersRef.current = [];
       walkerMarker.remove();
       map.remove();
       mapRef.current = null;
@@ -400,7 +543,7 @@ export default function TrierCity3D({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Update Crowd GeoJSON, visibility & custom A->B route smoothly without recreating map
+  // Update Crowd GeoJSON, Hazard Halos, 3D Buildings, & custom A->B shortest accessible route
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !map.isStyleLoaded()) return;
@@ -412,12 +555,22 @@ export default function TrierCity3D({
       src.setData(crowdGeoJson);
     }
 
+    const barrierSrc = map.getSource("trier-barrier-zones") as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    if (barrierSrc) {
+      barrierSrc.setData(barrierGeoJson);
+    }
+
     const routeSrc = map.getSource("trier-accessible-route") as
       | maplibregl.GeoJSONSource
       | undefined;
+    const hasCustomRoute = Boolean(
+      routeCoordinates && routeCoordinates.length >= 2
+    );
     if (routeSrc) {
       const coords =
-        routeCoordinates && routeCoordinates.length >= 2
+        hasCustomRoute && routeCoordinates
           ? routeCoordinates.map((c) => [c.lng, c.lat])
           : TRIER_STREET_ROUTE;
       routeSrc.setData({
@@ -428,11 +581,45 @@ export default function TrierCity3D({
           coordinates: coords,
         },
       });
-      if (routeCoordinates && routeCoordinates.length >= 2) {
+      if (map.getLayer("trier-accessible-route-line")) {
+        map.setPaintProperty(
+          "trier-accessible-route-line",
+          "line-width",
+          hasCustomRoute ? 6 : 4.5
+        );
+      }
+      if (hasCustomRoute && routeCoordinates) {
         const bounds = new maplibregl.LngLatBounds();
         for (const c of routeCoordinates) bounds.extend([c.lng, c.lat]);
-        map.fitBounds(bounds, { padding: 64, pitch: 58, maxZoom: 16.5, duration: 900 });
+        map.fitBounds(bounds, {
+          padding: 64,
+          pitch: 58,
+          maxZoom: 16.5,
+          duration: prefersReducedMotion ? 0 : 900,
+        });
       }
+    }
+
+    // Start (A) & Destination (B) markers for active A->B route
+    routeEndpointMarkersRef.current.forEach((m) => m.remove());
+    routeEndpointMarkersRef.current = [];
+    if (hasCustomRoute && routeCoordinates) {
+      const first = routeCoordinates[0];
+      const last = routeCoordinates[routeCoordinates.length - 1];
+      const makeBadge = (letter: string, bg: string) => {
+        const el = document.createElement("div");
+        el.style.cssText = `width:32px;height:32px;border-radius:9999px;background:${bg};color:#fff;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.45);font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;`;
+        el.textContent = letter;
+        return el;
+      };
+      routeEndpointMarkersRef.current.push(
+        new maplibregl.Marker({ element: makeBadge("A", "#008080") })
+          .setLngLat([first.lng, first.lat])
+          .addTo(map),
+        new maplibregl.Marker({ element: makeBadge("B", "#0F2942") })
+          .setLngLat([last.lng, last.lat])
+          .addTo(map)
+      );
     }
 
     if (map.getLayer("trier-crowd-zones-halo")) {
@@ -442,7 +629,34 @@ export default function TrierCity3D({
         showCrowdLayer ? "visible" : "none"
       );
     }
-  }, [crowdGeoJson, showCrowdLayer, routeCoordinates]);
+
+    if (map.getLayer("trier-barrier-zones-halo")) {
+      map.setLayoutProperty(
+        "trier-barrier-zones-halo",
+        "visibility",
+        showBarriersLayer ? "visible" : "none"
+      );
+    }
+
+    for (const id of buildingLayerIdsRef.current) {
+      if (map.getLayer(id)) {
+        map.setLayoutProperty(
+          id,
+          "visibility",
+          show3dBuildings ? "visible" : "none"
+        );
+      }
+    }
+  }, [
+    crowdGeoJson,
+    barrierGeoJson,
+    showCrowdLayer,
+    showBarriersLayer,
+    show3dBuildings,
+    routeCoordinates,
+    prefersReducedMotion,
+    mapLoaded,
+  ]);
 
   // Render crisp, non-overlapping interactive markers for landmarks & barriers
   useEffect(() => {
@@ -483,50 +697,82 @@ export default function TrierCity3D({
       el.textContent = `${loc.accessibilityScore}`;
       el.onclick = () => flyToLocation(loc);
 
+      const popupHtml = `
+        <div style="font-family:system-ui,sans-serif;max-width:230px;color:#0F2942;line-height:1.4;">
+          <div style="font-weight:800;font-size:13px;">${loc.name}</div>
+          <div style="font-size:11px;color:#475569;margin-top:2px;">${loc.address}</div>
+          <div style="margin-top:6px;font-size:11px;font-weight:700;">
+            ${t.home.scoreLabel}: ${loc.accessibilityScore}/5 • ${crowdLabelText(pct)} (${pct}%)
+          </div>
+          <div style="margin-top:4px;font-size:11px;">
+            ${loc.hasWheelchairRamp ? "✓" : "✗"} ${t.home.ramp} ·
+            ${loc.hasElevator ? "✓" : "✗"} ${t.home.elevator} ·
+            ${loc.hasAccessibleRestroom ? "✓" : "✗"} ${t.home.restroom}
+          </div>
+          <a href="/ort/${loc.id}" style="display:inline-block;margin-top:8px;padding:4px 10px;border-radius:8px;background:#0F2942;color:#fff;font-size:11px;font-weight:800;text-decoration:none;">
+            ${copy.openDetails} →
+          </a>
+        </div>
+      `;
+
       const marker = new maplibregl.Marker({ element: el })
         .setLngLat([loc.coordinates.lng, loc.coordinates.lat])
+        .setPopup(new maplibregl.Popup({ offset: 22 }).setHTML(popupHtml))
         .addTo(map);
       markersRef.current.push(marker);
     }
 
-    for (const rep of barrierReports) {
-      const el = document.createElement("button");
-      el.type = "button";
-      el.title = rep.title;
-      el.style.cssText = `
-        width: 30px;
-        height: 30px;
-        border-radius: 8px;
-        background: ${rep.severity === "critical" ? "#b91c1c" : "#d97706"};
-        color: #ffffff;
-        border: 2px solid #ffffff;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.45);
-        font-weight: 900;
-        font-size: 15px;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      `;
-      el.textContent = "!";
-      el.onclick = () => {
-        lastSpokenKeyRef.current = "";
-        announceBarrier(rep);
-        map.flyTo({
-          center: [rep.coordinates.lng, rep.coordinates.lat],
-          zoom: 16.5,
-          pitch: 62,
-          duration: 900,
-        });
-      };
+    if (showBarriersLayer) {
+      for (const rep of barrierReports) {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.title = rep.title;
+        el.style.cssText = `
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
+          background: ${rep.severity === "critical" ? "#b91c1c" : "#d97706"};
+          color: #ffffff;
+          border: 2px solid #ffffff;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+          font-weight: 900;
+          font-size: 15px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        `;
+        el.textContent = "!";
+        el.onclick = () => {
+          lastSpokenKeyRef.current = "";
+          announceBarrier(rep);
+          map.flyTo({
+            center: [rep.coordinates.lng, rep.coordinates.lat],
+            zoom: 16.5,
+            pitch: 62,
+            duration: prefersReducedMotion ? 0 : 900,
+          });
+        };
 
-      const marker = new maplibregl.Marker({ element: el })
-        .setLngLat([rep.coordinates.lng, rep.coordinates.lat])
-        .addTo(map);
-      markersRef.current.push(marker);
+        const hazardPopupHtml = `
+          <div style="font-family:system-ui,sans-serif;max-width:230px;color:#0F2942;line-height:1.4;">
+            <div style="font-weight:900;font-size:13px;color:#991b1b;">⚠ ${rep.title}</div>
+            <div style="font-size:11px;font-weight:700;color:#008080;margin-top:2px;">${rep.locationName}</div>
+            <div style="font-size:11px;margin-top:4px;color:#334155;">${rep.description}</div>
+          </div>
+        `;
+
+        const marker = new maplibregl.Marker({ element: el })
+          .setLngLat([rep.coordinates.lng, rep.coordinates.lat])
+          .setPopup(
+            new maplibregl.Popup({ offset: 18 }).setHTML(hazardPopupHtml)
+          )
+          .addTo(map);
+        markersRef.current.push(marker);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locations, barrierReports, selectedLocationId, crowdMap]);
+  }, [locations, barrierReports, selectedLocationId, crowdMap, showBarriersLayer]);
 
   // Smooth Animated Street-Level 3D Walking Tour
   useEffect(() => {
@@ -654,7 +900,7 @@ export default function TrierCity3D({
       zoom: 16.8,
       pitch: 64,
       bearing: -18,
-      duration: 1100,
+      duration: prefersReducedMotion ? 0 : 1100,
     });
   };
 
@@ -716,6 +962,38 @@ export default function TrierCity3D({
 
           <button
             type="button"
+            onClick={() => setShowBarriersLayer((v) => !v)}
+            aria-pressed={showBarriersLayer}
+            className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2 text-center text-xs font-extrabold leading-tight transition sm:min-h-12 sm:justify-start sm:gap-2 sm:px-4 sm:text-sm ${
+              showBarriersLayer
+                ? "border-red-700 bg-red-50 text-red-950"
+                : "border-slate-300 bg-white text-slate-700"
+            }`}
+          >
+            <AlertTriangle className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" aria-hidden="true" />
+            <span>
+              {showBarriersLayer ? copy.barriersLayerOn : copy.barriersLayerOff}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShow3dBuildings((v) => !v)}
+            aria-pressed={show3dBuildings}
+            className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2 text-center text-xs font-extrabold leading-tight transition sm:min-h-12 sm:justify-start sm:gap-2 sm:px-4 sm:text-sm ${
+              show3dBuildings
+                ? "border-[#008080] bg-teal-50 text-[#0F2942]"
+                : "border-slate-300 bg-white text-slate-700"
+            }`}
+          >
+            <Building2 className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" aria-hidden="true" />
+            <span>
+              {show3dBuildings ? copy.buildings3dOn : copy.buildings3dOff}
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setShowCrowdLayer((v) => !v)}
             aria-pressed={showCrowdLayer}
             className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2 text-center text-xs font-extrabold leading-tight transition sm:min-h-12 sm:justify-start sm:gap-2 sm:px-4 sm:text-sm ${
@@ -759,6 +1037,19 @@ export default function TrierCity3D({
             <Video className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{copy.followCam}</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const el = document.getElementById("route-from");
+              el?.scrollIntoView({ behavior: "smooth", block: "center" });
+              el?.focus();
+            }}
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border-2 border-[#008080] bg-[#008080] px-3 py-2 text-center text-xs font-extrabold leading-tight text-white transition hover:bg-[#0F2942] sm:min-h-12 sm:justify-start sm:gap-2 sm:px-3.5"
+          >
+            <Route className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{copy.planRouteCta}</span>
+          </button>
         </div>
       </div>
 
@@ -775,15 +1066,53 @@ export default function TrierCity3D({
       <div className="relative h-[380px] w-full overflow-hidden rounded-2xl border-2 border-[#0F2942] bg-slate-100 sm:h-[480px] lg:h-[560px]">
         <div
           ref={mapContainerRef}
+          role="region"
           className="h-full w-full"
           aria-label={copy.title}
         />
 
         <div className="pointer-events-none absolute left-3 right-14 top-3 z-10 flex flex-wrap gap-2">
           <span className="max-w-full rounded-lg bg-[#0F2942]/90 px-3 py-1.5 text-xs font-bold leading-snug text-white shadow">
-            {isTourRunning ? copy.tourRunning : copy.osmModelBadge}
+            {!mapLoaded
+              ? copy.loading3dMap
+              : isTourRunning
+                ? copy.tourRunning
+                : copy.osmModelBadge}
           </span>
+          {routeCoordinates && routeCoordinates.length >= 2 && (
+            <span className="rounded-lg border border-teal-300 bg-[#008080]/95 px-3 py-1.5 text-xs font-extrabold text-white shadow">
+              ✓ {copy.activeRouteBadge}
+            </span>
+          )}
         </div>
+      </div>
+
+      {/* Color-Independent 3D Map Legend */}
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-[#0F2942]">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-700 text-[10px] font-black text-white">
+            5
+          </span>
+          <span>{copy.legendPlaces}</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-red-700 text-[11px] font-black text-white">
+            !
+          </span>
+          <span>{copy.legendHazards}</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block h-1.5 w-6 rounded-full bg-[#008080]" />
+          <span>{copy.legendRoute}</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block h-4 w-4 rounded-full border-2 border-amber-600 bg-amber-400/40" />
+          <span>{copy.legendCrowd}</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block h-3.5 w-3.5 rounded-full border-2 border-white bg-blue-600 shadow" />
+          <span>{copy.legendWalker}</span>
+        </span>
       </div>
 
       {/* Live Audio Narration Banner */}
@@ -811,6 +1140,9 @@ export default function TrierCity3D({
                 />
               )}
               <span>{activeNarration.title}</span>
+              <span className="rounded-full border border-[#0F2942] bg-[#0F2942] px-2 py-0.5 text-[11px] font-extrabold text-yellow-300">
+                {copy.visualCaptionBadge}
+              </span>
               {activeNarration.isExample && (
                 <span className="rounded-full border border-slate-400 bg-white px-2 py-0.5 text-[11px] font-bold text-slate-800">
                   {t.report.exampleTag}
@@ -838,6 +1170,46 @@ export default function TrierCity3D({
           )}
         </div>
       )}
+
+      {/* Full Text Transcript & WebVTT Captions for Deaf & Hard-of-Hearing Users */}
+      <details
+        open={derivedDefaults.preferCaptions}
+        className="rounded-2xl border-2 border-[#0F2942] bg-white p-4 shadow-xs sm:p-5"
+      >
+        <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-extrabold text-[#0F2942]">
+          <FileText className="h-5 w-5 shrink-0 text-[#008080]" aria-hidden="true" />
+          <span>{copy.transcriptTitle}</span>
+        </summary>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-semibold text-slate-700">
+            {copy.transcriptHint}
+          </p>
+          <a
+            href="/captions/trier-audio-tour-de.vtt"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center rounded-xl border border-[#008080] bg-teal-50 px-3 text-xs font-extrabold text-[#0F2942] hover:bg-teal-100"
+          >
+            {copy.vttDownloadLabel}
+          </a>
+        </div>
+        <ol className="mt-3 space-y-2 text-xs leading-relaxed text-slate-800">
+          {locations.map((loc, idx) => (
+            <li
+              key={loc.id}
+              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2"
+            >
+              <span className="font-extrabold text-[#0F2942]">
+                {idx + 1}. {loc.name} ({loc.address}):
+              </span>{" "}
+              {t.home.scoreLabel} {loc.accessibilityScore}/5 · {t.home.pavementLabel}:{" "}
+              {loc.pavementType} · {t.home.ramp}:{" "}
+              {loc.hasWheelchairRamp ? t.home.available : t.home.notAvailable}.{" "}
+              {loc.communityNotes}
+            </li>
+          ))}
+        </ol>
+      </details>
 
       {/* Live Crowd / Congestion Meter Panel */}
       <div className="rounded-2xl border-2 border-slate-300 bg-slate-50 p-3.5 sm:p-5">
@@ -901,25 +1273,25 @@ export default function TrierCity3D({
                   <span className="font-bold text-slate-600">
                     {copy.crowdUpdatePrompt}
                   </span>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => updateCrowd(loc.id, 22)}
-                      className="min-h-8 rounded-lg border border-emerald-700 bg-emerald-50 px-2.5 py-1 font-extrabold text-emerald-950 transition hover:bg-emerald-100"
+                      className="min-h-11 rounded-lg border border-emerald-700 bg-emerald-50 px-3 py-1 font-extrabold text-emerald-950 transition hover:bg-emerald-100"
                     >
                       {copy.crowdLow}
                     </button>
                     <button
                       type="button"
                       onClick={() => updateCrowd(loc.id, 55)}
-                      className="min-h-8 rounded-lg border border-amber-700 bg-amber-50 px-2.5 py-1 font-extrabold text-amber-950 transition hover:bg-amber-100"
+                      className="min-h-11 rounded-lg border border-amber-700 bg-amber-50 px-3 py-1 font-extrabold text-amber-950 transition hover:bg-amber-100"
                     >
                       {copy.crowdMedium}
                     </button>
                     <button
                       type="button"
                       onClick={() => updateCrowd(loc.id, 88)}
-                      className="min-h-8 rounded-lg border border-red-700 bg-red-50 px-2.5 py-1 font-extrabold text-red-950 transition hover:bg-red-100"
+                      className="min-h-11 rounded-lg border border-red-700 bg-red-50 px-3 py-1 font-extrabold text-red-950 transition hover:bg-red-100"
                     >
                       {copy.crowdHigh}
                     </button>

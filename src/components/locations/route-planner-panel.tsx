@@ -1,73 +1,256 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   ArrowLeftRight,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  Globe,
+  HelpCircle,
   Navigation,
+  Pause,
+  Play,
+  RotateCcw,
   Route,
+  Vibrate,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
+import { useAccessibility } from "@/context/accessibility-context";
 import { useLocale } from "@/context/locale-context";
-import { speakText, stopSpeaking } from "@/data/services/speech-service";
-import type { TrierLocation } from "@/domain/models/location";
+import {
+  getAvailableVoices,
+  pauseSpeaking,
+  resumeSpeaking,
+  speakText,
+  stopSpeaking,
+} from "@/data/services/speech-service";
+import type { OrientationFeature, TrierLocation } from "@/domain/models/location";
+import type { RouterProfileId } from "@/domain/models/needs";
 import type { BarrierReport } from "@/domain/models/report";
 import {
   calculateAccessibleRoute,
   type ComputedRoute,
+  type StreetGraph,
 } from "@/domain/services/accessible-router";
+import {
+  buildTurnByTurnInstructions,
+  triggerHapticCue,
+} from "@/domain/services/guidance-service";
+import type { Locale } from "@/i18n/types";
+import { DEAF_SUPPORT_COPY } from "@/i18n/deaf-dict";
 import { ROUTING_COPY } from "@/i18n/routing-dict";
 
 interface RoutePlannerPanelProps {
   locations: TrierLocation[];
+  osmPlaces?: TrierLocation[];
   activeBarriers: BarrierReport[];
   activeRoute: ComputedRoute | null;
   onRouteChange: (route: ComputedRoute | null) => void;
 }
 
+const ROUTER_PROFILES: readonly RouterProfileId[] = [
+  "manual_wheelchair",
+  "e_wheelchair",
+  "rollator",
+];
+
 export function RoutePlannerPanel({
   locations,
+  osmPlaces = [],
   activeBarriers,
   activeRoute,
   onRouteChange,
 }: RoutePlannerPanelProps) {
   const { locale, t } = useLocale();
+  const {
+    derivedDefaults,
+    needsRevision,
+    hapticsEnabled,
+    toggleHapticsEnabled,
+  } = useAccessibility();
   const copy = ROUTING_COPY[locale];
 
+  const [profile, setProfile] = useState<RouterProfileId>("manual_wheelchair");
   const [fromId, setFromId] = useState(locations[0]?.id ?? "porta-nigra");
-  const [toId, setToId] = useState(locations[1]?.id ?? "rathaus-trier");
+  const [toId, setToId] = useState(
+    locations[3]?.id ?? locations[1]?.id ?? "trier-hauptbahnhof"
+  );
+  const [avoidSteps, setAvoidSteps] = useState(true);
   const [avoidCobblestones, setAvoidCobblestones] = useState(true);
   const [avoidBarriers, setAvoidBarriers] = useState(true);
+  const [avoidSteepSlopes, setAvoidSteepSlopes] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [osmGraph, setOsmGraph] = useState<StreetGraph | null>(null);
+  const [orientationFeatures, setOrientationFeatures] = useState<
+    OrientationFeature[]
+  >([]);
+
+  // Turn-by-turn audio guidance state
+  const [useClockFace, setUseClockFace] = useState(false);
+  const [speechLangLocale, setSpeechLangLocale] = useState<Locale>(locale);
+  const [speechRate, setSpeechRate] = useState<number>(0.95);
+  const [selectedVoiceUri, setSelectedVoiceUri] = useState<string>("");
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [activeStepIdx, setActiveStepIdx] = useState(0);
 
   useEffect(() => {
-    return () => stopSpeaking();
+    setSpeechLangLocale(locale);
+  }, [locale]);
+
+  // Load available browser SpeechSynthesis voices
+  useEffect(() => {
+    const refreshVoices = () => {
+      setVoices(getAvailableVoices(speechLangLocale));
+    };
+    refreshVoices();
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.addEventListener?.("voiceschanged", refreshVoices);
+      return () => {
+        window.speechSynthesis.removeEventListener?.(
+          "voiceschanged",
+          refreshVoices
+        );
+      };
+    }
+  }, [speechLangLocale]);
+
+  // Sync default router profile & clock-face preference from "Meine Bedürfnisse"
+  useEffect(() => {
+    if (needsRevision > 0) {
+      setProfile(derivedDefaults.routerProfile);
+      if (derivedDefaults.preferOrientationLayer) {
+        setUseClockFace(true);
+      }
+    }
+  }, [
+    needsRevision,
+    derivedDefaults.routerProfile,
+    derivedDefaults.preferOrientationLayer,
+  ]);
+
+  // Lazily load the precomputed OpenStreetMap street graph after first paint
+  useEffect(() => {
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      const { loadTrierStreetGraph } = await import(
+        "@/data/osm/street-graph-loader"
+      );
+      const graph = await loadTrierStreetGraph();
+      if (!cancelled && graph) {
+        setOsmGraph(graph);
+      }
+    }, 120);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      stopSpeaking();
+    };
   }, []);
 
-  // Auto-recalculate if barriers or options change while a route is active
+  // Load OSM orientation crossings/signals lazily when a route becomes active
+  useEffect(() => {
+    if (!activeRoute || orientationFeatures.length > 0) return;
+    let cancelled = false;
+    void import("@/data/osm/overpass-orientation")
+      .then((mod) => mod.loadTrierOrientationFeatures())
+      .then((res) => {
+        if (!cancelled) setOrientationFeatures(res.features);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activeRoute, orientationFeatures.length]);
+
+  const turnInstructions = useMemo(() => {
+    if (!activeRoute) return [];
+    return buildTurnByTurnInstructions(activeRoute, {
+      locale: speechLangLocale,
+      useClockFace,
+      orientationFeatures,
+    });
+  }, [activeRoute, speechLangLocale, useClockFace, orientationFeatures]);
+
+  useEffect(() => {
+    setActiveStepIdx(0);
+  }, [activeRoute?.fromName, activeRoute?.toName]);
+
+  const routableOsmPlaces = useMemo(() => {
+    return osmPlaces
+      .filter(
+        (p) =>
+          !p.name.startsWith("OSM ") &&
+          !p.name.startsWith("OSM (") &&
+          p.coordinates.lat >= 49.743 &&
+          p.coordinates.lat <= 49.766 &&
+          p.coordinates.lng >= 6.628 &&
+          p.coordinates.lng <= 6.693
+      )
+      .slice(0, 120);
+  }, [osmPlaces]);
+
+  const allLookup = useMemo(() => {
+    const map = new Map<string, TrierLocation>();
+    for (const l of locations) map.set(l.id, l);
+    for (const p of routableOsmPlaces) map.set(p.id, p);
+    return map;
+  }, [locations, routableOsmPlaces]);
+
+  // Auto-recalculate when profile, avoid toggles, barriers, or lazy OSM graph changes
   useEffect(() => {
     if (!activeRoute) return;
-    const fromLoc = locations.find((l) => l.id === fromId);
-    const toLoc = locations.find((l) => l.id === toId);
+    const fromLoc = allLookup.get(fromId);
+    const toLoc = allLookup.get(toId);
     if (!fromLoc || !toLoc) return;
-    const next = calculateAccessibleRoute(fromLoc, toLoc, activeBarriers, {
-      avoidCobblestones,
-      avoidActiveBarriers: avoidBarriers,
-    });
+    const next = calculateAccessibleRoute(
+      fromLoc,
+      toLoc,
+      activeBarriers,
+      {
+        profile,
+        avoidSteps,
+        avoidCobblestones,
+        avoidActiveBarriers: avoidBarriers,
+        avoidSteepSlopes,
+      },
+      osmGraph
+    );
     onRouteChange(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeBarriers, avoidCobblestones, avoidBarriers]);
+  }, [
+    profile,
+    avoidSteps,
+    avoidCobblestones,
+    avoidBarriers,
+    avoidSteepSlopes,
+    activeBarriers,
+    osmGraph,
+  ]);
 
   const handleCalculate = () => {
-    const fromLoc = locations.find((l) => l.id === fromId);
-    const toLoc = locations.find((l) => l.id === toId);
+    const fromLoc = allLookup.get(fromId);
+    const toLoc = allLookup.get(toId);
     if (!fromLoc || !toLoc) return;
-    const result = calculateAccessibleRoute(fromLoc, toLoc, activeBarriers, {
-      avoidCobblestones,
-      avoidActiveBarriers: avoidBarriers,
-    });
+    const result = calculateAccessibleRoute(
+      fromLoc,
+      toLoc,
+      activeBarriers,
+      {
+        profile,
+        avoidSteps,
+        avoidCobblestones,
+        avoidActiveBarriers: avoidBarriers,
+        avoidSteepSlopes,
+      },
+      osmGraph
+    );
     onRouteChange(result);
   };
 
@@ -77,29 +260,71 @@ export function RoutePlannerPanel({
     setToId(prevFrom);
   };
 
+  const speechLangCode =
+    speechLangLocale === "de"
+      ? "de-DE"
+      : speechLangLocale === "ar"
+        ? "ar-SA"
+        : speechLangLocale === "uk"
+          ? "uk-UA"
+          : "en-US";
+
+  const speakInstructionAt = (idx: number) => {
+    const inst = turnInstructions[idx];
+    if (!inst) return;
+    setActiveStepIdx(idx);
+    setIsPaused(false);
+    triggerHapticCue(inst.hapticCue, hapticsEnabled);
+
+    speakText(inst.spokenText, {
+      lang: speechLangCode,
+      voiceURI: selectedVoiceUri || undefined,
+      rate: speechRate,
+      onStart: () => {
+        setIsSpeaking(true);
+        setIsPaused(false);
+      },
+      onEnd: () => {
+        setIsSpeaking(false);
+        setIsPaused(false);
+      },
+      onError: () => {
+        setIsSpeaking(false);
+        setIsPaused(false);
+      },
+    });
+  };
+
   const handleToggleSpeech = () => {
     if (isSpeaking) {
       stopSpeaking();
       setIsSpeaking(false);
+      setIsPaused(false);
       return;
     }
     if (!activeRoute) return;
 
-    const spoken = [
-      `${activeRoute.fromName} → ${activeRoute.toName}.`,
-      `${copy.distanceLabel}: ${activeRoute.totalDistanceMeters} m, ${activeRoute.estimatedMinutes} ${copy.minUnit}.`,
-      `${copy.smoothSurfaceLabel}: ${activeRoute.smoothPercentage}%.`,
-      ...activeRoute.steps.map(
-        (s, i) => `${i + 1}: ${s.streetName} (${s.distanceMeters} m).`
-      ),
-    ].join(" ");
+    const spoken =
+      turnInstructions.length > 0
+        ? turnInstructions.map((inst) => inst.spokenText).join(" ")
+        : `${activeRoute.fromName} → ${activeRoute.toName}. ${activeRoute.totalDistanceMeters} m.`;
 
     speakText(spoken, {
-      lang: t.speechLang,
-      rate: 0.95,
-      onStart: () => setIsSpeaking(true),
-      onEnd: () => setIsSpeaking(false),
-      onError: () => setIsSpeaking(false),
+      lang: speechLangCode,
+      voiceURI: selectedVoiceUri || undefined,
+      rate: speechRate,
+      onStart: () => {
+        setIsSpeaking(true);
+        setIsPaused(false);
+      },
+      onEnd: () => {
+        setIsSpeaking(false);
+        setIsPaused(false);
+      },
+      onError: () => {
+        setIsSpeaking(false);
+        setIsPaused(false);
+      },
     });
   };
 
@@ -109,14 +334,20 @@ export function RoutePlannerPanel({
       className="rounded-2xl border-2 border-[#008080] bg-white p-4 shadow-sm sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2
-            id="route-planner-heading"
-            className="flex items-center gap-2 text-base font-extrabold text-[#0F2942] sm:text-lg"
-          >
-            <Route className="h-5 w-5 text-[#008080]" aria-hidden="true" />
-            <span>{copy.title}</span>
-          </h2>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2
+              id="route-planner-heading"
+              className="flex items-center gap-2 text-base font-extrabold text-[#0F2942] sm:text-lg"
+            >
+              <Route className="h-5 w-5 shrink-0 text-[#008080]" aria-hidden="true" />
+              <span>{copy.title}</span>
+            </h2>
+            <span className="inline-flex items-center gap-1 rounded-lg border border-teal-700 bg-teal-50 px-2 py-0.5 text-[11px] font-extrabold text-teal-950">
+              <Globe className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>{copy.osmGraphBadge}</span>
+            </span>
+          </div>
           <p className="mt-0.5 text-xs text-slate-700">{copy.subtitle}</p>
         </div>
 
@@ -128,12 +359,43 @@ export function RoutePlannerPanel({
               setIsSpeaking(false);
               onRouteChange(null);
             }}
-            className="inline-flex min-h-10 items-center gap-1 rounded-xl border-2 border-slate-300 bg-slate-50 px-3 text-xs font-extrabold text-[#0F2942] hover:bg-slate-100"
+            className="inline-flex min-h-11 items-center gap-1 rounded-xl border-2 border-slate-300 bg-slate-50 px-3 text-xs font-extrabold text-[#0F2942] hover:bg-slate-100"
           >
             <X className="h-4 w-4" aria-hidden="true" />
             <span>{copy.clearBtn}</span>
           </button>
         )}
+      </div>
+
+      {/* Mobility Profile Selector */}
+      <div className="mt-4">
+        <div
+          role="group"
+          aria-label={copy.profileLabel}
+          className="flex flex-wrap gap-2"
+        >
+          {ROUTER_PROFILES.map((id) => {
+            const active = profile === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setProfile(id)}
+                className={`inline-flex min-h-11 items-center justify-center rounded-xl border-2 px-3.5 py-1.5 text-xs font-extrabold transition ${
+                  active
+                    ? "border-[#0F2942] bg-[#0F2942] text-white"
+                    : "border-slate-300 bg-slate-50 text-[#0F2942] hover:border-[#008080]"
+                }`}
+              >
+                {copy.profiles[id]}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-1.5 text-[11px] font-bold text-slate-600">
+          {copy.profileLimitsNote[profile]}
+        </p>
       </div>
 
       {/* A -> B Selectors */}
@@ -151,11 +413,22 @@ export function RoutePlannerPanel({
             onChange={(e) => setFromId(e.target.value)}
             className="mt-1 min-h-12 w-full truncate rounded-xl border-2 border-slate-300 bg-white px-3 text-sm font-bold text-[#0F2942]"
           >
-            {locations.map((loc) => (
-              <option key={loc.id} value={loc.id}>
-                {loc.name}
-              </option>
-            ))}
+            <optgroup label={t.osm.detailProfileBadge}>
+              {locations.map((loc) => (
+                <option key={loc.id} value={loc.id}>
+                  {loc.name}
+                </option>
+              ))}
+            </optgroup>
+            {routableOsmPlaces.length > 0 && (
+              <optgroup label="OpenStreetMap">
+                {routableOsmPlaces.map((loc) => (
+                  <option key={loc.id} value={loc.id}>
+                    {loc.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </div>
 
@@ -183,11 +456,22 @@ export function RoutePlannerPanel({
             onChange={(e) => setToId(e.target.value)}
             className="mt-1 min-h-12 w-full truncate rounded-xl border-2 border-slate-300 bg-white px-3 text-sm font-bold text-[#0F2942]"
           >
-            {locations.map((loc) => (
-              <option key={loc.id} value={loc.id}>
-                {loc.name}
-              </option>
-            ))}
+            <optgroup label={t.osm.detailProfileBadge}>
+              {locations.map((loc) => (
+                <option key={loc.id} value={loc.id}>
+                  {loc.name}
+                </option>
+              ))}
+            </optgroup>
+            {routableOsmPlaces.length > 0 && (
+              <optgroup label="OpenStreetMap">
+                {routableOsmPlaces.map((loc) => (
+                  <option key={loc.id} value={loc.id}>
+                    {loc.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </div>
 
@@ -204,10 +488,28 @@ export function RoutePlannerPanel({
         </div>
       </div>
 
-      {/* Smart Accessibility Avoidance Toggles */}
+      {/* Avoid-List Toggles (Steps, Cobblestone, Construction/Barriers, Steep Slopes) */}
       <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-2.5">
-          <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-extrabold text-[#0F2942]">
+        <fieldset className="flex flex-wrap items-center gap-2">
+          <legend className="sr-only">{copy.avoidHeading}</legend>
+          <span
+            aria-hidden="true"
+            className="text-xs font-extrabold text-slate-700"
+          >
+            {copy.avoidHeading}
+          </span>
+
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-extrabold text-[#0F2942]">
+            <input
+              type="checkbox"
+              checked={avoidSteps}
+              onChange={(e) => setAvoidSteps(e.target.checked)}
+              className="h-4 w-4 shrink-0 accent-[#008080]"
+            />
+            <span>{copy.avoidSteps}</span>
+          </label>
+
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-extrabold text-[#0F2942]">
             <input
               type="checkbox"
               checked={avoidCobblestones}
@@ -217,7 +519,7 @@ export function RoutePlannerPanel({
             <span>{copy.avoidCobblestones}</span>
           </label>
 
-          <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-extrabold text-[#0F2942]">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-extrabold text-[#0F2942]">
             <input
               type="checkbox"
               checked={avoidBarriers}
@@ -226,7 +528,17 @@ export function RoutePlannerPanel({
             />
             <span>{copy.avoidBarriers}</span>
           </label>
-        </div>
+
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-extrabold text-[#0F2942]">
+            <input
+              type="checkbox"
+              checked={avoidSteepSlopes}
+              onChange={(e) => setAvoidSteepSlopes(e.target.checked)}
+              className="h-4 w-4 shrink-0 accent-[#008080]"
+            />
+            <span>{copy.avoidSteepSlopes}</span>
+          </label>
+        </fieldset>
 
         <button
           type="button"
@@ -239,75 +551,309 @@ export function RoutePlannerPanel({
         </button>
       </div>
 
-      {/* Calculated Route Summary & Turn-by-Turn Steps */}
-      {activeRoute && (
-        <div className="mt-4 space-y-3 rounded-xl border-2 border-[#008080] bg-teal-50/70 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-2 text-xs font-extrabold">
-              <span className="rounded-lg bg-[#0F2942] px-2.5 py-1 text-white">
-                {copy.distanceLabel}: {activeRoute.totalDistanceMeters} m
-              </span>
-              <span className="rounded-lg bg-[#008080] px-2.5 py-1 text-white">
-                ~{activeRoute.estimatedMinutes} {copy.minUnit}
-              </span>
-              <span className="rounded-lg border border-emerald-700 bg-emerald-100 px-2.5 py-1 text-emerald-950">
-                {copy.smoothSurfaceLabel}: {activeRoute.smoothPercentage}%
-              </span>
+      {/* "Wie wird die Route berechnet?" Info Explanation (4 languages) */}
+      <details className="mt-3 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 font-extrabold text-[#0F2942]">
+          <HelpCircle className="h-4 w-4 shrink-0 text-[#008080]" aria-hidden="true" />
+          <span>{copy.howCalculatedTitle}</span>
+        </summary>
+        <p className="mt-2 leading-relaxed text-slate-700">
+          {copy.howCalculatedBody}
+        </p>
+      </details>
+
+      {/* Accessible Route Result Summary & Structured Turn-by-Turn Text List */}
+      <div aria-live="polite" aria-atomic="false">
+        {activeRoute && (
+          <div className="mt-4 space-y-3 rounded-xl border-2 border-[#008080] bg-teal-50/70 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-2 text-xs font-extrabold">
+                <span className="rounded-lg bg-[#0F2942] px-2.5 py-1 text-white">
+                  {copy.profiles[activeRoute.profile]}
+                </span>
+                <span className="rounded-lg bg-[#0F2942] px-2.5 py-1 text-white">
+                  {copy.distanceLabel}: {activeRoute.totalDistanceMeters} m
+                </span>
+                <span className="rounded-lg bg-[#008080] px-2.5 py-1 text-white">
+                  ~{activeRoute.estimatedMinutes} {copy.minUnit}
+                </span>
+                <span className="rounded-lg border border-emerald-700 bg-emerald-100 px-2.5 py-1 text-emerald-950">
+                  {copy.smoothSurfaceLabel}: {activeRoute.smoothPercentage}%
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleToggleSpeech}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold text-white ${
+                  isSpeaking ? "bg-amber-600" : "bg-[#0F2942] hover:bg-[#008080]"
+                }`}
+              >
+                {isSpeaking ? (
+                  <VolumeX className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Volume2 className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>{isSpeaking ? copy.stopReadBtn : copy.readRouteBtn}</span>
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={handleToggleSpeech}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold text-white ${
-                isSpeaking ? "bg-amber-600" : "bg-[#0F2942] hover:bg-[#008080]"
-              }`}
-            >
-              {isSpeaking ? (
-                <VolumeX className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Volume2 className="h-4 w-4" aria-hidden="true" />
-              )}
-              <span>{isSpeaking ? copy.stopReadBtn : copy.readRouteBtn}</span>
-            </button>
-          </div>
+            {activeRoute.avoidedBarriers.length > 0 && (
+              <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-900">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {copy.detourSuccess} ({activeRoute.avoidedBarriers.length})
+                </span>
+              </div>
+            )}
 
-          {activeRoute.avoidedBarriers.length > 0 && (
-            <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-900">
-              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>
-                {copy.detourSuccess} ({activeRoute.avoidedBarriers.length})
-              </span>
-            </div>
-          )}
+            {/* Turn-by-Turn Audio Guidance & Haptics Player */}
+            {turnInstructions.length > 0 && (
+              <div className="rounded-xl border-2 border-[#0F2942] bg-white p-3.5 text-[#0F2942]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide">
+                    <Volume2 className="h-4 w-4 text-[#008080]" aria-hidden="true" />
+                    <span>{copy.audioPanelTitle}</span>
+                  </h3>
 
-          <div>
-            <div className="text-xs font-extrabold text-[#0F2942]">
-              {copy.stepsHeading}:
-            </div>
-            <ol className="mt-2 grid gap-1.5 sm:grid-cols-2">
-              {activeRoute.steps.map((step, idx) => (
-                <li
-                  key={`${step.streetName}-${idx}`}
-                  className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-2.5 text-xs font-bold">
+                      <input
+                        type="checkbox"
+                        checked={useClockFace}
+                        onChange={(e) => setUseClockFace(e.target.checked)}
+                        className="h-4 w-4 accent-[#008080]"
+                      />
+                      <Compass className="h-3.5 w-3.5 text-[#008080]" aria-hidden="true" />
+                      <span>{copy.clockFaceToggle}</span>
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={toggleHapticsEnabled}
+                      aria-pressed={hapticsEnabled}
+                      className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold ${
+                        hapticsEnabled
+                          ? "border-[#008080] bg-teal-50 text-[#0F2942]"
+                          : "border-slate-300 bg-slate-50 text-slate-600"
+                      }`}
+                    >
+                      <Vibrate className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{copy.hapticsToggle}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Active Step Phrase with Visual + Haptic Cue (no sound-only info) */}
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="mt-2.5 rounded-lg border-2 border-[#008080] bg-teal-50/70 p-3"
                 >
-                  <span className="min-w-0 flex-1 break-words font-bold text-[#0F2942]">
-                    {idx + 1}. {step.streetName} ({step.distanceMeters} m)
-                  </span>
-                  <span
-                    className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-extrabold ${
-                      step.isCobblestone
-                        ? "bg-amber-100 text-amber-950"
-                        : "bg-emerald-100 text-emerald-950"
-                    }`}
+                  <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-extrabold">
+                    <span className="rounded-full bg-[#0F2942] px-2 py-0.5 text-yellow-300">
+                      {DEAF_SUPPORT_COPY[locale].visualCue.activeBadge}
+                    </span>
+                    {hapticsEnabled && (
+                      <span className="rounded-full border border-[#008080] bg-white px-2 py-0.5 text-[#0F2942]">
+                        {DEAF_SUPPORT_COPY[locale].visualCue.hapticBadge}
+                      </span>
+                    )}
+                    <span className="text-slate-600">
+                      {DEAF_SUPPORT_COPY[locale].visualCue.visualOnlyHint}
+                    </span>
+                  </div>
+                  <p className="text-sm font-extrabold">
+                    {activeStepIdx + 1}/{turnInstructions.length}:{" "}
+                    {turnInstructions[activeStepIdx]?.spokenText}
+                  </p>
+                </div>
+
+                {/* Step Controls + Voice / Speed / Language Selectors */}
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={activeStepIdx <= 0}
+                    onClick={() => speakInstructionAt(activeStepIdx - 1)}
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-[#0F2942] bg-white px-2.5 text-xs font-extrabold disabled:opacity-40"
                   >
-                    {step.isCobblestone ? copy.cobbleTag : copy.smoothTag}
-                  </span>
-                </li>
-              ))}
-            </ol>
+                    <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+                    <span>{copy.prevStep}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => speakInstructionAt(activeStepIdx)}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[#008080] px-3 text-xs font-extrabold text-white hover:bg-[#0F2942]"
+                  >
+                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{copy.playGuidance}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isPaused) {
+                        resumeSpeaking();
+                        setIsPaused(false);
+                      } else {
+                        pauseSpeaking();
+                        setIsPaused(true);
+                      }
+                    }}
+                    disabled={!isSpeaking && !isPaused}
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-[#0F2942] bg-white px-2.5 text-xs font-extrabold disabled:opacity-40"
+                  >
+                    <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{isPaused ? copy.resumeGuidance : copy.pauseGuidance}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => speakInstructionAt(activeStepIdx)}
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-[#0F2942] bg-white px-2.5 text-xs font-extrabold"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{copy.repeatStep}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={activeStepIdx >= turnInstructions.length - 1}
+                    onClick={() => speakInstructionAt(activeStepIdx + 1)}
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-[#0F2942] bg-white px-2.5 text-xs font-extrabold disabled:opacity-40"
+                  >
+                    <span>{copy.nextStep}</span>
+                    <ChevronRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+                  </button>
+                </div>
+
+                {/* Voice, Speed, Language pickers */}
+                <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
+                  <div>
+                    <label
+                      htmlFor="guidance-lang"
+                      className="block text-[11px] font-bold text-slate-600"
+                    >
+                      {copy.speechLangLabel}
+                    </label>
+                    <select
+                      id="guidance-lang"
+                      value={speechLangLocale}
+                      onChange={(e) =>
+                        setSpeechLangLocale(e.target.value as Locale)
+                      }
+                      className="mt-0.5 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-xs font-bold"
+                    >
+                      <option value="de">Deutsch (DE)</option>
+                      <option value="en">English (EN)</option>
+                      <option value="ar">العربية (AR)</option>
+                      <option value="uk">Українська (UK)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="guidance-speed"
+                      className="block text-[11px] font-bold text-slate-600"
+                    >
+                      {copy.speedLabel}
+                    </label>
+                    <select
+                      id="guidance-speed"
+                      value={speechRate}
+                      onChange={(e) => setSpeechRate(Number(e.target.value))}
+                      className="mt-0.5 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-xs font-bold"
+                    >
+                      <option value={0.78}>0.78×</option>
+                      <option value={0.95}>0.95×</option>
+                      <option value={1.15}>1.15×</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="guidance-voice"
+                      className="block text-[11px] font-bold text-slate-600"
+                    >
+                      {copy.voiceLabel}
+                    </label>
+                    <select
+                      id="guidance-voice"
+                      value={selectedVoiceUri}
+                      onChange={(e) => setSelectedVoiceUri(e.target.value)}
+                      className="mt-0.5 min-h-11 w-full truncate rounded-lg border border-slate-300 bg-white px-2 text-xs font-bold"
+                    >
+                      <option value="">{copy.voiceAuto}</option>
+                      {voices.map((v) => (
+                        <option key={v.voiceURI} value={v.voiceURI}>
+                          {v.name} ({v.lang})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div>
+              <h3 className="text-xs font-extrabold text-[#0F2942]">
+                {copy.stepsHeading}:
+              </h3>
+              <ol className="mt-2 grid gap-2 sm:grid-cols-2">
+                {activeRoute.steps.map((step, idx) => (
+                  <li
+                    key={`${step.streetName}-${idx}`}
+                    className="flex min-w-0 flex-col justify-between gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <span className="min-w-0 flex-1 break-words font-extrabold text-[#0F2942]">
+                        {idx + 1}. {step.streetName} — {step.distanceMeters} m
+                      </span>
+                      <span
+                        className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-extrabold ${
+                          step.isCobblestone
+                            ? "bg-amber-100 text-amber-950"
+                            : "bg-emerald-100 text-emerald-950"
+                        }`}
+                      >
+                        {step.isCobblestone ? copy.cobbleTag : copy.smoothTag}
+                        {step.surface ? ` (${step.surface})` : ""}
+                      </span>
+                    </div>
+
+                    {(step.inclineWarning || step.crossingType || step.kerb) && (
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                        {step.inclineWarning && (
+                          <span className="inline-flex items-center gap-1 rounded border border-amber-700 bg-amber-50 px-2 py-0.5 text-amber-950">
+                            <AlertTriangle
+                              className="h-3.5 w-3.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {copy.inclineWarningLabel}: {step.slopePercent}%
+                            </span>
+                          </span>
+                        )}
+                        {step.crossingType && (
+                          <span className="rounded border border-sky-700 bg-sky-50 px-2 py-0.5 text-sky-950">
+                            {copy.crossingLabel}
+                          </span>
+                        )}
+                        {step.kerb && (
+                          <span className="rounded border border-slate-400 bg-slate-100 px-2 py-0.5 text-slate-900">
+                            {copy.kerbLabel}: {step.kerb}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }

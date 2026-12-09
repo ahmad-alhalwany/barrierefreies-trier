@@ -7,14 +7,70 @@ export const de: Dictionary = {
   app: {
     title: "Barrierefreies Trier",
     subtitle: "Gemeinsam mobil in der ältesten Stadt Deutschlands",
-    skipToContent: "Direkt zum Hauptinhalt springen",
+    skipToContent: "Zum Inhalt",
+    skipToMap: "Zur Karte",
+    skipToList: "Zur Liste",
     nonProfitBadge: "Gemeinnützig & Open-Source",
     highContrast: "Hoher Kontrast",
+    darkTheme: "Dunkelmodus",
     textSize: "Textgröße",
     languageLabel: "Sprache wählen",
     demoModeNotice: "Lokaler Modus aktiv (Daten werden im Browser gespeichert)",
     cloudSyncedNotice: "Mit Firebase Cloud synchronisiert",
     weatherUpdatedLabel: "Wetter aktualisiert",
+    mainNavLabel: "Hauptnavigation",
+    mobileNavLabel: "Mobile Navigation",
+    legalNavLabel: "Rechtliches & Projektlinks",
+  },
+  needs: {
+    buttonLabel: "Meine Bedürfnisse",
+    modalTitle: "Meine Bedürfnisse",
+    modalSubtitle:
+      "Wählen Sie ein oder mehrere Profile aus. Die App passt Filter, Routenprofil, Textgröße und Hinweise automatisch an – alles wird nur lokal im Browser gespeichert.",
+    applyNote:
+      "Ihre Auswahl wird sofort übernommen und bleibt lokal auf diesem Gerät gespeichert.",
+    resetButton: "Zurücksetzen",
+    closeButton: "Schließen",
+    savedAnnouncement: "Einstellungen für Meine Bedürfnisse wurden gespeichert.",
+    activeCountLabel: "aktiv",
+    profiles: {
+      wheelchair: {
+        label: "Rollstuhl (manuell)",
+        hint: "Filtert rollstuhlgerechte Orte, vermeidet Treppen, Kopfsteinpflaster und Steigungen über ~6 %.",
+      },
+      e_wheelchair: {
+        label: "E-Rollstuhl",
+        hint: "Filtert rollstuhlgerechte Orte, vermeidet Treppen und Kopfsteinpflaster (Steigung bis ~10 %).",
+      },
+      rollator: {
+        label: "Rollator / Kinderwagen",
+        hint: "Vermeidet Treppen und holpriges Kopfsteinpflaster.",
+      },
+      blind: {
+        label: "Blinde Menschen",
+        hint: "Aktiviert Orientierungs-Ebene (taktile Querungen & Akustikampeln), Sprach- und Vibrationshinweise.",
+      },
+      low_vision: {
+        label: "Sehbehinderte Menschen",
+        hint: "Vergrößert die Schrift, aktiviert hohen Kontrast und hebt Orientierungshilfen hervor.",
+      },
+      deaf: {
+        label: "Gehörlose Menschen",
+        hint: "Bevorzugt visuelle Hinweise, Untertitel und Vibration statt reiner Sprachausgabe.",
+      },
+      hard_of_hearing: {
+        label: "Schwerhörige Menschen",
+        hint: "Aktiviert visuelle Hinweise und Live-Untertitel als Voreinstellung.",
+      },
+      speech_impairment: {
+        label: "Menschen mit Sprechbehinderung",
+        hint: "Bereitet Kommunikationshilfen (AAC-Tafel & Großanzeige) als Standard vor.",
+      },
+      plain_language: {
+        label: "Einfache Sprache",
+        hint: "Kürzere Sätze, größere Schrift und ruhigere Darstellung.",
+      },
+    },
   },
   nav: {
     map: "Orte & Karte",
@@ -34,6 +90,8 @@ export const de: Dictionary = {
     filterAll: "Alle",
     filterWheelchair: "Rollstuhlgerecht",
     filterElevator: "Aufzug",
+    filterRestroom: "Barrierefreies WC",
+    filterAutoDoor: "Automatische Tür",
     filterVisuallyImpaired: "Blindenfreundlich",
     resultsCount: "Orte gefunden",
     activeBarriersTitle: "Aktuelle Hindernismeldungen in Trier",
@@ -49,6 +107,9 @@ export const de: Dictionary = {
     available: "vorhanden",
     notAvailable: "nicht vorhanden",
     demoDataNotice: "Beispieldaten – Demo-Version, nicht vor Ort geprüft",
+    sortByDistance: "Nach Entfernung sortieren",
+    distanceUnitLabel: "m entfernt",
+    largeMapElements: "Große Marker & dicke Linien",
   },
   detail: {
     backToMap: "Zurück zur Übersicht",
@@ -80,6 +141,13 @@ export const de: Dictionary = {
     camWheelchair: "Rollstuhl-Perspektive (1,15 m)",
     camTop: "Draufsicht",
     mapBarrierLegend: "Hindernis",
+    unknownValue: "unbekannt",
+    mobilityDetailsTitle: "Zugangs- & Mobilitätsdetails",
+    euroKeyLabel: "Euroschlüssel",
+    disabledParkingNearbyLabel: "Behindertenparkplatz in der Nähe",
+    sourceLabel: "Quelle",
+    skip3dButton: "3D-Vorschau überspringen",
+    entranceTextAltTitle: "Textbeschreibung des Eingangs (Alternative zu 3D)",
   },
   vision: {
     heading: "KI-Sehhilfe & Vorlese-Assistent",
@@ -107,6 +175,22 @@ export const de: Dictionary = {
     clearImage: "Neues Bild wählen",
     errorMessage:
       "Die Bildanalyse konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut.",
+    modesLabel: "Analyse-Modus wählen",
+    modeSign: "Schild/Aushang vorlesen",
+    modeDocument: "Dokument/Brief vorlesen",
+    modeSurroundings: "Umgebung beschreiben",
+    safetyNotice:
+      "Die KI kann sich irren. Nicht für Straßenquerung oder Gefahrensituationen verwenden.",
+    consentTitle: "Einwilligung vor dem Senden an Google",
+    consentBody:
+      "Ihr Foto wird nicht automatisch hochgeladen. Erst nach Ihrer Zustimmung wird das Bild zur Analyse an die Google Gemini API gesendet.",
+    consentCheckbox:
+      "Ich stimme zu, dieses Foto zur Analyse an Google Gemini zu senden.",
+    sendForAnalysisBtn: "Foto jetzt analysieren",
+    followUpLabel: "Rückfrage zum Bild stellen",
+    followUpPlaceholder: "z. B. Welche Öffnungszeiten oder Telefonnummer stehen dort?",
+    followUpSend: "Rückfrage senden",
+    followUpAnswerHeading: "Antwort auf Ihre Rückfrage",
   },
   report: {
     heading: "Ort hinzufügen & Hindernis melden",
@@ -150,6 +234,14 @@ export const de: Dictionary = {
     resolvedBadge: "Als behoben gemeldet",
     reopenReport: "Wieder öffnen",
     exampleTag: "Beispiel",
+    validationSummary:
+      "Bitte korrigieren Sie die markierten Pflichtfelder, bevor Sie das Formular absenden.",
+    errorTitleRequired: "Bitte geben Sie einen Kurztitel für das Hindernis ein.",
+    errorLocationRequired: "Bitte geben Sie die Straße oder den Ort in Trier an.",
+    errorDescriptionRequired:
+      "Bitte beschreiben Sie das Hindernis kurz (z. B. Breite oder Umgehung).",
+    errorPlaceNameRequired: "Bitte geben Sie den Namen des Ortes ein.",
+    errorAddressRequired: "Bitte geben Sie die Adresse in Trier ein.",
     barrierTypes: {
       construction: "Baustelle / Absperrung",
       broken_elevator: "Defekter Aufzug",
@@ -183,6 +275,8 @@ export const de: Dictionary = {
     privacyTitle: "Datenschutz & offene Karten",
     privacyBody:
       "Die Kartenansicht nutzt freie OpenStreetMap-Daten ohne Tracking durch kommerzielle Werbenetzwerke. Meldungen sind anonym möglich.",
+    odblAttribution:
+      "Kartendaten, barrierefreie Orte, Querungen und Straßenbeläge stammen von OpenStreetMap-Mitwirkenden und stehen unter der Open Database License (ODbL 1.0) – © OpenStreetMap contributors. OSM-Angaben sind Community-Daten und nicht vor Ort geprüft.",
     techStackTitle: "Technische Architektur",
     contributeCta: "Jetzt einen Ort oder ein Hindernis melden",
   },
@@ -192,6 +286,39 @@ export const de: Dictionary = {
     Kultur: "Kultur",
     ÖPNV: "ÖPNV",
     Bildung: "Bildung",
+    "Alltag & Handel": "Alltag & Handel",
+  },
+  osm: {
+    toggleLabel: "OSM-Daten",
+    detailProfileBadge: "Detailprofil",
+    exampleSourceBadge: "Beispieldaten",
+    osmSourceBadge: "OpenStreetMap",
+    wheelchairYes: "rollstuhlgerecht",
+    wheelchairLimited: "eingeschränkt",
+    wheelchairNo: "nicht rollstuhlgerecht",
+    wheelchairStatusLabel: "Rollstuhl-Zugang",
+    sourceOdbl: "Quelle: OpenStreetMap-Mitwirkende (ODbL)",
+    unverifiedNotice:
+      "OpenStreetMap-Community-Daten (ODbL) – nicht vor Ort geprüft",
+    viewOsmObject: "OSM-Eintrag",
+    loadingOsm: "OpenStreetMap-Orte für Trier werden geladen…",
+    overpassFallbackCached:
+      "Overpass antwortet langsam – gespeicherte OSM-Daten aus dem Zwischenspeicher werden angezeigt.",
+    overpassFallbackEmpty:
+      "OpenStreetMap-Abfrage aktuell nicht erreichbar. Die App funktioniert weiter mit den vorhandenen Einträgen.",
+    showMorePlaces: "Weitere Orte in der Liste anzeigen",
+    tagToiletsWheelchair: "Rollstuhl-WC",
+    tagEntrance: "Eingang",
+    tagSteps: "Stufen",
+    tagDoorWidth: "Türbreite",
+    tagRamp: "Rampe",
+    tagWebsite: "Webseite",
+    orientationToggle: "Orientierung",
+    tactileCrossing: "Querung mit taktilem Bodenleitsystem",
+    acousticSignal: "Ampel mit Akustik-/Vibrationssignal",
+    soundYes: "Akustisches Signal: vorhanden",
+    vibrationYes: "Vibrationssignal: vorhanden",
+    tactileYes: "Taktiles Pflaster: vorhanden",
   },
   footer: {
     impressum: "Impressum",

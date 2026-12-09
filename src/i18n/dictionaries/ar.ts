@@ -7,14 +7,70 @@ export const ar: Dictionary = {
   app: {
     title: "ترير بلا عوائق",
     subtitle: "التنقل الميسّر في أقدم مدينة في ألمانيا",
-    skipToContent: "الانتقال مباشرةً إلى المحتوى الرئيسي",
+    skipToContent: "إلى المحتوى",
+    skipToMap: "إلى الخريطة",
+    skipToList: "إلى القائمة",
     nonProfitBadge: "مبادرة غير ربحية ومفتوحة المصدر",
     highContrast: "تباين عالٍ",
+    darkTheme: "الوضع الداكن",
     textSize: "حجم الخط",
     languageLabel: "اختر اللغة",
     demoModeNotice: "الوضع المحلي نشط (تُحفظ البيانات في المتصفح)",
     cloudSyncedNotice: "متزامن مع Firebase السحابي",
     weatherUpdatedLabel: "تحديث الطقس",
+    mainNavLabel: "التنقل الرئيسي",
+    mobileNavLabel: "التنقل على الجوال",
+    legalNavLabel: "الروابط القانونية والمشروع",
+  },
+  needs: {
+    buttonLabel: "احتياجاتي",
+    modalTitle: "احتياجاتي",
+    modalSubtitle:
+      "اختر ملفاً واحداً أو أكثر. يتكيّف التطبيق تلقائياً في المرشحات والمسارات وحجم النص والتنبيهات – ويُحفظ اختيارك محلياً في المتصفح فقط.",
+    applyNote:
+      "يتم تطبيق اختيارك فوراً وحفظه محلياً على هذا الجهاز فقط.",
+    resetButton: "إعادة ضبط",
+    closeButton: "إغلاق",
+    savedAnnouncement: "تم حفظ إعدادات احتياجاتي بنجاح.",
+    activeCountLabel: "نشط",
+    profiles: {
+      wheelchair: {
+        label: "كرسي متحرك يدوي",
+        hint: "يرشّح الأماكن المناسبة للكراسي المتحركة ويتجنب الدرج والحصى والميول الأعلى من 6%.",
+      },
+      e_wheelchair: {
+        label: "كرسي متحرك كهربائي",
+        hint: "يرشّح الأماكن المناسبة للكراسي المتحركة ويتجنب الدرج والحصى (ميل حتى ~10%).",
+      },
+      rollator: {
+        label: "مشاية طبية / عربة أطفال",
+        hint: "يتجنب الدرج والأرصفة المرصوفة بالحصى الخشن.",
+      },
+      blind: {
+        label: "الأشخاص المكفوفون",
+        hint: "يفعّل طبقة التوجيه (المعابر البارزة والإشارات الصوتية) والإرشاد الصوتي والاهتزاز.",
+      },
+      low_vision: {
+        label: "ضعاف البصر",
+        hint: "يكبّر حجم الخط ويفعّل التباين العالي ويبرز وسائل التوجيه.",
+      },
+      deaf: {
+        label: "الأشخاص الصم",
+        hint: "يفضّل التنبيهات البصرية والترجمة النصية والاهتزاز بدلاً من الصوت فقط.",
+      },
+      hard_of_hearing: {
+        label: "ضعاف السمع",
+        hint: "يفعّل المؤشرات البصرية والترجمة الحية كإعداد افتراضي.",
+      },
+      speech_impairment: {
+        label: "الأشخاص ذوو صعوبات النطق",
+        hint: "يهيّئ لوحة التواصل السريع (AAC) وبطاقات العرض الكبيرة.",
+      },
+      plain_language: {
+        label: "لغة مبسّطة",
+        hint: "جمل أقصر، خط أكبر، وعرض أكثر هدوءاً.",
+      },
+    },
   },
   nav: {
     map: "الخريطة والأماكن",
@@ -34,6 +90,8 @@ export const ar: Dictionary = {
     filterAll: "الكل",
     filterWheelchair: "مناسب للكراسي المتحركة",
     filterElevator: "يوجد مصعد",
+    filterRestroom: "دورة مياه مهيأة",
+    filterAutoDoor: "باب أوتوماتيكي",
     filterVisuallyImpaired: "مناسب للمكفوفين",
     resultsCount: "مكان متاح",
     activeBarriersTitle: "بلاغات العوائق المؤقتة الحالية في ترير",
@@ -49,6 +107,9 @@ export const ar: Dictionary = {
     available: "متوفر",
     notAvailable: "غير متوفر",
     demoDataNotice: "بيانات تجريبية – نسخة عرض، لم يتم التحقق منها ميدانياً",
+    sortByDistance: "ترتيب حسب المسافة",
+    distanceUnitLabel: "م تقريباً",
+    largeMapElements: "علامات وخطوط خريطة أكبر",
   },
   detail: {
     backToMap: "العودة إلى القائمة والخريطة",
@@ -80,6 +141,13 @@ export const ar: Dictionary = {
     camWheelchair: "منظور الكرسي المتحرك (1.15 م)",
     camTop: "من الأعلى",
     mapBarrierLegend: "عائق",
+    unknownValue: "غير معروف",
+    mobilityDetailsTitle: "تفاصيل المدخل والتنقل الميسّر",
+    euroKeyLabel: "مفتاح يورو (Euroschlüssel)",
+    disabledParkingNearbyLabel: "موقف ذوي الإعاقة القريب",
+    sourceLabel: "المصدر",
+    skip3dButton: "تخطي العرض ثلاثي الأبعاد",
+    entranceTextAltTitle: "الوصف النصي للمدخل (بديل العرض ثلاثي الأبعاد)",
   },
   vision: {
     heading: "المساعد البصري والصوتي بالذكاء الاصطناعي",
@@ -106,6 +174,22 @@ export const ar: Dictionary = {
     demoModeBadge: "وضع تجريبي محلي (مفتاح GEMINI_API_KEY اختياري)",
     clearImage: "اختيار صورة جديدة",
     errorMessage: "تعذّر إكمال تحليل الصورة. يرجى المحاولة مرة أخرى.",
+    modesLabel: "اختر وضع التحليل",
+    modeSign: "قراءة لوحة / إعلان",
+    modeDocument: "قراءة مستند / رسالة",
+    modeSurroundings: "وصف البيئة المحيطة",
+    safetyNotice:
+      "قد يخطئ الذكاء الاصطناعي. لا تستخدمه لعبور الطرق أو في المواقف الخطرة.",
+    consentTitle: "الموافقة قبل إرسال الصورة إلى Google",
+    consentBody:
+      "لا يتم رفع صورتك تلقائياً. تُرسل الصورة إلى خدمة Google Gemini فقط بعد موافقتك الصريحة.",
+    consentCheckbox:
+      "أوافق على إرسال هذه الصورة إلى Google Gemini لتحليلها.",
+    sendForAnalysisBtn: "تحليل الصورة الآن",
+    followUpLabel: "طرح سؤال متابعة حول الصورة",
+    followUpPlaceholder: "مثال: ما هي أوقات الدوام أو رقم الطابق المذكور؟",
+    followUpSend: "إرسال السؤال",
+    followUpAnswerHeading: "الإجابة على سؤالك",
   },
   report: {
     heading: "إضافة مكان أو الإبلاغ عن عائق",
@@ -145,6 +229,13 @@ export const ar: Dictionary = {
     resolvedBadge: "تم إصلاح العائق",
     reopenReport: "إعادة تفعيل",
     exampleTag: "مثال",
+    validationSummary:
+      "يرجى تصحيح الحقول الإلزامية المحددة قبل إرسال النموذج.",
+    errorTitleRequired: "يرجى إدخال عنوان مختصر للعائق.",
+    errorLocationRequired: "يرجى إدخال اسم الشارع أو المكان في ترير.",
+    errorDescriptionRequired: "يرجى كتابة وصف مختصر للعائق.",
+    errorPlaceNameRequired: "يرجى إدخال اسم المكان.",
+    errorAddressRequired: "يرجى إدخال العنوان في ترير.",
     barrierTypes: {
       construction: "أعمال بناء / إغلاق طريق",
       broken_elevator: "مصعد معطّل",
@@ -178,6 +269,8 @@ export const ar: Dictionary = {
     privacyTitle: "الخصوصية والخرائط الحرة",
     privacyBody:
       "نعتمد على خرائط OpenStreetMap المفتوحة بدون إعلانات أو تتبع تجاري، ويمكن إرسال البلاغات دون الحاجة لحساب شخصي.",
+    odblAttribution:
+      "بيانات الخرائط والأماكن الميسّرة والمعابر وأسطح الشوارع مقدّمة من مساهمي OpenStreetMap بموجب رخصة قاعدة البيانات المفتوحة (ODbL 1.0) – © مساهمو OpenStreetMap. بيانات OSM مجتمعية ولم يتم التحقق منها ميدانياً.",
     techStackTitle: "البنية التقنية",
     contributeCta: "ساهم الآن بإضافة مكان أو بلاغ",
   },
@@ -187,6 +280,39 @@ export const ar: Dictionary = {
     Kultur: "ثقافة ومعالم",
     ÖPNV: "مواصلات عامة",
     Bildung: "تعليم وجامعة",
+    "Alltag & Handel": "متاجر وخدمات",
+  },
+  osm: {
+    toggleLabel: "بيانات OSM",
+    detailProfileBadge: "ملف تفصيلي",
+    exampleSourceBadge: "بيانات تجريبية",
+    osmSourceBadge: "OpenStreetMap",
+    wheelchairYes: "مناسب للكراسي المتحركة",
+    wheelchairLimited: "وصول محدود",
+    wheelchairNo: "غير مناسب للكراسي المتحركة",
+    wheelchairStatusLabel: "حالة الكرسي المتحرك",
+    sourceOdbl: "المصدر: مساهمو OpenStreetMap (ترخيص ODbL)",
+    unverifiedNotice:
+      "بيانات مجتمعية من OpenStreetMap (ODbL) – غير متحقق منها ميدانياً",
+    viewOsmObject: "عنصر OSM",
+    loadingOsm: "جارٍ تحميل أماكن OpenStreetMap في ترير…",
+    overpassFallbackCached:
+      "خادم Overpass بطيء حالياً – يتم عرض بيانات OSM المحفوظة مؤقتاً.",
+    overpassFallbackEmpty:
+      "تعذّر الاتصال بخادم OpenStreetMap مؤقتاً. يستمر التطبيق بالعمل بالبيانات المتوفرة.",
+    showMorePlaces: "عرض المزيد من الأماكن في القائمة",
+    tagToiletsWheelchair: "دورة مياه للكراسي",
+    tagEntrance: "المدخل",
+    tagSteps: "الدرجات",
+    tagDoorWidth: "عرض الباب",
+    tagRamp: "منحدر",
+    tagWebsite: "الموقع الإلكتروني",
+    orientationToggle: "التوجيه للمكفوفين",
+    tactileCrossing: "معبر مشاة بأرضية بارزة للمكفوفين",
+    acousticSignal: "إشارة مرور صوتية / اهتزازية",
+    soundYes: "إشارة صوتية: متوفر",
+    vibrationYes: "إشارة اهتزازية: متوفر",
+    tactileYes: "أرضية بارزة للمكفوفين: متوفر",
   },
   footer: {
     impressum: "بيانات النشر (Impressum)",

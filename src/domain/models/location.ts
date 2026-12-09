@@ -3,19 +3,61 @@ export type LocationCategory =
   | "Gesundheit"
   | "Kultur"
   | "ÖPNV"
-  | "Bildung";
+  | "Bildung"
+  | "Alltag & Handel";
 
 export type PavementType =
   | "Glatt / Asphalt"
   | "Ebene Gehwegplatten"
   | "Kopfsteinpflaster / Cobblestone"
-  | "Gemischt (Asphalt & Kopfsteinpflaster)";
+  | "Gemischt (Asphalt & Kopfsteinpflaster)"
+  | "Keine Angabe";
 
 export type AccessibilityFilter =
   | "all"
   | "wheelchair"
   | "elevator"
+  | "restroom"
+  | "automatic_door"
   | "visually_impaired";
+
+export type WheelchairStatus = "yes" | "limited" | "no";
+
+export type PlaceDataSource = "detail_profile" | "osm" | "community";
+
+export interface OsmPlaceMetadata {
+  osmType: "node" | "way";
+  osmId: number;
+  osmUrl: string;
+  wheelchair: WheelchairStatus;
+  rawCategory?: string;
+  wheelchairDescription?: string;
+  toiletsWheelchair?: string;
+  entrance?: string;
+  stepCount?: number;
+  doorWidth?: string;
+  ramp?: string;
+  rampWheelchair?: string;
+  automaticDoor?: string;
+  elevator?: string;
+  euroKey?: string;
+  website?: string;
+}
+
+export interface OrientationFeature {
+  id: string;
+  osmType: "node" | "way";
+  osmId: number;
+  osmUrl: string;
+  kind: "tactile_crossing" | "acoustic_signal";
+  lat: number;
+  lng: number;
+  name?: string;
+  tactilePaving?: boolean;
+  soundSignal?: boolean;
+  vibrationSignal?: boolean;
+  crossingType?: string;
+}
 
 export interface Coordinates {
   lat: number;
@@ -65,9 +107,11 @@ export interface TrierLocation {
   /** 1 (schwer zugänglich) to 5 (vollständig barrierefrei) */
   accessibilityScore: 1 | 2 | 3 | 4 | 5;
   communityNotes: string;
-  entrancePreview: EntrancePreviewData;
+  entrancePreview?: EntrancePreviewData;
   updatedAt: string;
   isCommunityAdded?: boolean;
+  dataSource?: PlaceDataSource;
+  osmMeta?: OsmPlaceMetadata;
 }
 
 export const TRIER_CENTER: Coordinates = {

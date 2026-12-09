@@ -76,6 +76,7 @@ export const SEEDED_TRIER_LOCATIONS: TrierLocation[] = [
       ],
     },
     updatedAt: "2026-11-15T10:00:00.000Z",
+    dataSource: "detail_profile",
   },
   {
     id: "rathaus-trier",
@@ -149,6 +150,7 @@ export const SEEDED_TRIER_LOCATIONS: TrierLocation[] = [
       ],
     },
     updatedAt: "2026-11-20T14:30:00.000Z",
+    dataSource: "detail_profile",
   },
   {
     id: "auslaenderbehoerde-trier",
@@ -224,6 +226,7 @@ export const SEEDED_TRIER_LOCATIONS: TrierLocation[] = [
       ],
     },
     updatedAt: "2026-11-28T09:15:00.000Z",
+    dataSource: "detail_profile",
   },
   {
     id: "trier-hauptbahnhof",
@@ -297,6 +300,7 @@ export const SEEDED_TRIER_LOCATIONS: TrierLocation[] = [
       ],
     },
     updatedAt: "2026-12-01T11:45:00.000Z",
+    dataSource: "detail_profile",
   },
   {
     id: "universitaet-trier",
@@ -371,6 +375,7 @@ export const SEEDED_TRIER_LOCATIONS: TrierLocation[] = [
       ],
     },
     updatedAt: "2026-12-03T16:20:00.000Z",
+    dataSource: "detail_profile",
   },
   {
     id: "klinikum-mutterhaus",
@@ -444,6 +449,7 @@ export const SEEDED_TRIER_LOCATIONS: TrierLocation[] = [
       ],
     },
     updatedAt: "2026-12-06T08:00:00.000Z",
+    dataSource: "detail_profile",
   },
 ];
 

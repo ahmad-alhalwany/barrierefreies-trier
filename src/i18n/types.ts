@@ -8,13 +8,40 @@ export interface Dictionary {
     title: string;
     subtitle: string;
     skipToContent: string;
+    skipToMap: string;
+    skipToList: string;
     nonProfitBadge: string;
     highContrast: string;
+    darkTheme: string;
     textSize: string;
     languageLabel: string;
     demoModeNotice: string;
     cloudSyncedNotice: string;
     weatherUpdatedLabel: string;
+    mainNavLabel: string;
+    mobileNavLabel: string;
+    legalNavLabel: string;
+  };
+  needs: {
+    buttonLabel: string;
+    modalTitle: string;
+    modalSubtitle: string;
+    applyNote: string;
+    resetButton: string;
+    closeButton: string;
+    savedAnnouncement: string;
+    activeCountLabel: string;
+    profiles: {
+      wheelchair: { label: string; hint: string };
+      e_wheelchair: { label: string; hint: string };
+      rollator: { label: string; hint: string };
+      blind: { label: string; hint: string };
+      low_vision: { label: string; hint: string };
+      deaf: { label: string; hint: string };
+      hard_of_hearing: { label: string; hint: string };
+      speech_impairment: { label: string; hint: string };
+      plain_language: { label: string; hint: string };
+    };
   };
   nav: {
     map: string;
@@ -33,6 +60,8 @@ export interface Dictionary {
     filterAll: string;
     filterWheelchair: string;
     filterElevator: string;
+    filterRestroom: string;
+    filterAutoDoor: string;
     filterVisuallyImpaired: string;
     resultsCount: string;
     activeBarriersTitle: string;
@@ -48,6 +77,9 @@ export interface Dictionary {
     available: string;
     notAvailable: string;
     demoDataNotice: string;
+    sortByDistance: string;
+    distanceUnitLabel: string;
+    largeMapElements: string;
   };
   detail: {
     backToMap: string;
@@ -78,6 +110,13 @@ export interface Dictionary {
     camWheelchair: string;
     camTop: string;
     mapBarrierLegend: string;
+    unknownValue: string;
+    mobilityDetailsTitle: string;
+    euroKeyLabel: string;
+    disabledParkingNearbyLabel: string;
+    sourceLabel: string;
+    skip3dButton: string;
+    entranceTextAltTitle: string;
   };
   vision: {
     heading: string;
@@ -103,6 +142,19 @@ export interface Dictionary {
     demoModeBadge: string;
     clearImage: string;
     errorMessage: string;
+    modesLabel: string;
+    modeSign: string;
+    modeDocument: string;
+    modeSurroundings: string;
+    safetyNotice: string;
+    consentTitle: string;
+    consentBody: string;
+    consentCheckbox: string;
+    sendForAnalysisBtn: string;
+    followUpLabel: string;
+    followUpPlaceholder: string;
+    followUpSend: string;
+    followUpAnswerHeading: string;
   };
   report: {
     heading: string;
@@ -141,6 +193,12 @@ export interface Dictionary {
     resolvedBadge: string;
     reopenReport: string;
     exampleTag: string;
+    validationSummary: string;
+    errorTitleRequired: string;
+    errorLocationRequired: string;
+    errorDescriptionRequired: string;
+    errorPlaceNameRequired: string;
+    errorAddressRequired: string;
     barrierTypes: {
       construction: string;
       broken_elevator: string;
@@ -165,6 +223,7 @@ export interface Dictionary {
     openSourceBody: string;
     privacyTitle: string;
     privacyBody: string;
+    odblAttribution: string;
     techStackTitle: string;
     contributeCta: string;
   };
@@ -174,6 +233,36 @@ export interface Dictionary {
     Kultur: string;
     ÖPNV: string;
     Bildung: string;
+    "Alltag & Handel": string;
+  };
+  osm: {
+    toggleLabel: string;
+    detailProfileBadge: string;
+    exampleSourceBadge: string;
+    osmSourceBadge: string;
+    wheelchairYes: string;
+    wheelchairLimited: string;
+    wheelchairNo: string;
+    wheelchairStatusLabel: string;
+    sourceOdbl: string;
+    unverifiedNotice: string;
+    viewOsmObject: string;
+    loadingOsm: string;
+    overpassFallbackCached: string;
+    overpassFallbackEmpty: string;
+    showMorePlaces: string;
+    tagToiletsWheelchair: string;
+    tagEntrance: string;
+    tagSteps: string;
+    tagDoorWidth: string;
+    tagRamp: string;
+    tagWebsite: string;
+    orientationToggle: string;
+    tactileCrossing: string;
+    acousticSignal: string;
+    soundYes: string;
+    vibrationYes: string;
+    tactileYes: string;
   };
   footer: {
     impressum: string;

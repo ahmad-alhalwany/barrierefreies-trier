@@ -7,14 +7,70 @@ export const uk: Dictionary = {
   app: {
     title: "Безбар'єрний Трір",
     subtitle: "Зручна навігація в найстарішому місті Німеччини",
-    skipToContent: "Перейти до основного вмісту",
+    skipToContent: "До вмісту",
+    skipToMap: "До карти",
+    skipToList: "До списку",
     nonProfitBadge: "Некомерційна Open-Source ініціатива",
     highContrast: "Високий контраст",
+    darkTheme: "Темна тема",
     textSize: "Розмір тексту",
     languageLabel: "Оберіть мову",
     demoModeNotice: "Локальний режим активний (зміни зберігаються у браузері)",
     cloudSyncedNotice: "Синхронізовано з Firebase Cloud",
     weatherUpdatedLabel: "Погоду оновлено",
+    mainNavLabel: "Головна навігація",
+    mobileNavLabel: "Мобільна навігація",
+    legalNavLabel: "Юридичні та проєктні посилання",
+  },
+  needs: {
+    buttonLabel: "Мої потреби",
+    modalTitle: "Мої потреби",
+    modalSubtitle:
+      "Оберіть один або кілька профілів. Додаток автоматично налаштує фільтри, профіль маршруту, розмір тексту та підказки – усе зберігається лише локально в браузері.",
+    applyNote:
+      "Ваш вибір застосовується миттєво і зберігається локально на цьому пристрої.",
+    resetButton: "Скинути",
+    closeButton: "Закрити",
+    savedAnnouncement: "Налаштування «Мої потреби» збережено.",
+    activeCountLabel: "активно",
+    profiles: {
+      wheelchair: {
+        label: "Крісло колісне (механічне)",
+        hint: "Фільтрує доступні місця, оминає сходи, бруківку та ухили понад ~6 %.",
+      },
+      e_wheelchair: {
+        label: "Електрокрісло колісне",
+        hint: "Фільтрує доступні місця, оминає сходи та бруківку (ухил до ~10 %).",
+      },
+      rollator: {
+        label: "Ролятор / дитячий візок",
+        hint: "Оминає сходи та нерівну бруківку.",
+      },
+      blind: {
+        label: "Незрячі користувачі",
+        hint: "Вмикає шар орієнтування (тактильні переходи та звукові світлофори), аудіо та вібрацію.",
+      },
+      low_vision: {
+        label: "Користувачі з порушенням зору",
+        hint: "Збільшує текст, вмикає високий контраст і підсвічує орієнтири.",
+      },
+      deaf: {
+        label: "Нечуючі користувачі",
+        hint: "Надає перевагу візуальним сигналам, субтитрам і вібрації замість звуку.",
+      },
+      hard_of_hearing: {
+        label: "Користувачі зі зниженим слухом",
+        hint: "Вмикає візуальні підказки та живі субтитри за замовчуванням.",
+      },
+      speech_impairment: {
+        label: "Люди з порушенням мовлення",
+        hint: "Готує дошку фраз AAC та великі картки для показу.",
+      },
+      plain_language: {
+        label: "Проста мова",
+        hint: "Коротші речення, більший шрифт і спокійніше відображення.",
+      },
+    },
   },
   nav: {
     map: "Карта і місця",
@@ -34,6 +90,8 @@ export const uk: Dictionary = {
     filterAll: "Усі",
     filterWheelchair: "Для крісел колісних",
     filterElevator: "Є ліфт",
+    filterRestroom: "Доступний туалет",
+    filterAutoDoor: "Автоматичні двері",
     filterVisuallyImpaired: "Для людей із порушенням зору",
     resultsCount: "місць знайдено",
     activeBarriersTitle: "Актуальні повідомлення про перешкоди в Трірі",
@@ -49,6 +107,9 @@ export const uk: Dictionary = {
     available: "є",
     notAvailable: "немає",
     demoDataNotice: "Приклад даних – демо-версія, не перевірено на місці",
+    sortByDistance: "Сортувати за відстанню",
+    distanceUnitLabel: "м звідси",
+    largeMapElements: "Великі маркери й товсті лінії",
   },
   detail: {
     backToMap: "Назад до огляду",
@@ -80,6 +141,13 @@ export const uk: Dictionary = {
     camWheelchair: "Ракурс крісла колісного (1,15 м)",
     camTop: "Вигляд зверху",
     mapBarrierLegend: "Перешкода",
+    unknownValue: "невідомо",
+    mobilityDetailsTitle: "Деталі входу та мобільності",
+    euroKeyLabel: "Євроключ (Euroschlüssel)",
+    disabledParkingNearbyLabel: "Паркування для осіб з інвалідністю поруч",
+    sourceLabel: "Джерело",
+    skip3dButton: "Пропустити 3D-перегляд",
+    entranceTextAltTitle: "Текстовий опис входу (альтернатива 3D)",
   },
   vision: {
     heading: "ШІ-помічник зору та озвучення",
@@ -106,6 +174,22 @@ export const uk: Dictionary = {
     demoModeBadge: "Офлайн демо-режим (GEMINI_API_KEY опціонально)",
     clearImage: "Обрати інше зображення",
     errorMessage: "Не вдалося завершити аналіз зображення. Спробуйте ще раз.",
+    modesLabel: "Оберіть режим аналізу",
+    modeSign: "Прочитати вивіску/оголошення",
+    modeDocument: "Прочитати документ/лист",
+    modeSurroundings: "Описати оточення",
+    safetyNotice:
+      "ШІ може помилятися. Не використовуйте для переходу дороги або в небезпечних ситуаціях.",
+    consentTitle: "Згода перед надсиланням фото до Google",
+    consentBody:
+      "Фото ніколи не завантажується автоматично. Воно надсилається до Google Gemini API лише після вашої згоди.",
+    consentCheckbox:
+      "Я погоджуюся надіслати це фото до Google Gemini для аналізу.",
+    sendForAnalysisBtn: "Проаналізувати фото зараз",
+    followUpLabel: "Поставити додаткове запитання",
+    followUpPlaceholder: "напр. Які години роботи вказані внизу?",
+    followUpSend: "Надіслати запитання",
+    followUpAnswerHeading: "Відповідь на запитання",
   },
   report: {
     heading: "Додати місце або повідомити про перешкоду",
@@ -145,6 +229,13 @@ export const uk: Dictionary = {
     resolvedBadge: "Позначено як усунено",
     reopenReport: "Відкрити знову",
     exampleTag: "Приклад",
+    validationSummary:
+      "Будь ласка, виправте позначені обов'язкові поля перед надсиланням форми.",
+    errorTitleRequired: "Введіть коротку назву перешкоди.",
+    errorLocationRequired: "Вкажіть вулицю або місце в Трірі.",
+    errorDescriptionRequired: "Коротко опишіть перешкоду.",
+    errorPlaceNameRequired: "Введіть назву місця.",
+    errorAddressRequired: "Введіть адресу в Трірі.",
     barrierTypes: {
       construction: "Будівельні роботи / Перекриття",
       broken_elevator: "Непрацюючий ліфт",
@@ -178,6 +269,8 @@ export const uk: Dictionary = {
     privacyTitle: "Конфіденційність і відкриті карти",
     privacyBody:
       "Карти працюють на базі відкритих даних OpenStreetMap без рекламного трекінгу. Повідомлення можна надсилати анонімно.",
+    odblAttribution:
+      "Картографічні дані, доступні місця, переходи та типи покриття вулиць надані учасниками OpenStreetMap за ліцензією Open Database License (ODbL 1.0) – © OpenStreetMap contributors. Дані OSM є спільнотними і не перевірені на місці.",
     techStackTitle: "Технічна архітектура",
     contributeCta: "Додати місце або повідомити про перешкоду",
   },
@@ -187,6 +280,39 @@ export const uk: Dictionary = {
     Kultur: "Культура",
     ÖPNV: "Громадський транспорт",
     Bildung: "Освіта",
+    "Alltag & Handel": "Магазини та послуги",
+  },
+  osm: {
+    toggleLabel: "Дані OSM",
+    detailProfileBadge: "Детальний профіль",
+    exampleSourceBadge: "Приклад даних",
+    osmSourceBadge: "OpenStreetMap",
+    wheelchairYes: "доступно для крісел колісних",
+    wheelchairLimited: "обмежено доступно",
+    wheelchairNo: "недоступно для крісел колісних",
+    wheelchairStatusLabel: "Доступ на кріслі колісному",
+    sourceOdbl: "Джерело: учасники OpenStreetMap (ODbL)",
+    unverifiedNotice:
+      "Дані спільноти OpenStreetMap (ODbL) – не перевірено на місці",
+    viewOsmObject: "Об'єкт OSM",
+    loadingOsm: "Завантаження місць OpenStreetMap для Тріра…",
+    overpassFallbackCached:
+      "Overpass відповідає повільно – показано збережені дані OSM із кешу.",
+    overpassFallbackEmpty:
+      "Запит OpenStreetMap тимчасово недоступний. Додаток продовжує роботу з локальними записами.",
+    showMorePlaces: "Показати більше місць у списку",
+    tagToiletsWheelchair: "Туалет (крісло колісне)",
+    tagEntrance: "Вхід",
+    tagSteps: "Сходинки",
+    tagDoorWidth: "Ширина дверей",
+    tagRamp: "Пандус",
+    tagWebsite: "Вебсайт",
+    orientationToggle: "Орієнтування",
+    tactileCrossing: "Перехід із тактильною плиткою",
+    acousticSignal: "Світлофор зі звуковим/вібросигналом",
+    soundYes: "Звуковий сигнал: є",
+    vibrationYes: "Вібросигнал: є",
+    tactileYes: "Тактильна плитка: є",
   },
   footer: {
     impressum: "Impressum",

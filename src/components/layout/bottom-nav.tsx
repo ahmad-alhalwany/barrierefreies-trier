@@ -18,7 +18,7 @@ export function BottomNav() {
 
   return (
     <nav
-      aria-label="Mobile Navigation"
+      aria-label={t.app.mobileNavLabel}
       className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#0F2942] bg-white shadow-lg md:hidden"
     >
       <ul className="grid grid-cols-4">

@@ -12,6 +12,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import { useAccessibility } from "@/context/accessibility-context";
 import { useLocale } from "@/context/locale-context";
 import type { EntranceHotspot, TrierLocation } from "@/domain/models/location";
 
@@ -1317,6 +1318,7 @@ export function Building3DCanvas({
   dragHint,
 }: Building3DCanvasProps) {
   const { t } = useLocale();
+  const { prefersReducedMotion } = useAccessibility();
   const containerRef = useRef<HTMLDivElement>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -1389,7 +1391,8 @@ export function Building3DCanvas({
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
+    controls.enableDamping = !prefersReducedMotion;
+    controls.autoRotate = false;
     controls.dampingFactor = 0.08;
     controls.maxPolarAngle = Math.PI / 2 - 0.04;
     controls.minDistance = 3.8;
@@ -1462,7 +1465,10 @@ export function Building3DCanvas({
     } else if (location.id === "universitaet-trier") {
       buildUniversitaet(architectureGroup);
     } else {
-      buildCivicOffice(architectureGroup, location.entrancePreview.doorWidthCm);
+      buildCivicOffice(
+        architectureGroup,
+        location.entrancePreview?.doorWidthCm ?? 110
+      );
     }
 
     // Accessibility features in real 3D
@@ -1486,10 +1492,10 @@ export function Building3DCanvas({
             : -2.5;
       buildWheelchairRamp(architectureGroup, rampX, 3.15);
     }
-    if (location.entrancePreview.stepCount > 0) {
+    if ((location.entrancePreview?.stepCount ?? 0) > 0) {
       buildSteps(
         architectureGroup,
-        location.entrancePreview.stepCount,
+        location.entrancePreview?.stepCount ?? 0,
         0,
         1.65,
         2.7
@@ -1514,7 +1520,9 @@ export function Building3DCanvas({
       const cw = container.clientWidth || width;
       const ch = container.clientHeight || height;
 
-      const nextPins: ProjectedPin[] = location.entrancePreview.hotspots.map(
+      const nextPins: ProjectedPin[] = (
+        location.entrancePreview?.hotspots ?? []
+      ).map(
         (hotspot, index) => {
           const anchor =
             worldAnchors[index] ??
@@ -1549,7 +1557,7 @@ export function Building3DCanvas({
       controls.dispose();
       renderer.dispose();
     };
-  }, [location]);
+  }, [location, prefersReducedMotion]);
 
   const pinColor = (status: EntranceHotspot["status"]) => {
     if (status === "good") return "bg-emerald-700 border-white text-white";
@@ -1650,6 +1658,7 @@ export function Building3DCanvas({
       <div className="relative h-80 w-full overflow-hidden rounded-2xl border-2 border-[#0F2942] bg-sky-100 shadow-inner sm:h-[460px]">
         <div
           ref={containerRef}
+          role="img"
           className="h-full w-full cursor-grab active:cursor-grabbing"
           aria-label={`Interaktives 3D-Gebäudemodell von ${location.name}`}
         />
@@ -1668,7 +1677,7 @@ export function Building3DCanvas({
                 left: `${pin.x}px`,
                 top: `${pin.y}px`,
               }}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full border-2 text-xs font-extrabold shadow-lg transition sm:h-11 sm:w-11 sm:text-sm ${pinColor(
+              className={`absolute -translate-x-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full border-2 text-xs font-extrabold shadow-lg transition sm:text-sm ${pinColor(
                 pin.hotspot.status
               )} ${active ? "scale-115 ring-4 ring-yellow-300" : "hover:scale-105"}`}
             >

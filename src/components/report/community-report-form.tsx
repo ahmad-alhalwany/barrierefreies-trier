@@ -9,6 +9,7 @@ import {
   MapPinPlus,
   Send,
 } from "lucide-react";
+import { useAccessibility } from "@/context/accessibility-context";
 import { useLocale } from "@/context/locale-context";
 import { useLocations } from "@/context/locations-context";
 import {
@@ -17,6 +18,8 @@ import {
   type PavementType,
 } from "@/domain/models/location";
 import type { BarrierSeverity, BarrierType } from "@/domain/models/report";
+import { PLAIN_LANGUAGE_COPY } from "@/i18n/plain-language-dict";
+import { UndoToastBanner } from "@/components/layout/undo-toast-banner";
 
 const CATEGORIES: LocationCategory[] = [
   "Behörde",
@@ -34,7 +37,13 @@ const PAVEMENT_OPTIONS: PavementType[] = [
 ];
 
 export function CommunityReportForm() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
+  const { plainLanguage } = useAccessibility();
+  const plainCopy = PLAIN_LANGUAGE_COPY[locale];
+  const [barrierUndo, setBarrierUndo] = useState<{
+    id: string;
+    action: "resolved" | "reopened";
+  } | null>(null);
   const {
     addBarrierReport,
     addLocation,
@@ -52,6 +61,7 @@ export function CommunityReportForm() {
   const [tab, setTab] = useState<"barrier" | "place">("barrier");
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   // Barrier form state
   const [barrierTitle, setBarrierTitle] = useState("");
@@ -94,7 +104,26 @@ export function CommunityReportForm() {
 
   const handleBarrierSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!barrierTitle.trim() || !locationName.trim()) return;
+    const errors: Record<string, string> = {};
+    if (!barrierTitle.trim()) errors.barrierTitle = t.report.errorTitleRequired;
+    if (!locationName.trim())
+      errors.locationName = t.report.errorLocationRequired;
+    if (!description.trim())
+      errors.description = t.report.errorDescriptionRequired;
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      setSuccessMsg(null);
+      const firstId = errors.barrierTitle
+        ? "barrier-title"
+        : errors.locationName
+          ? "barrier-location"
+          : "barrier-desc";
+      document.getElementById(firstId)?.focus();
+      return;
+    }
+
+    setFormErrors({});
     setSubmitting(true);
     setSuccessMsg(null);
     try {
@@ -116,7 +145,19 @@ export function CommunityReportForm() {
 
   const handlePlaceSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!placeName.trim() || !address.trim()) return;
+    const errors: Record<string, string> = {};
+    if (!placeName.trim()) errors.placeName = t.report.errorPlaceNameRequired;
+    if (!address.trim()) errors.address = t.report.errorAddressRequired;
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      setSuccessMsg(null);
+      const firstId = errors.placeName ? "place-name" : "place-address";
+      document.getElementById(firstId)?.focus();
+      return;
+    }
+
+    setFormErrors({});
     setSubmitting(true);
     setSuccessMsg(null);
     try {
@@ -150,9 +191,11 @@ export function CommunityReportForm() {
     <div className="space-y-6">
       <section className="rounded-2xl border-2 border-[#0F2942] bg-white p-4 shadow-sm sm:p-6">
         <h1 className="text-2xl font-extrabold text-[#0F2942] sm:text-3xl">
-          {t.report.heading}
+          {plainLanguage ? plainCopy.reportHeading : t.report.heading}
         </h1>
-        <p className="mt-2 text-base text-slate-700">{t.report.subheading}</p>
+        <p className="mt-2 text-base text-slate-700">
+          {plainLanguage ? plainCopy.reportSubheading : t.report.subheading}
+        </p>
 
         {/* Accessible Mode Tabs */}
         <div
@@ -167,11 +210,12 @@ export function CommunityReportForm() {
             onClick={() => {
               setTab("barrier");
               setSuccessMsg(null);
+              setFormErrors({});
             }}
             className={`flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 px-4 text-sm font-extrabold transition ${
               tab === "barrier"
-                ? "border-amber-700 bg-amber-600 text-white"
-                : "border-slate-300 bg-slate-50 text-[#0F2942] hover:border-amber-600"
+                ? "border-amber-900 bg-amber-800 text-white"
+                : "border-slate-300 bg-slate-50 text-[#0F2942] hover:border-amber-700"
             }`}
           >
             <AlertTriangle className="h-5 w-5" aria-hidden="true" />
@@ -185,6 +229,7 @@ export function CommunityReportForm() {
             onClick={() => {
               setTab("place");
               setSuccessMsg(null);
+              setFormErrors({});
             }}
             className={`flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 px-4 text-sm font-extrabold transition ${
               tab === "place"
@@ -208,8 +253,19 @@ export function CommunityReportForm() {
           </div>
         )}
 
+        {Object.keys(formErrors).length > 0 && (
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="mt-5 flex items-start gap-3 rounded-xl border-2 border-red-700 bg-red-50 p-4 text-sm font-bold text-red-950"
+          >
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>{t.report.validationSummary}</span>
+          </div>
+        )}
+
         {tab === "barrier" ? (
-          <form onSubmit={handleBarrierSubmit} className="mt-6 space-y-5">
+          <form onSubmit={handleBarrierSubmit} noValidate className="mt-6 space-y-5">
             <div>
               <label
                 htmlFor="barrier-title"
@@ -221,11 +277,34 @@ export function CommunityReportForm() {
                 id="barrier-title"
                 type="text"
                 required
+                aria-invalid={Boolean(formErrors.barrierTitle)}
+                aria-describedby={
+                  formErrors.barrierTitle ? "barrier-title-error" : undefined
+                }
                 value={barrierTitle}
-                onChange={(e) => setBarrierTitle(e.target.value)}
+                onChange={(e) => {
+                  setBarrierTitle(e.target.value);
+                  if (formErrors.barrierTitle) {
+                    setFormErrors((prev) => {
+                      const next = { ...prev };
+                      delete next.barrierTitle;
+                      return next;
+                    });
+                  }
+                }}
                 placeholder={t.report.barrierTitlePlaceholder}
-                className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-slate-300 px-4 text-base text-[#0F2942]"
+                className={`mt-1.5 min-h-12 w-full rounded-xl border-2 px-4 text-base text-[#0F2942] ${
+                  formErrors.barrierTitle ? "border-red-700" : "border-slate-300"
+                }`}
               />
+              {formErrors.barrierTitle && (
+                <p
+                  id="barrier-title-error"
+                  className="mt-1 text-xs font-extrabold text-red-800"
+                >
+                  {formErrors.barrierTitle}
+                </p>
+              )}
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -289,11 +368,34 @@ export function CommunityReportForm() {
                 id="barrier-location"
                 type="text"
                 required
+                aria-invalid={Boolean(formErrors.locationName)}
+                aria-describedby={
+                  formErrors.locationName ? "barrier-location-error" : undefined
+                }
                 value={locationName}
-                onChange={(e) => setLocationName(e.target.value)}
+                onChange={(e) => {
+                  setLocationName(e.target.value);
+                  if (formErrors.locationName) {
+                    setFormErrors((prev) => {
+                      const next = { ...prev };
+                      delete next.locationName;
+                      return next;
+                    });
+                  }
+                }}
                 placeholder={t.report.locationNamePlaceholder}
-                className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-slate-300 px-4 text-base text-[#0F2942]"
+                className={`mt-1.5 min-h-12 w-full rounded-xl border-2 px-4 text-base text-[#0F2942] ${
+                  formErrors.locationName ? "border-red-700" : "border-slate-300"
+                }`}
               />
+              {formErrors.locationName && (
+                <p
+                  id="barrier-location-error"
+                  className="mt-1 text-xs font-extrabold text-red-800"
+                >
+                  {formErrors.locationName}
+                </p>
+              )}
             </div>
 
             <div>
@@ -307,11 +409,34 @@ export function CommunityReportForm() {
                 id="barrier-desc"
                 required
                 rows={4}
+                aria-invalid={Boolean(formErrors.description)}
+                aria-describedby={
+                  formErrors.description ? "barrier-desc-error" : undefined
+                }
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={(e) => {
+                  setDescription(e.target.value);
+                  if (formErrors.description) {
+                    setFormErrors((prev) => {
+                      const next = { ...prev };
+                      delete next.description;
+                      return next;
+                    });
+                  }
+                }}
                 placeholder={t.report.descriptionPlaceholder}
-                className="mt-1.5 w-full rounded-xl border-2 border-slate-300 p-4 text-base text-[#0F2942]"
+                className={`mt-1.5 w-full rounded-xl border-2 p-4 text-base text-[#0F2942] ${
+                  formErrors.description ? "border-red-700" : "border-slate-300"
+                }`}
               />
+              {formErrors.description && (
+                <p
+                  id="barrier-desc-error"
+                  className="mt-1 text-xs font-extrabold text-red-800"
+                >
+                  {formErrors.description}
+                </p>
+              )}
             </div>
 
             <div className="rounded-xl border border-slate-300 bg-slate-50 p-4">
@@ -358,7 +483,7 @@ export function CommunityReportForm() {
             </button>
           </form>
         ) : (
-          <form onSubmit={handlePlaceSubmit} className="mt-6 space-y-5">
+          <form onSubmit={handlePlaceSubmit} noValidate className="mt-6 space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label
@@ -371,11 +496,34 @@ export function CommunityReportForm() {
                   id="place-name"
                   type="text"
                   required
+                  aria-invalid={Boolean(formErrors.placeName)}
+                  aria-describedby={
+                    formErrors.placeName ? "place-name-error" : undefined
+                  }
                   value={placeName}
-                  onChange={(e) => setPlaceName(e.target.value)}
+                  onChange={(e) => {
+                    setPlaceName(e.target.value);
+                    if (formErrors.placeName) {
+                      setFormErrors((prev) => {
+                        const next = { ...prev };
+                        delete next.placeName;
+                        return next;
+                      });
+                    }
+                  }}
                   placeholder={t.report.placeNamePlaceholder}
-                  className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-slate-300 px-4 text-base text-[#0F2942]"
+                  className={`mt-1.5 min-h-12 w-full rounded-xl border-2 px-4 text-base text-[#0F2942] ${
+                    formErrors.placeName ? "border-red-700" : "border-slate-300"
+                  }`}
                 />
+                {formErrors.placeName && (
+                  <p
+                    id="place-name-error"
+                    className="mt-1 text-xs font-extrabold text-red-800"
+                  >
+                    {formErrors.placeName}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -413,11 +561,34 @@ export function CommunityReportForm() {
                 id="place-address"
                 type="text"
                 required
+                aria-invalid={Boolean(formErrors.address)}
+                aria-describedby={
+                  formErrors.address ? "place-address-error" : undefined
+                }
                 value={address}
-                onChange={(e) => setAddress(e.target.value)}
+                onChange={(e) => {
+                  setAddress(e.target.value);
+                  if (formErrors.address) {
+                    setFormErrors((prev) => {
+                      const next = { ...prev };
+                      delete next.address;
+                      return next;
+                    });
+                  }
+                }}
                 placeholder={t.report.addressPlaceholder}
-                className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-slate-300 px-4 text-base text-[#0F2942]"
+                className={`mt-1.5 min-h-12 w-full rounded-xl border-2 px-4 text-base text-[#0F2942] ${
+                  formErrors.address ? "border-red-700" : "border-slate-300"
+                }`}
               />
+              {formErrors.address && (
+                <p
+                  id="place-address-error"
+                  className="mt-1 text-xs font-extrabold text-red-800"
+                >
+                  {formErrors.address}
+                </p>
+              )}
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -640,8 +811,11 @@ export function CommunityReportForm() {
                   {isResolved ? (
                     <button
                       type="button"
-                      onClick={() => void reopenBarrierReport(rep.id)}
-                      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border-2 border-[#0F2942] bg-white px-3 text-xs font-extrabold text-[#0F2942] hover:bg-slate-100"
+                      onClick={() => {
+                        void reopenBarrierReport(rep.id);
+                        setBarrierUndo({ id: rep.id, action: "reopened" });
+                      }}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border-2 border-[#0F2942] bg-white px-3 text-xs font-extrabold text-[#0F2942] hover:bg-slate-100"
                     >
                       <span>{t.report.reopenReport}</span>
                     </button>
@@ -649,8 +823,11 @@ export function CommunityReportForm() {
                     <>
                       <button
                         type="button"
-                        onClick={() => void markBarrierResolved(rep.id)}
-                        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border-2 border-emerald-700 bg-emerald-50 px-3 text-xs font-extrabold text-emerald-950 hover:bg-emerald-100"
+                        onClick={() => {
+                          void markBarrierResolved(rep.id);
+                          setBarrierUndo({ id: rep.id, action: "resolved" });
+                        }}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border-2 border-emerald-700 bg-emerald-50 px-3 text-xs font-extrabold text-emerald-950 hover:bg-emerald-100"
                       >
                         <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                         <span>{t.report.markResolved}</span>
@@ -658,7 +835,7 @@ export function CommunityReportForm() {
                       <button
                         type="button"
                         onClick={() => void confirmBarrierStillActive(rep.id)}
-                        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border-2 border-amber-700 bg-amber-50 px-3 text-xs font-extrabold text-amber-950 hover:bg-amber-100"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border-2 border-amber-700 bg-amber-50 px-3 text-xs font-extrabold text-amber-950 hover:bg-amber-100"
                       >
                         <AlertTriangle className="h-4 w-4" aria-hidden="true" />
                         <span>
@@ -672,6 +849,27 @@ export function CommunityReportForm() {
             );
           })}
         </div>
+
+        {barrierUndo && (
+          <div className="mt-4">
+            <UndoToastBanner
+              message={
+                barrierUndo.action === "resolved"
+                  ? plainCopy.confirmedBarrierResolved
+                  : plainCopy.confirmedBarrierReopened
+              }
+              onUndo={() => {
+                if (barrierUndo.action === "resolved") {
+                  void reopenBarrierReport(barrierUndo.id);
+                } else {
+                  void markBarrierResolved(barrierUndo.id);
+                }
+                setBarrierUndo(null);
+              }}
+              onDismiss={() => setBarrierUndo(null)}
+            />
+          </div>
+        )}
       </section>
     </div>
   );

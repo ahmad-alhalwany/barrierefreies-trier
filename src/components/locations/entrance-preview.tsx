@@ -4,9 +4,11 @@ import React, { useState } from "react";
 import dynamic from "next/dynamic";
 import {
   AlertTriangle,
+  ArrowDown,
   Box,
   Camera,
   CheckCircle2,
+  FileText,
   XCircle,
 } from "lucide-react";
 import { useLocale } from "@/context/locale-context";
@@ -37,8 +39,10 @@ export function EntrancePreview({ location }: EntrancePreviewProps) {
 
   const [activeTab, setActiveTab] = useState<"3d" | "gallery">("3d");
   const [selectedHotspot, setSelectedHotspot] =
-    useState<EntranceHotspot | null>(entrancePreview.hotspots[0] ?? null);
+    useState<EntranceHotspot | null>(entrancePreview?.hotspots[0] ?? null);
   const [activeAngleIdx, setActiveAngleIdx] = useState(0);
+
+  if (!entrancePreview) return null;
 
   const statusMeta = (status: EntranceHotspot["status"]) => {
     if (status === "good") {
@@ -160,6 +164,47 @@ export function EntrancePreview({ location }: EntrancePreviewProps) {
             {entrancePreview.automaticDoor ? t.detail.yes : t.detail.no}
           </div>
         </div>
+      </div>
+
+      {/* Text Alternative for Entrance (always accessible without WebGL / 3D) */}
+      <div className="mt-4 rounded-xl border-2 border-slate-300 bg-slate-50 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 text-sm font-extrabold text-[#0F2942]">
+            <FileText className="h-4 w-4 shrink-0 text-[#008080]" aria-hidden="true" />
+            <span>{t.detail.entranceTextAltTitle}</span>
+          </h3>
+          <a
+            href="#after-entrance-3d"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-[#0F2942] bg-white px-3 text-xs font-extrabold text-[#0F2942] hover:bg-slate-100"
+          >
+            <ArrowDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{t.detail.skip3dButton}</span>
+          </a>
+        </div>
+        <p className="mt-2 text-sm leading-relaxed text-slate-800">
+          <strong>{entrancePreview.entranceType}.</strong>{" "}
+          {t.detail.stepsLabel}:{" "}
+          {entrancePreview.stepCount === 0
+            ? t.detail.stepFree
+            : entrancePreview.stepCount}
+          ; {t.detail.doorWidthLabel}: {entrancePreview.doorWidthCm} cm;{" "}
+          {t.detail.autoDoorLabel}:{" "}
+          {entrancePreview.automaticDoor ? t.detail.yes : t.detail.no}
+          {entrancePreview.rampSlopePercent !== undefined
+            ? `; ${t.detail.slopeLabel}: ${entrancePreview.rampSlopePercent} %`
+            : ""}
+          ; {t.home.pavementLabel}: {location.pavementType}.
+        </p>
+        {entrancePreview.hotspots.length > 0 && (
+          <ul className="mt-2 list-disc space-y-1 ps-5 text-xs text-slate-800">
+            {entrancePreview.hotspots.map((spot) => (
+              <li key={spot.id}>
+                <strong>{spot.label}</strong> ({statusMeta(spot.status).label}):{" "}
+                {spot.detail}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {activeTab === "3d" ? (

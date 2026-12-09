@@ -18,11 +18,32 @@ export interface AssistiveCopy {
     subtitle: string;
     startListening: string;
     stopListening: string;
+    pauseListening: string;
+    resumeListening: string;
     listeningNow: string;
+    pausedLabel: string;
     simulateDemo: string;
     clear: string;
     largeCaptions: string;
+    fontSizeLabel: string;
+    fullscreenEnter: string;
+    fullscreenExit: string;
+    singleMode: string;
+    conversationMode: string;
+    officialPaneTitle: string;
+    replyPaneTitle: string;
+    rotateReply180: string;
+    replyPlaceholder: string;
+    showReplyBtn: string;
+    speakReplyBtn: string;
+    clearReplyBtn: string;
+    replyEmptyHint: string;
+    localOnlyNotice: string;
+    saveLocalBtn: string;
+    savedLocalBadge: string;
+    deleteSavedBtn: string;
     unsupported: string;
+    useTypingModeBtn: string;
     placeholder: string;
     listenLangLabel: string;
     demoTranscript: string;
@@ -46,22 +67,43 @@ export const ASSISTIVE_COPY: Record<Locale, AssistiveCopy> = {
   de: {
     hubTitle: "Hilfe-Zentrum: Sehen, Hören & Sprechen",
     hubSubtitle:
-      "Barrierefreie Werkzeuge für blinde, gehörlose, schwerhörige und sprachbehinderte Menschen im Alltag in Trier.",
+      "Barrierefreie Werkzeuge für blinde und sehbehinderte Menschen, gehörlose und schwerhörige Menschen sowie Menschen mit Sprechbehinderung im Alltag in Trier.",
     tabVision: "Sehen (KI-Sehhilfe)",
     tabHearing: "Hören (Live-Untertitel)",
     tabSpeech: "Sprechen (Kommunikation)",
     hearing: {
-      title: "Live-Untertitel für Gehörlose & Schwerhörige",
+      title: "Live-Untertitel für gehörlose & schwerhörige Menschen",
       subtitle:
-        "Wandelt gesprochene Sprache (z. B. im Rathaus, beim Arzt oder am Bahnhof) in Echtzeit in großen, kontrastreichen Text um.",
+        "Wandelt gesprochene Sprache (z. B. im Rathaus, beim Arzt oder am Bahnhof) in Echtzeit in großen, kontrastreichen Text um – inklusive Gesprächsmodus.",
       startListening: "Mikrofon starten (Live-Text)",
       stopListening: "Aufnahme stoppen",
+      pauseListening: "Pausieren",
+      resumeListening: "Fortsetzen",
       listeningNow: "Hört zu... Bitte deutlich sprechen",
+      pausedLabel: "Pausiert",
       simulateDemo: "Beispiel-Gespräch (Rathaus) testen",
       clear: "Text löschen",
       largeCaptions: "Sehr große Schrift",
+      fontSizeLabel: "Schriftgröße",
+      fullscreenEnter: "Vollbild",
+      fullscreenExit: "Vollbild schließen",
+      singleMode: "Untertitel-Ansicht",
+      conversationMode: "Gesprächsmodus (Geteilter Bildschirm)",
+      officialPaneTitle: "Gegenüber (Live-Untertitel)",
+      replyPaneTitle: "Ihre Antwort (Großanzeige & Sprachausgabe)",
+      rotateReply180: "Antwort um 180° drehen (für Gegenüber)",
+      replyPlaceholder: "Antwort eintippen (z. B. Bitte langsamer sprechen)...",
+      showReplyBtn: "Groß anzeigen",
+      speakReplyBtn: "Laut vorlesen",
+      clearReplyBtn: "Antwort löschen",
+      replyEmptyHint: "Tippen Sie unten Ihre Antwort ein – sie erscheint hier in sehr großer Schrift.",
+      localOnlyNotice: "Datenschutz: Das Transkript wird nur lokal auf diesem Gerät gespeichert.",
+      saveLocalBtn: "Lokal speichern",
+      savedLocalBadge: "Lokal gespeichert",
+      deleteSavedBtn: "Gespeichertes Transkript löschen",
       unsupported:
-        "Live-Spracherkennung wird in diesem Browser nicht direkt unterstützt. Bitte nutzen Sie Chrome oder Edge – oder testen Sie das Beispiel unten.",
+        "Live-Spracherkennung wird in diesem Browser nicht unterstützt. Sie können stattdessen direkt den Gesprächs-/Tippmodus nutzen.",
+      useTypingModeBtn: "Jetzt Tippmodus öffnen",
       placeholder:
         "Hier erscheint das gesprochene Wort in Echtzeit als großer Untertitel...",
       listenLangLabel: "Erkennungssprache",
@@ -90,8 +132,8 @@ export const ASSISTIVE_COPY: Record<Locale, AssistiveCopy> = {
         {
           id: "speech",
           germanText:
-            "Ich habe eine Sprachbehinderung. Bitte lesen Sie den Text auf meinem Bildschirm.",
-          translation: "Hinweis auf Sprachbehinderung",
+            "Ich habe eine Sprechbehinderung. Bitte lesen Sie den Text auf meinem Bildschirm.",
+          translation: "Hinweis auf Sprechbehinderung",
         },
         {
           id: "elevator",
@@ -130,17 +172,38 @@ export const ASSISTIVE_COPY: Record<Locale, AssistiveCopy> = {
     hearing: {
       title: "النسخ النصي المباشر للصم وضعاف السمع",
       subtitle:
-        "يحوّل كلام الموظف أو الطبيب أو سائق الحافلة إلى نص ضخم وعالي التباين فوراً على الشاشة لتقرأه بسهولة.",
+        "يحوّل كلام الموظف أو الطبيب إلى نص ضخم وعالي التباين فوراً على الشاشة — مع وضع المحادثة بشاشة مقسومة.",
       startListening: "تشغيل الميكروفون (نسخ فوري)",
       stopListening: "إيقاف الاستماع",
+      pauseListening: "إيقاف مؤقت",
+      resumeListening: "استئناف",
       listeningNow: "جارٍ الاستماع... يُرجى التحدث بوضوح",
+      pausedLabel: "متوقف مؤقتاً",
       simulateDemo: "تجربة محادثة مثال (بلدية ترير)",
       clear: "مسح النص",
       largeCaptions: "خط ضخم جداً",
+      fontSizeLabel: "حجم الخط",
+      fullscreenEnter: "ملء الشاشة",
+      fullscreenExit: "إغلاق ملء الشاشة",
+      singleMode: "عرض الترجمة فقط",
+      conversationMode: "وضع المحادثة (شاشة مقسومة)",
+      officialPaneTitle: "كلام الطرف الآخر (ترجمة فورية)",
+      replyPaneTitle: "ردك (عرض مكبّر ونطق صوتي)",
+      rotateReply180: "تدوير الرد 180° (ليقرأه المقابل)",
+      replyPlaceholder: "اكتب ردك هنا (مثلاً: يرجى التحدث ببطء)...",
+      showReplyBtn: "عرض بخط كبير",
+      speakReplyBtn: "نطق صوتي",
+      clearReplyBtn: "مسح الرد",
+      replyEmptyHint: "اكتب ردك في الأسفل ليظهر هنا بخط كبير وعالي التباين.",
+      localOnlyNotice: "الخصوصية: يُحفظ النص محلياً على جهازك فقط ولا يُرسل لأي خادم.",
+      saveLocalBtn: "حفظ محلياً",
+      savedLocalBadge: "محفوظ محلياً",
+      deleteSavedBtn: "حذف النص المحفوظ",
       unsupported:
-        "التعرّف الصوتي المباشر غير مدعوم في هذا المتصفح. يُفضل استخدام Chrome أو Edge، أو يمكنك تجربة المثال أدناه.",
+        "التعرّف الصوتي المباشر غير مدعوم في هذا المتصفح. يمكنك استخدام وضع الكتابة والمحادثة مباشرةً كبديل.",
+      useTypingModeBtn: "فتح وضع الكتابة الآن",
       placeholder: "سيظهر هنا كل ما يُقال مباشرةً كنص كبير وواضح...",
-      listenLangLabel: "لغة الاستماع",
+      listenLangLabel: "لغة التعرّف الصوتي",
       demoTranscript:
         "Guten Tag! Willkommen im Bürgeramt Trier. Bitte nehmen Sie im Wartebereich links Platz. Der barrierefreie Aufzug bringt Sie direkt in den zweiten Stock zu Zimmer 204.",
     },
@@ -204,17 +267,38 @@ export const ASSISTIVE_COPY: Record<Locale, AssistiveCopy> = {
     tabHearing: "Hearing (Live Captions)",
     tabSpeech: "Speech (AAC Board)",
     hearing: {
-      title: "Live Captions for Deaf & Hard-of-Hearing Users",
+      title: "Live Captions for Deaf & Hard-of-Hearing People",
       subtitle:
-        "Converts spoken German (at City Hall, hospitals, or train stations) into large, high-contrast real-time captions on your screen.",
+        "Converts spoken speech (at City Hall, hospitals, or train stations) into very large, high-contrast real-time captions — including split-screen Conversation Mode.",
       startListening: "Start Microphone (Live Captions)",
       stopListening: "Stop Listening",
+      pauseListening: "Pause",
+      resumeListening: "Resume",
       listeningNow: "Listening... Please speak clearly",
+      pausedLabel: "Paused",
       simulateDemo: "Test Sample Conversation (City Hall)",
       clear: "Clear text",
       largeCaptions: "Extra-Large Text",
+      fontSizeLabel: "Text size",
+      fullscreenEnter: "Fullscreen",
+      fullscreenExit: "Exit fullscreen",
+      singleMode: "Single Captions",
+      conversationMode: "Conversation Mode (Split Screen)",
+      officialPaneTitle: "Other Person (Live Captions)",
+      replyPaneTitle: "Your Reply (Large Text & Read Aloud)",
+      rotateReply180: "Rotate reply 180° (for other person)",
+      replyPlaceholder: "Type your reply (e.g., Please speak slowly)...",
+      showReplyBtn: "Show large",
+      speakReplyBtn: "Read aloud",
+      clearReplyBtn: "Clear reply",
+      replyEmptyHint: "Type your reply below — it will appear here in very large text.",
+      localOnlyNotice: "Privacy: Transcripts are saved only locally on this device.",
+      saveLocalBtn: "Save locally",
+      savedLocalBadge: "Saved locally",
+      deleteSavedBtn: "Delete saved transcript",
       unsupported:
-        "Live speech recognition is not supported in this browser. Try Chrome or Edge, or use the sample simulation below.",
+        "Live speech recognition is not supported in this browser. You can use the typing / conversation mode right away instead.",
+      useTypingModeBtn: "Open typing mode",
       placeholder: "Spoken words will appear here in real time as large captions...",
       listenLangLabel: "Recognition Language",
       demoTranscript:
@@ -280,17 +364,38 @@ export const ASSISTIVE_COPY: Record<Locale, AssistiveCopy> = {
     tabHearing: "Слух (Живі субтитри)",
     tabSpeech: "Мовлення (AAC-дошка)",
     hearing: {
-      title: "Живі субтитри для нечуючих і слабочуючих",
+      title: "Живі субтитри для глухих і слабочуючих людей",
       subtitle:
-        "Перетворює усну німецьку мову (у Ратуші, клініці чи на вокзалі) у великий висококонтрастний текст на екрані в реальному часі.",
+        "Перетворює усне мовлення (у Ратуші, клініці чи на вокзалі) у великий висококонтрастний текст у реальному часі — включно з режимом розмови.",
       startListening: "Увімкнути мікрофон (субтитри)",
       stopListening: "Зупинити запис",
+      pauseListening: "Пауза",
+      resumeListening: "Продовжити",
       listeningNow: "Слухаю... Говоріть чітко",
+      pausedLabel: "На паузі",
       simulateDemo: "Спробувати приклад (Ратуша Тріра)",
       clear: "Очистити текст",
       largeCaptions: "Дуже великий шрифт",
+      fontSizeLabel: "Розмір шрифту",
+      fullscreenEnter: "На весь екран",
+      fullscreenExit: "Вийти з повного екрана",
+      singleMode: "Лише субтитри",
+      conversationMode: "Режим розмови (Розділений екран)",
+      officialPaneTitle: "Співрозмовник (Живі субтитри)",
+      replyPaneTitle: "Ваша відповідь (Великий текст і озвучення)",
+      rotateReply180: "Повернути відповідь на 180° (для співрозмовника)",
+      replyPlaceholder: "Введіть відповідь (напр., Говоріть повільніше)...",
+      showReplyBtn: "Показати великим",
+      speakReplyBtn: "Озвучити вголос",
+      clearReplyBtn: "Очистити відповідь",
+      replyEmptyHint: "Введіть відповідь нижче — вона з'явиться тут дуже великим шрифтом.",
+      localOnlyNotice: "Конфіденційність: стенограма зберігається лише локально на цьому пристрої.",
+      saveLocalBtn: "Зберегти локально",
+      savedLocalBadge: "Збережено локально",
+      deleteSavedBtn: "Видалити збережену стенограму",
       unsupported:
-        "Розпізнавання мовлення не підтримується в цьому браузері. Спробуйте Chrome/Edge або натисніть приклад нижче.",
+        "Розпізнавання мовлення не підтримується в цьому браузері. Натомість ви можете одразу скористатися режимом введення тексту.",
+      useTypingModeBtn: "Відкрити режим введення",
       placeholder: "Тут у реальному часі з'являться великі субтитри розмови...",
       listenLangLabel: "Мова розпізнавання",
       demoTranscript:

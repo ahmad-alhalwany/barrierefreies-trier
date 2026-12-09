@@ -11,14 +11,17 @@ import {
   TileLayer,
   useMap,
 } from "react-leaflet";
-import { Bath, Car, Crosshair } from "lucide-react";
+import { Bath, Car, Compass, Crosshair, ExternalLink, Maximize2 } from "lucide-react";
 import type { OsmPoi } from "@/app/api/trier-osm/route";
 import {
   TRIER_CENTER,
   type Coordinates,
+  type OrientationFeature,
   type TrierLocation,
+  type WheelchairStatus,
 } from "@/domain/models/location";
 import type { BarrierReport } from "@/domain/models/report";
+import { useAccessibility } from "@/context/accessibility-context";
 import { useLocale } from "@/context/locale-context";
 
 interface TrierMapProps {
@@ -29,15 +32,29 @@ interface TrierMapProps {
   routeCoordinates?: Coordinates[];
 }
 
-function createScoreIcon(score: number, isSelected: boolean): L.DivIcon {
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function createScoreIcon(
+  score: number,
+  isSelected: boolean,
+  large: boolean
+): L.DivIcon {
   const color = score >= 4 ? "#15803d" : score === 3 ? "#d97706" : "#b91c1c";
   const ring = isSelected ? "0 0 0 5px #008080" : "0 2px 8px rgba(15,41,66,0.4)";
+  const size = large ? 48 : 38;
+  const fontSize = large ? 17 : 14;
 
   return L.divIcon({
     className: "bt-custom-marker",
     html: `<div style="
-      width: 38px;
-      height: 38px;
+      width: ${size}px;
+      height: ${size}px;
       border-radius: 9999px;
       background: ${color};
       color: #ffffff;
@@ -47,11 +64,87 @@ function createScoreIcon(score: number, isSelected: boolean): L.DivIcon {
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 14px;
+      font-size: ${fontSize}px;
     ">${score}</div>`,
-    iconSize: [38, 38],
-    iconAnchor: [19, 19],
-    popupAnchor: [0, -20],
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    popupAnchor: [0, -size / 2],
+  });
+}
+
+function createOsmPlaceIcon(
+  wheelchair: WheelchairStatus,
+  isSelected: boolean,
+  srLabel: string,
+  large: boolean
+): L.DivIcon {
+  const meta =
+    wheelchair === "yes"
+      ? { bg: "#0f766e", symbol: "✓" }
+      : wheelchair === "limited"
+        ? { bg: "#b45309", symbol: "~" }
+        : { bg: "#b91c1c", symbol: "✗" };
+
+  const size = large ? (isSelected ? 36 : 30) : isSelected ? 28 : 22;
+  const fontSize = large ? 15 : 12;
+  const ring = isSelected
+    ? "0 0 0 4px #0f2942"
+    : "0 1px 4px rgba(15,41,66,0.38)";
+
+  return L.divIcon({
+    className: "bt-osm-place-marker",
+    html: `<div style="
+      width: ${size}px;
+      height: ${size}px;
+      border-radius: 6px;
+      background: ${meta.bg};
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      box-shadow: ${ring};
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: ${fontSize}px;
+      line-height: 1;
+    "><span aria-hidden="true">${meta.symbol}</span><span class="sr-only">${escapeHtml(
+      srLabel
+    )}</span></div>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    popupAnchor: [0, -size / 2],
+  });
+}
+
+function createOrientationIcon(
+  kind: OrientationFeature["kind"],
+  srLabel: string
+): L.DivIcon {
+  const isSignal = kind === "acoustic_signal";
+  const bg = isSignal ? "#6d28d9" : "#0f2942";
+  const symbol = isSignal ? "♪" : "≡";
+
+  return L.divIcon({
+    className: "bt-orientation-marker",
+    html: `<div style="
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: ${bg};
+      color: #fef08a;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 12px;
+    "><span aria-hidden="true">${symbol}</span><span class="sr-only">${escapeHtml(
+      srLabel
+    )}</span></div>`,
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+    popupAnchor: [0, -12],
   });
 }
 
@@ -125,11 +218,13 @@ function MapViewportController({
   target,
   routeCoordinates,
   userPosition,
+  reducedMotion,
 }: {
   locations: TrierLocation[];
   target?: TrierLocation;
   routeCoordinates?: Coordinates[];
   userPosition?: Coordinates | null;
+  reducedMotion: boolean;
 }) {
   const map = useMap();
   const hasFittedInitialRef = useRef(false);
@@ -137,37 +232,57 @@ function MapViewportController({
   useEffect(() => {
     if (hasFittedInitialRef.current || locations.length === 0) return;
     hasFittedInitialRef.current = true;
+    const coreAnchors = locations.filter((l) => !l.osmMeta);
+    const fitTargets = coreAnchors.length > 0 ? coreAnchors : locations;
     const bounds = L.latLngBounds(
-      locations.map(
+      fitTargets.map(
         (loc) => [loc.coordinates.lat, loc.coordinates.lng] as [number, number]
       )
     );
     const frame = window.requestAnimationFrame(() => {
       map.invalidateSize();
-      map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+      map.fitBounds(bounds, {
+        padding: [36, 36],
+        maxZoom: 15,
+        animate: !reducedMotion,
+      });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [map, locations]);
+  }, [map, locations, reducedMotion]);
 
   useEffect(() => {
     if (!target) return;
-    map.flyTo([target.coordinates.lat, target.coordinates.lng], 16, {
-      duration: 0.7,
-    });
-  }, [map, target]);
+    if (reducedMotion) {
+      map.setView([target.coordinates.lat, target.coordinates.lng], 17, {
+        animate: false,
+      });
+    } else {
+      map.flyTo([target.coordinates.lat, target.coordinates.lng], 17, {
+        duration: 0.7,
+      });
+    }
+  }, [map, target, reducedMotion]);
 
   useEffect(() => {
     if (!routeCoordinates || routeCoordinates.length < 2) return;
     const bounds = L.latLngBounds(
       routeCoordinates.map((c) => [c.lat, c.lng] as [number, number])
     );
-    map.fitBounds(bounds, { padding: [44, 44], maxZoom: 16 });
-  }, [map, routeCoordinates]);
+    map.fitBounds(bounds, {
+      padding: [44, 44],
+      maxZoom: 16,
+      animate: !reducedMotion,
+    });
+  }, [map, routeCoordinates, reducedMotion]);
 
   useEffect(() => {
     if (!userPosition) return;
-    map.flyTo([userPosition.lat, userPosition.lng], 16, { duration: 0.8 });
-  }, [map, userPosition]);
+    if (reducedMotion) {
+      map.setView([userPosition.lat, userPosition.lng], 16, { animate: false });
+    } else {
+      map.flyTo([userPosition.lat, userPosition.lng], 16, { duration: 0.8 });
+    }
+  }, [map, userPosition, reducedMotion]);
 
   return null;
 }
@@ -180,12 +295,40 @@ export default function TrierMap({
   routeCoordinates,
 }: TrierMapProps) {
   const { locale, t } = useLocale();
+  const {
+    prefersReducedMotion,
+    derivedDefaults,
+    needsRevision,
+    largeMapElements,
+    toggleLargeMapElements,
+  } = useAccessibility();
   const selectedLocation = locations.find((l) => l.id === selectedLocationId);
 
   const [osmPois, setOsmPois] = useState<OsmPoi[]>([]);
   const [showToilets, setShowToilets] = useState(false);
   const [showParking, setShowParking] = useState(false);
   const [osmLoaded, setOsmLoaded] = useState(false);
+
+  const [showOrientation, setShowOrientation] = useState(false);
+  const [orientationLoaded, setOrientationLoaded] = useState(false);
+  const [orientationFeatures, setOrientationFeatures] = useState<
+    OrientationFeature[]
+  >([]);
+
+  // Auto-enable Orientierung layer when user picks Blind or Low-Vision in "Meine Bedürfnisse"
+  useEffect(() => {
+    if (needsRevision > 0 && derivedDefaults.preferOrientationLayer) {
+      setShowOrientation(true);
+      if (!orientationLoaded) {
+        setOrientationLoaded(true);
+        void import("@/data/osm/overpass-orientation")
+          .then((mod) => mod.loadTrierOrientationFeatures())
+          .then((res) => setOrientationFeatures(res.features))
+          .catch(() => {});
+      }
+    }
+  }, [needsRevision, derivedDefaults.preferOrientationLayer, orientationLoaded]);
+
   const [userPos, setUserPos] = useState<Coordinates | null>(null);
 
   const ensureOsmLoaded = async () => {
@@ -210,6 +353,23 @@ export default function TrierMap({
   const handleToggleParking = () => {
     void ensureOsmLoaded();
     setShowParking((v) => !v);
+  };
+
+  const handleToggleOrientation = async () => {
+    const next = !showOrientation;
+    setShowOrientation(next);
+    if (next && !orientationLoaded) {
+      setOrientationLoaded(true);
+      try {
+        const { loadTrierOrientationFeatures } = await import(
+          "@/data/osm/overpass-orientation"
+        );
+        const res = await loadTrierOrientationFeatures();
+        setOrientationFeatures(res.features);
+      } catch {
+        // Non-fatal
+      }
+    }
   };
 
   const handleLocateMe = () => {
@@ -243,6 +403,16 @@ export default function TrierMap({
           ? "My GPS"
           : "Mein Ort";
 
+  const wheelchairText = (status: WheelchairStatus) =>
+    status === "yes"
+      ? t.osm.wheelchairYes
+      : status === "limited"
+        ? t.osm.wheelchairLimited
+        : t.osm.wheelchairNo;
+
+  const wheelchairSymbol = (status: WheelchairStatus) =>
+    status === "yes" ? "✓" : status === "limited" ? "~" : "✗";
+
   return (
     <div
       role="region"
@@ -253,10 +423,11 @@ export default function TrierMap({
         center={[TRIER_CENTER.lat, TRIER_CENTER.lng]}
         zoom={14}
         scrollWheelZoom
+        preferCanvas
         className="h-full w-full"
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> Mitwirkende'
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL)'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
@@ -265,6 +436,7 @@ export default function TrierMap({
           target={selectedLocation}
           routeCoordinates={routeCoordinates}
           userPosition={userPos}
+          reducedMotion={prefersReducedMotion}
         />
 
         {routeCoordinates && routeCoordinates.length >= 2 && (
@@ -272,9 +444,9 @@ export default function TrierMap({
             positions={routeCoordinates.map((c) => [c.lat, c.lng])}
             pathOptions={{
               color: "#008080",
-              weight: 6,
-              opacity: 0.92,
-              dashArray: "10 6",
+              weight: largeMapElements ? 10 : 6,
+              opacity: 0.94,
+              dashArray: largeMapElements ? undefined : "10 6",
             }}
           />
         )}
@@ -292,43 +464,254 @@ export default function TrierMap({
           </Marker>
         )}
 
-        {locations.map((loc) => (
-          <Marker
-            key={loc.id}
-            position={[loc.coordinates.lat, loc.coordinates.lng]}
-            icon={createScoreIcon(
-              loc.accessibilityScore,
-              loc.id === selectedLocationId
-            )}
-            eventHandlers={{
-              click: () => onSelectLocation?.(loc),
-            }}
-          >
-            <Popup>
-              <div className="min-w-[210px] space-y-2 text-[#0F2942]">
-                <div className="text-xs font-bold uppercase text-[#008080]">
-                  {t.categories[loc.category]} • {loc.accessibilityScore}/5
+        {locations.map((loc) => {
+          const osmMeta = loc.osmMeta;
+          if (osmMeta) {
+            const statusLabel = wheelchairText(osmMeta.wheelchair);
+            const srLabel = `${loc.name} – ${t.osm.wheelchairStatusLabel}: ${statusLabel}`;
+            const rampVal = osmMeta.rampWheelchair ?? osmMeta.ramp;
+            return (
+              <Marker
+                key={loc.id}
+                position={[loc.coordinates.lat, loc.coordinates.lng]}
+                title={srLabel}
+                alt={srLabel}
+                icon={createOsmPlaceIcon(
+                  osmMeta.wheelchair,
+                  loc.id === selectedLocationId,
+                  srLabel,
+                  largeMapElements
+                )}
+                eventHandlers={{
+                  click: () => onSelectLocation?.(loc),
+                }}
+              >
+                <Popup>
+                  <div className="min-w-[220px] max-w-[270px] space-y-2 text-[#0F2942]">
+                    <div className="flex flex-wrap items-center gap-1 text-[11px] font-bold">
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 uppercase text-[#0F2942]">
+                        {t.categories[loc.category]}
+                      </span>
+                      {osmMeta.rawCategory && (
+                        <span className="rounded border border-slate-300 px-1.5 py-0.5 font-mono text-[10px] text-slate-700">
+                          {osmMeta.rawCategory}
+                        </span>
+                      )}
+                      <span className="rounded bg-teal-50 px-1.5 py-0.5 text-teal-950">
+                        {t.osm.osmSourceBadge}
+                      </span>
+                    </div>
+
+                    <div className="text-sm font-extrabold leading-snug">
+                      {loc.name}
+                    </div>
+
+                    {loc.address && (
+                      <div className="text-xs text-slate-700">{loc.address}</div>
+                    )}
+
+                    <div
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-extrabold ${
+                        osmMeta.wheelchair === "yes"
+                          ? "border-emerald-700 bg-emerald-50 text-emerald-950"
+                          : osmMeta.wheelchair === "limited"
+                            ? "border-amber-700 bg-amber-50 text-amber-950"
+                            : "border-red-700 bg-red-50 text-red-950"
+                      }`}
+                    >
+                      <span aria-hidden="true">
+                        {wheelchairSymbol(osmMeta.wheelchair)}
+                      </span>
+                      <span>
+                        <span className="sr-only">
+                          {t.osm.wheelchairStatusLabel}:{" "}
+                        </span>
+                        {statusLabel}
+                      </span>
+                    </div>
+
+                    {osmMeta.wheelchairDescription && (
+                      <div className="rounded-lg bg-slate-50 p-2 text-xs text-slate-800">
+                        {osmMeta.wheelchairDescription}
+                      </div>
+                    )}
+
+                    <div className="space-y-0.5 text-xs text-slate-800">
+                      {osmMeta.toiletsWheelchair && (
+                        <div>
+                          <strong>{t.osm.tagToiletsWheelchair}:</strong>{" "}
+                          {osmMeta.toiletsWheelchair}
+                        </div>
+                      )}
+                      {osmMeta.entrance && (
+                        <div>
+                          <strong>{t.osm.tagEntrance}:</strong> {osmMeta.entrance}
+                        </div>
+                      )}
+                      {osmMeta.stepCount !== undefined && (
+                        <div>
+                          <strong>{t.osm.tagSteps}:</strong> {osmMeta.stepCount}
+                        </div>
+                      )}
+                      {osmMeta.doorWidth && (
+                        <div>
+                          <strong>{t.osm.tagDoorWidth}:</strong>{" "}
+                          {osmMeta.doorWidth}
+                        </div>
+                      )}
+                      {rampVal && (
+                        <div>
+                          <strong>{t.osm.tagRamp}:</strong> {rampVal}
+                        </div>
+                      )}
+                      {osmMeta.website && (
+                        <div>
+                          <a
+                            href={osmMeta.website}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-bold text-[#008080] underline"
+                          >
+                            <span>{t.osm.tagWebsite}</span>
+                            <ExternalLink
+                              className="h-3 w-3 shrink-0"
+                              aria-hidden="true"
+                            />
+                          </a>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="border-t border-slate-200 pt-1.5 text-[11px] text-slate-600">
+                      <div>{t.osm.sourceOdbl}</div>
+                      <a
+                        href={osmMeta.osmUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1 inline-flex items-center gap-1 font-extrabold text-[#0F2942] underline hover:text-[#008080]"
+                      >
+                        <span>
+                          {t.osm.viewOsmObject} ({osmMeta.osmType}/
+                          {osmMeta.osmId})
+                        </span>
+                        <ExternalLink
+                          className="h-3 w-3 shrink-0"
+                          aria-hidden="true"
+                        />
+                      </a>
+                    </div>
+                  </div>
+                </Popup>
+              </Marker>
+            );
+          }
+
+          return (
+            <Marker
+              key={loc.id}
+              position={[loc.coordinates.lat, loc.coordinates.lng]}
+              zIndexOffset={350}
+              icon={createScoreIcon(
+                loc.accessibilityScore,
+                loc.id === selectedLocationId,
+                largeMapElements
+              )}
+              eventHandlers={{
+                click: () => onSelectLocation?.(loc),
+              }}
+            >
+              <Popup>
+                <div className="min-w-[215px] space-y-2 text-[#0F2942]">
+                  <div className="flex flex-wrap items-center gap-1 text-[11px] font-bold">
+                    <span className="uppercase text-[#008080]">
+                      {t.categories[loc.category]} • {loc.accessibilityScore}/5
+                    </span>
+                    {loc.dataSource === "detail_profile" && (
+                      <>
+                        <span className="rounded bg-[#0F2942] px-1.5 py-0.5 text-[10px] text-white">
+                          {t.osm.detailProfileBadge}
+                        </span>
+                        <span className="rounded border border-amber-500 bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-950">
+                          {t.osm.exampleSourceBadge}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <div className="text-base font-extrabold">{loc.name}</div>
+                  <div className="text-xs text-slate-700">{loc.address}</div>
+                  <div className="text-xs font-semibold text-slate-800">
+                    {t.home.pavementLabel}: {loc.pavementType}
+                  </div>
+                  <Link
+                    href={`/ort/${loc.id}`}
+                    className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-[#0F2942] px-3 py-2 text-xs font-bold !text-white no-underline hover:bg-[#008080]"
+                  >
+                    {t.home.inspectDetails}
+                  </Link>
                 </div>
-                <div className="text-base font-extrabold">{loc.name}</div>
-                <div className="text-xs text-slate-700">{loc.address}</div>
-                <div className="text-xs font-semibold text-slate-800">
-                  {t.home.pavementLabel}: {loc.pavementType}
-                </div>
-                <Link
-                  href={`/ort/${loc.id}`}
-                  className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-[#0F2942] px-3 py-2 text-xs font-bold !text-white no-underline hover:bg-[#008080]"
-                >
-                  {t.home.inspectDetails}
-                </Link>
-              </div>
-            </Popup>
-          </Marker>
-        ))}
+              </Popup>
+            </Marker>
+          );
+        })}
+
+        {showOrientation &&
+          orientationFeatures.map((feat) => {
+            const label =
+              feat.kind === "acoustic_signal"
+                ? t.osm.acousticSignal
+                : t.osm.tactileCrossing;
+            const symbol = feat.kind === "acoustic_signal" ? "♪" : "≡";
+            return (
+              <Marker
+                key={feat.id}
+                position={[feat.lat, feat.lng]}
+                title={label}
+                alt={label}
+                zIndexOffset={220}
+                icon={createOrientationIcon(feat.kind, label)}
+              >
+                <Popup>
+                  <div className="min-w-[210px] space-y-1.5 text-[#0F2942]">
+                    <div className="inline-flex items-center gap-1.5 rounded bg-slate-900 px-2 py-0.5 text-xs font-extrabold text-yellow-200">
+                      <span aria-hidden="true">{symbol}</span>
+                      <span>{label}</span>
+                    </div>
+                    {feat.name && (
+                      <div className="text-sm font-extrabold">{feat.name}</div>
+                    )}
+                    <ul className="space-y-0.5 text-xs font-bold text-slate-800">
+                      {feat.tactilePaving && <li>✓ {t.osm.tactileYes}</li>}
+                      {feat.soundSignal && <li>✓ {t.osm.soundYes}</li>}
+                      {feat.vibrationSignal && <li>✓ {t.osm.vibrationYes}</li>}
+                    </ul>
+                    <div className="border-t border-slate-200 pt-1.5 text-[11px] text-slate-600">
+                      <div>{t.osm.sourceOdbl}</div>
+                      <a
+                        href={feat.osmUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-0.5 inline-flex items-center gap-1 font-extrabold text-[#0F2942] underline"
+                      >
+                        <span>
+                          {t.osm.viewOsmObject} ({feat.osmType}/{feat.osmId})
+                        </span>
+                        <ExternalLink
+                          className="h-3 w-3 shrink-0"
+                          aria-hidden="true"
+                        />
+                      </a>
+                    </div>
+                  </div>
+                </Popup>
+              </Marker>
+            );
+          })}
 
         {barrierReports.map((rep) => (
           <Marker
             key={rep.id}
             position={[rep.coordinates.lat, rep.coordinates.lng]}
+            zIndexOffset={400}
             icon={createBarrierIcon(rep.severity)}
           >
             <Popup>
@@ -339,7 +722,7 @@ export default function TrierMap({
                   </span>
                   {rep.isExample && (
                     <span className="inline-block rounded border border-slate-400 bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-800">
-                      {t.report.exampleTag}
+                      {t.report.exampleTag} ({t.osm.exampleSourceBadge})
                     </span>
                   )}
                 </div>
@@ -357,16 +740,35 @@ export default function TrierMap({
           <Marker
             key={poi.id}
             position={[poi.lat, poi.lng]}
+            zIndexOffset={260}
             icon={createOsmIcon(poi.kind)}
           >
             <Popup>
-              <div className="min-w-[180px] space-y-1 text-[#0F2942]">
+              <div className="min-w-[190px] space-y-1 text-[#0F2942]">
                 <span className="inline-block rounded bg-sky-100 px-2 py-0.5 text-[11px] font-extrabold text-sky-950">
-                  {poi.kind === "toilet" ? "WC ♿" : "P ♿"} • OpenStreetMap
+                  {poi.kind === "toilet" ? "WC ♿" : "P ♿"} •{" "}
+                  {poi.osmUrl ? "OpenStreetMap" : t.osm.exampleSourceBadge}
                 </span>
                 <div className="text-sm font-extrabold">{poi.name}</div>
                 {poi.note && (
                   <div className="text-xs text-slate-700">{poi.note}</div>
+                )}
+                {poi.osmUrl && (
+                  <div className="border-t border-slate-200 pt-1 text-[11px] text-slate-600">
+                    <div>{t.osm.sourceOdbl}</div>
+                    <a
+                      href={poi.osmUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-extrabold text-[#0F2942] underline"
+                    >
+                      <span>{t.osm.viewOsmObject}</span>
+                      <ExternalLink
+                        className="h-3 w-3 shrink-0"
+                        aria-hidden="true"
+                      />
+                    </a>
+                  </div>
                 )}
               </div>
             </Popup>
@@ -374,13 +776,13 @@ export default function TrierMap({
         ))}
       </MapContainer>
 
-      {/* Top-Right Quick Map Controls: GPS + Real OSM WC / Disabled Parking */}
-      <div className="pointer-events-auto absolute right-3 top-3 z-[400] flex flex-col gap-1.5">
+      {/* Top-Right Quick Map Controls: GPS + Orientierung (Blind/Low-Vision) + OSM WC / Disabled Parking */}
+      <div className="pointer-events-auto absolute right-3 top-3 z-[400] flex flex-col gap-2">
         <button
           type="button"
           onClick={handleLocateMe}
           aria-label={gpsLabel}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border-2 border-[#0F2942] bg-white/95 px-2.5 text-xs font-extrabold text-[#0F2942] shadow hover:bg-slate-100"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-[#0F2942] bg-white/95 px-2.5 text-xs font-extrabold text-[#0F2942] shadow hover:bg-slate-100"
         >
           <Crosshair className="h-4 w-4 text-blue-700" aria-hidden="true" />
           <span>{gpsLabel}</span>
@@ -388,9 +790,23 @@ export default function TrierMap({
 
         <button
           type="button"
+          onClick={() => void handleToggleOrientation()}
+          aria-pressed={showOrientation}
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 px-2.5 text-xs font-extrabold shadow transition ${
+            showOrientation
+              ? "border-purple-900 bg-purple-800 text-yellow-200"
+              : "border-[#0F2942] bg-white/95 text-[#0F2942] hover:bg-purple-50"
+          }`}
+        >
+          <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{t.osm.orientationToggle}</span>
+        </button>
+
+        <button
+          type="button"
           onClick={handleToggleToilets}
           aria-pressed={showToilets}
-          className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border-2 px-2.5 text-xs font-extrabold shadow transition ${
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 px-2.5 text-xs font-extrabold shadow transition ${
             showToilets
               ? "border-sky-800 bg-sky-700 text-white"
               : "border-[#0F2942] bg-white/95 text-[#0F2942] hover:bg-sky-50"
@@ -404,7 +820,7 @@ export default function TrierMap({
           type="button"
           onClick={handleToggleParking}
           aria-pressed={showParking}
-          className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border-2 px-2.5 text-xs font-extrabold shadow transition ${
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 px-2.5 text-xs font-extrabold shadow transition ${
             showParking
               ? "border-indigo-800 bg-indigo-700 text-white"
               : "border-[#0F2942] bg-white/95 text-[#0F2942] hover:bg-indigo-50"
@@ -413,24 +829,105 @@ export default function TrierMap({
           <Car className="h-4 w-4" aria-hidden="true" />
           <span>P ♿</span>
         </button>
+
+        <button
+          type="button"
+          onClick={toggleLargeMapElements}
+          aria-pressed={largeMapElements}
+          title={t.home.largeMapElements}
+          aria-label={t.home.largeMapElements}
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 px-2.5 text-xs font-extrabold shadow transition ${
+            largeMapElements
+              ? "border-[#0F2942] bg-[#0F2942] text-yellow-300"
+              : "border-[#0F2942] bg-white/95 text-[#0F2942] hover:bg-slate-100"
+          }`}
+        >
+          <Maximize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="sm:hidden">
+            {locale === "ar"
+              ? "كبير"
+              : locale === "en"
+                ? "Large"
+                : locale === "uk"
+                  ? "Великі"
+                  : "Groß"}
+          </span>
+          <span className="hidden sm:inline">{t.home.largeMapElements}</span>
+        </button>
       </div>
 
-      {/* High-contrast Map Legend */}
-      <div className="pointer-events-auto absolute bottom-6 left-2.5 right-2.5 z-[400] flex max-w-[calc(100%-1.25rem)] flex-wrap gap-x-3 gap-y-1.5 rounded-xl border-2 border-[#0F2942] bg-white/95 px-3 py-2 text-[11px] font-bold text-[#0F2942] shadow sm:bottom-3 sm:left-3 sm:right-auto sm:text-xs">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3.5 w-3.5 rounded-full bg-emerald-700" /> 4–5/5
+      {/* High-contrast Color-Independent Map Legend + ODbL Attribution */}
+      <div className="pointer-events-auto absolute bottom-6 left-2.5 right-2.5 z-[400] flex max-w-[calc(100%-1.25rem)] flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border-2 border-[#0F2942] bg-white/95 px-3 py-2 text-[11px] font-bold text-[#0F2942] shadow sm:bottom-3 sm:left-3 sm:right-auto sm:max-w-[78%] sm:text-xs">
+        <span className="inline-flex items-center gap-1">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-emerald-700 text-[9px] font-black text-white"
+          >
+            5
+          </span>
+          <span>{t.osm.detailProfileBadge}</span>
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3.5 w-3.5 rounded-full bg-amber-600" /> 3/5
+
+        <span className="inline-flex items-center gap-1">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-4 w-4 items-center justify-center rounded bg-teal-700 text-[10px] font-black text-white"
+          >
+            ✓
+          </span>
+          <span>OSM: {t.osm.wheelchairYes}</span>
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3.5 w-3.5 rounded-full bg-red-700" /> 1–2/5
+
+        <span className="inline-flex items-center gap-1">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-4 w-4 items-center justify-center rounded bg-amber-700 text-[10px] font-black text-white"
+          >
+            ~
+          </span>
+          <span>{t.osm.wheelchairLimited}</span>
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-amber-600 text-[10px] text-white">
+
+        <span className="inline-flex items-center gap-1">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-4 w-4 items-center justify-center rounded bg-red-700 text-[10px] font-black text-white"
+          >
+            ✗
+          </span>
+          <span>{t.osm.wheelchairNo}</span>
+        </span>
+
+        {showOrientation && (
+          <span className="inline-flex items-center gap-1">
+            <span
+              aria-hidden="true"
+              className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-purple-800 text-[10px] font-black text-yellow-200"
+            >
+              ♪
+            </span>
+            <span
+              aria-hidden="true"
+              className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#0F2942] text-[10px] font-black text-yellow-200"
+            >
+              ≡
+            </span>
+            <span>{t.osm.orientationToggle}</span>
+          </span>
+        )}
+
+        <span className="inline-flex items-center gap-1">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-4 w-4 items-center justify-center rounded bg-amber-600 text-[10px] font-black text-white"
+          >
             !
           </span>
-          {t.detail.mapBarrierLegend}
+          <span>{t.detail.mapBarrierLegend}</span>
+        </span>
+
+        <span className="text-[10px] font-semibold text-slate-600">
+          © OpenStreetMap (ODbL)
         </span>
       </div>
     </div>

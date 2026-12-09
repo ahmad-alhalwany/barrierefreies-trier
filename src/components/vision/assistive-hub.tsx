@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Ear, Eye, MessageSquareText } from "lucide-react";
+import { useAccessibility } from "@/context/accessibility-context";
 import { useLocale } from "@/context/locale-context";
 import { ASSISTIVE_COPY } from "@/i18n/assistive-dict";
+import { PLAIN_LANGUAGE_COPY } from "@/i18n/plain-language-dict";
 import { AiVisionAssistant } from "./ai-vision-assistant";
 import { HearingCaptionsTool } from "./hearing-captions-tool";
 import { SpeechAacTool } from "./speech-aac-tool";
@@ -12,8 +14,19 @@ type AssistiveTab = "vision" | "hearing" | "speech";
 
 export function AssistiveHub() {
   const { locale } = useLocale();
+  const { derivedDefaults, selectedNeeds, plainLanguage } = useAccessibility();
   const copy = ASSISTIVE_COPY[locale];
+  const plainCopy = PLAIN_LANGUAGE_COPY[locale];
   const [activeTab, setActiveTab] = useState<AssistiveTab>("vision");
+
+  // Auto-select the matching assistive tab from "Meine Bedürfnisse"
+  useEffect(() => {
+    if (selectedNeeds.includes("speech_impairment")) {
+      setActiveTab("speech");
+    } else if (derivedDefaults.preferCaptions) {
+      setActiveTab("hearing");
+    }
+  }, [derivedDefaults.preferCaptions, selectedNeeds]);
 
   const tabs: { id: AssistiveTab; label: string; icon: typeof Eye }[] = [
     { id: "vision", label: copy.tabVision, icon: Eye },
@@ -26,9 +39,11 @@ export function AssistiveHub() {
       {/* Sensory & Communication Aid Mode Selector */}
       <section className="rounded-2xl border-2 border-[#0F2942] bg-white p-5 shadow-sm">
         <h1 className="text-xl font-extrabold text-[#0F2942] sm:text-2xl">
-          {copy.hubTitle}
+          {plainLanguage ? plainCopy.assistiveHeading : copy.hubTitle}
         </h1>
-        <p className="mt-1 text-sm text-slate-700">{copy.hubSubtitle}</p>
+        <p className="mt-1 text-sm text-slate-700">
+          {plainLanguage ? plainCopy.assistiveSubheading : copy.hubSubtitle}
+        </p>
 
         <div
           role="tablist"
