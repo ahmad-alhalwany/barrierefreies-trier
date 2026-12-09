@@ -242,6 +242,22 @@ summary:focus-visible,
   color: #0f2942 !important;
 }
 
+/* Clean Print / PDF Route Card Layout (helpful for older adults & caregivers) */
+@media print {
+  header,
+  footer,
+  nav,
+  .skip-links-nav,
+  .leaflet-container,
+  .maplibregl-map {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}
+
 /* Accessible skip links bar */
 .skip-links-nav {
   position: absolute;

@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Accessibility,
   BookOpenText,
+  ChevronDown,
   Contrast,
   Eye,
   HeartHandshake,
@@ -18,6 +19,7 @@ import {
   Sparkles,
   Sun,
   Type,
+  X,
 } from "lucide-react";
 import { useAccessibility } from "@/context/accessibility-context";
 import { useLocale } from "@/context/locale-context";
@@ -45,7 +47,9 @@ export function AppHeader() {
   const plainCopy = PLAIN_LANGUAGE_COPY[locale];
 
   const [needsModalOpen, setNeedsModalOpen] = useState(false);
-  const needsTriggerRef = useRef<HTMLButtonElement>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsTriggerRef = useRef<HTMLButtonElement>(null);
+  const toolsPanelRef = useRef<HTMLDivElement>(null);
 
   const navItems = [
     { href: "/", label: t.nav.map, icon: MapPin },
@@ -64,47 +68,235 @@ export function AppHeader() {
           ? "150%"
           : "200%";
 
+  const activeA11yCount =
+    selectedNeeds.length +
+    (highContrast ? 1 : 0) +
+    (darkTheme ? 1 : 0) +
+    (textScale !== "normal" ? 1 : 0) +
+    (plainLanguage ? 1 : 0) +
+    (calmMode ? 1 : 0);
+
+  const a11yMenuLabel =
+    locale === "ar"
+      ? "إعدادات العرض"
+      : locale === "en"
+        ? "Display & Aid"
+        : locale === "uk"
+          ? "Вигляд і доступність"
+          : "Ansicht & Hilfe";
+
+  // Close accessibility dropdown on Escape or outside click
+  useEffect(() => {
+    if (!toolsOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setToolsOpen(false);
+        toolsTriggerRef.current?.focus();
+      }
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        toolsPanelRef.current &&
+        !toolsPanelRef.current.contains(target) &&
+        toolsTriggerRef.current &&
+        !toolsTriggerRef.current.contains(target)
+      ) {
+        setToolsOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onPointerDown);
+    };
+  }, [toolsOpen]);
+
   return (
     <>
-      <header className="z-40 border-b-2 border-[#008080] bg-[#0F2942] text-white shadow-md md:sticky md:top-0">
-        {/* Top accessibility & civic utility bar */}
-        <div className="border-b border-white/15 bg-[#091A2B]">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-sm sm:px-4">
-            <div className="hidden items-center gap-2 font-medium text-teal-200 lg:flex">
-              <HeartHandshake
-                className="h-4 w-4 shrink-0"
+      <header className="relative z-40 border-b-2 border-[#008080] bg-[#0F2942] text-white shadow-md md:sticky md:top-0">
+        {/* Single Sleek, Non-Obstructive Navigation Row (~64px) */}
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-4">
+          {/* Brand */}
+          <Link
+            href="/"
+            className="flex min-h-11 min-w-0 shrink-0 items-center gap-2 rounded-xl px-1 transition hover:opacity-95"
+          >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-teal-300/80 bg-[#008080] text-white shadow-xs sm:h-10 sm:w-10">
+              <Accessibility
+                className="h-5 w-5 sm:h-6 sm:w-6"
                 aria-hidden="true"
               />
-              <span>{t.app.nonProfitBadge}</span>
+            </div>
+            <div className="min-w-0">
+              <span className="block truncate text-sm font-extrabold tracking-tight sm:text-base">
+                {t.app.title}
+              </span>
+              <span className="hidden truncate text-[11px] font-medium text-teal-200 xl:block">
+                {t.app.nonProfitBadge}
+              </span>
+            </div>
+          </Link>
+
+          {/* Desktop Main Navigation */}
+          <nav
+            aria-label={t.app.mainNavLabel}
+            className="hidden items-center gap-1 lg:flex"
+          >
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive =
+                item.href === "/"
+                  ? pathname === "/" || pathname.startsWith("/ort/")
+                  : pathname.startsWith(item.href);
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition xl:text-sm ${
+                    isActive
+                      ? "bg-[#008080] text-white"
+                      : "text-slate-100 hover:bg-white/15"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+            <Link
+              href="/notfall"
+              aria-current={pathname.startsWith("/notfall") ? "page" : undefined}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition ${
+                pathname.startsWith("/notfall")
+                  ? "border-yellow-300 bg-red-700 text-white"
+                  : "border-red-400/70 bg-red-900/70 text-red-50 hover:bg-red-700"
+              }`}
+            >
+              <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden xl:inline">{emergencyLabel}</span>
+              <span className="xl:hidden">112</span>
+            </Link>
+          </nav>
+
+          {/* Right Controls: Compact Accessibility Popover + Language Switcher + Mobile 112 */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <button
+              ref={toolsTriggerRef}
+              type="button"
+              onClick={() => setToolsOpen((v) => !v)}
+              aria-expanded={toolsOpen}
+              aria-controls="a11y-toolbar-panel"
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold transition sm:px-3 ${
+                toolsOpen || activeA11yCount > 0
+                  ? "border-teal-300 bg-[#008080] text-white"
+                  : "border-white/30 bg-white/10 text-white hover:bg-white/20"
+              }`}
+            >
+              <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">{a11yMenuLabel}</span>
+              {activeA11yCount > 0 && (
+                <span className="rounded-full bg-white/25 px-1.5 py-0.5 text-[10px] font-black">
+                  {activeA11yCount}
+                </span>
+              )}
+              <ChevronDown
+                className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+                  toolsOpen ? "rotate-180" : ""
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {/* Compact Language Switcher */}
+            <div
+              role="group"
+              aria-label={t.app.languageLabel}
+              className="hidden overflow-hidden rounded-xl border border-white/30 bg-white/10 sm:inline-flex"
+            >
+              {SUPPORTED_LOCALES.map((item) => {
+                const active = locale === item.code;
+                return (
+                  <button
+                    key={item.code}
+                    type="button"
+                    onClick={() => setLocale(item.code)}
+                    aria-pressed={active}
+                    className={`min-h-[44px] min-w-[38px] px-2 text-xs font-bold transition ${
+                      active
+                        ? "bg-[#008080] text-white"
+                        : "text-slate-100 hover:bg-white/15"
+                    }`}
+                  >
+                    {item.nativeLabel}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="flex w-full flex-wrap items-center justify-between gap-2 lg:w-auto lg:justify-end">
+            {/* Compact Mobile/Tablet Emergency Link */}
+            <Link
+              href="/notfall"
+              aria-current={pathname.startsWith("/notfall") ? "page" : undefined}
+              className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-red-400/80 bg-red-900/80 px-2.5 text-xs font-extrabold text-white hover:bg-red-700 lg:hidden"
+            >
+              <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>112</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* Clean Collapsible Accessibility & Display Popover Panel (Zero Obstruction when closed) */}
+        {toolsOpen && (
+          <div
+            ref={toolsPanelRef}
+            id="a11y-toolbar-panel"
+            className="border-t border-white/15 bg-[#091A2B] shadow-2xl"
+          >
+            <div className="mx-auto max-w-7xl space-y-3 px-3 py-3 sm:px-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-teal-200">
+                  <HeartHandshake className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t.app.nonProfitBadge}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToolsOpen(false);
+                    toolsTriggerRef.current?.focus();
+                  }}
+                  aria-label={t.needs.closeButton}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white hover:bg-white/20"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+
               <div className="flex flex-wrap items-center gap-2">
                 {/* Meine Bedürfnisse Settings Trigger */}
                 <button
-                  ref={needsTriggerRef}
                   type="button"
-                  onClick={() => setNeedsModalOpen(true)}
+                  onClick={() => {
+                    setToolsOpen(false);
+                    setNeedsModalOpen(true);
+                  }}
                   aria-haspopup="dialog"
                   aria-expanded={needsModalOpen}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition sm:px-3 ${
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
                     selectedNeeds.length > 0
                       ? "border-teal-300 bg-[#008080] text-white"
                       : "border-white/30 bg-white/10 text-white hover:bg-white/20"
                   }`}
                 >
-                  <SlidersHorizontal
-                    className="h-4 w-4 shrink-0"
-                    aria-hidden="true"
-                  />
+                  <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{t.needs.buttonLabel}</span>
                   {selectedNeeds.length > 0 && (
                     <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-extrabold">
                       {selectedNeeds.length}
-                      <span className="sr-only">
-                        {" "}
-                        {t.needs.activeCountLabel}
-                      </span>
+                      <span className="sr-only"> {t.needs.activeCountLabel}</span>
                     </span>
                   )}
                 </button>
@@ -114,7 +306,7 @@ export function AppHeader() {
                   type="button"
                   onClick={toggleHighContrast}
                   aria-pressed={highContrast}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition sm:px-3 ${
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
                     highContrast
                       ? "border-yellow-300 bg-yellow-300 text-black"
                       : "border-white/30 bg-white/10 text-white hover:bg-white/20"
@@ -129,7 +321,7 @@ export function AppHeader() {
                   type="button"
                   onClick={toggleDarkTheme}
                   aria-pressed={darkTheme}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition sm:px-3 ${
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
                     darkTheme
                       ? "border-teal-300 bg-slate-950 text-yellow-200"
                       : "border-white/30 bg-white/10 text-white hover:bg-white/20"
@@ -143,12 +335,12 @@ export function AppHeader() {
                   <span>{t.app.darkTheme}</span>
                 </button>
 
-                {/* Text Size Toggle (100% -> 125% -> 150% -> 200%) */}
+                {/* Text Size Toggle */}
                 <button
                   type="button"
                   onClick={cycleTextScale}
                   aria-label={`${t.app.textSize}: ${textScaleBadge}`}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-white/30 bg-white/10 px-2.5 py-1 text-xs font-bold text-white transition hover:bg-white/20 sm:px-3"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/30 bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20"
                 >
                   <Type className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
@@ -161,7 +353,7 @@ export function AppHeader() {
                   type="button"
                   onClick={togglePlainLanguage}
                   aria-pressed={plainLanguage}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition sm:px-3 ${
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
                     plainLanguage
                       ? "border-emerald-300 bg-emerald-700 text-white"
                       : "border-white/30 bg-white/10 text-white hover:bg-white/20"
@@ -176,7 +368,7 @@ export function AppHeader() {
                   type="button"
                   onClick={toggleCalmMode}
                   aria-pressed={calmMode}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition sm:px-3 ${
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
                     calmMode
                       ? "border-amber-300 bg-amber-600 text-white"
                       : "border-white/30 bg-white/10 text-white hover:bg-white/20"
@@ -187,11 +379,11 @@ export function AppHeader() {
                 </button>
               </div>
 
-              {/* Language Switcher */}
+              {/* Mobile Language Switcher inside panel (hidden on sm+ since it's in main bar) */}
               <div
                 role="group"
                 aria-label={t.app.languageLabel}
-                className="inline-flex max-w-full flex-wrap overflow-hidden rounded-lg border border-white/30 bg-white/10"
+                className="inline-flex flex-wrap overflow-hidden rounded-xl border border-white/30 bg-white/10 sm:hidden"
               >
                 {SUPPORTED_LOCALES.map((item) => {
                   const active = locale === item.code;
@@ -201,7 +393,7 @@ export function AppHeader() {
                       type="button"
                       onClick={() => setLocale(item.code)}
                       aria-pressed={active}
-                      className={`min-h-[44px] min-w-[44px] px-2 text-xs font-bold transition sm:px-2.5 ${
+                      className={`min-h-[44px] min-w-[44px] px-2.5 text-xs font-bold transition ${
                         active
                           ? "bg-[#008080] text-white"
                           : "text-slate-100 hover:bg-white/15"
@@ -214,91 +406,13 @@ export function AppHeader() {
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Main navigation bar */}
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-3 py-2.5 sm:gap-4 sm:px-4 sm:py-3">
-          <Link
-            href="/"
-            className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl px-1 transition hover:opacity-95 sm:min-h-12 sm:gap-3"
-          >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-teal-300 bg-[#008080] text-white shadow-sm sm:h-12 sm:w-12">
-              <Accessibility
-                className="h-6 w-6 sm:h-7 sm:w-7"
-                aria-hidden="true"
-              />
-            </div>
-            <div className="min-w-0">
-              <span className="block truncate text-base font-extrabold tracking-tight sm:text-xl">
-                {t.app.title}
-              </span>
-              <span className="hidden truncate text-xs text-slate-200 lg:block">
-                {t.app.subtitle}
-              </span>
-            </div>
-          </Link>
-
-          {/* Desktop Nav */}
-          <nav
-            aria-label={t.app.mainNavLabel}
-            className="hidden flex-wrap items-center gap-2 md:flex"
-          >
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive =
-                item.href === "/"
-                  ? pathname === "/" || pathname.startsWith("/ort/")
-                  : pathname.startsWith(item.href);
-
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition lg:min-h-12 lg:gap-2 lg:px-4 lg:py-2.5 lg:text-sm ${
-                    isActive
-                      ? "bg-[#008080] text-white ring-2 ring-teal-200"
-                      : "text-slate-100 hover:bg-white/15"
-                  }`}
-                >
-                  <Icon
-                    className="h-4 w-4 shrink-0 lg:h-5 lg:w-5"
-                    aria-hidden="true"
-                  />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-            <Link
-              href="/notfall"
-              aria-current={pathname.startsWith("/notfall") ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition lg:min-h-12 lg:px-3.5 lg:text-sm ${
-                pathname.startsWith("/notfall")
-                  ? "border-yellow-300 bg-red-700 text-white ring-2 ring-yellow-300"
-                  : "border-red-400/70 bg-red-900/70 text-red-50 hover:bg-red-700"
-              }`}
-            >
-              <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{emergencyLabel}</span>
-            </Link>
-          </nav>
-
-          {/* Compact Mobile Emergency Link */}
-          <Link
-            href="/notfall"
-            aria-current={pathname.startsWith("/notfall") ? "page" : undefined}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-red-400/80 bg-red-900/80 px-3 text-xs font-extrabold text-white hover:bg-red-700 md:hidden"
-          >
-            <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>112</span>
-          </Link>
-        </div>
+        )}
       </header>
 
       <NeedsSettingsModal
         open={needsModalOpen}
         onClose={() => setNeedsModalOpen(false)}
-        triggerRef={needsTriggerRef}
+        triggerRef={toolsTriggerRef}
       />
     </>
   );

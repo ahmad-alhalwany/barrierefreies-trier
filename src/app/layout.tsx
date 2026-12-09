@@ -1,10 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { AppProviders } from "@/context/app-providers";
-import { AppFooter } from "@/components/layout/app-footer";
-import { AppHeader } from "@/components/layout/app-header";
-import { BottomNav } from "@/components/layout/bottom-nav";
-import { PwaRegister } from "@/components/layout/pwa-register";
-import { SkipLinks } from "@/components/layout/skip-links";
+import { AppShell } from "@/components/layout/app-shell";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -32,22 +27,7 @@ export default function RootLayout({
   return (
     <html lang="de-DE" dir="ltr" data-text-scale="normal">
       <body className="min-h-screen bg-[var(--civic-bg)] text-[var(--civic-text)] antialiased">
-        <AppProviders>
-          <PwaRegister />
-          <SkipLinks />
-          <div className="flex min-h-screen flex-col">
-            <AppHeader />
-            <main
-              id="main-content"
-              tabIndex={-1}
-              className="mx-auto w-full max-w-7xl flex-1 overflow-x-clip px-3 pb-8 pt-4 focus:outline-none sm:px-4 sm:pt-6 md:pb-10"
-            >
-              {children}
-            </main>
-            <AppFooter />
-            <BottomNav />
-          </div>
-        </AppProviders>
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

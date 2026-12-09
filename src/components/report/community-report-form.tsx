@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Crosshair,
+  ExternalLink,
   MapPinPlus,
   Send,
 } from "lucide-react";
@@ -19,6 +20,7 @@ import {
 } from "@/domain/models/location";
 import type { BarrierSeverity, BarrierType } from "@/domain/models/report";
 import { PLAIN_LANGUAGE_COPY } from "@/i18n/plain-language-dict";
+import { POWER_FEATURES_COPY } from "@/i18n/power-features-dict";
 import { UndoToastBanner } from "@/components/layout/undo-toast-banner";
 
 const CATEGORIES: LocationCategory[] = [
@@ -40,6 +42,7 @@ export function CommunityReportForm() {
   const { locale, t } = useLocale();
   const { plainLanguage } = useAccessibility();
   const plainCopy = PLAIN_LANGUAGE_COPY[locale];
+  const powerCopy = POWER_FEATURES_COPY[locale];
   const [barrierUndo, setBarrierUndo] = useState<{
     id: string;
     action: "resolved" | "reopened";
@@ -844,6 +847,15 @@ export function CommunityReportForm() {
                       </button>
                     </>
                   )}
+                  <a
+                    href={`https://www.openstreetmap.org/note/new#map=18/${rep.coordinates.lat}/${rep.coordinates.lng}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border-2 border-[#008080] bg-teal-50 px-3 text-xs font-extrabold text-[#0F2942] hover:bg-teal-100"
+                  >
+                    <span>{powerCopy.osmNoteBtn}</span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  </a>
                 </div>
               </article>
             );

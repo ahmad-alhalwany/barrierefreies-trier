@@ -451,6 +451,423 @@ export const SEEDED_TRIER_LOCATIONS: TrierLocation[] = [
     updatedAt: "2026-12-06T08:00:00.000Z",
     dataSource: "detail_profile",
   },
+  {
+    id: "dom-trier",
+    name: "Trierer Dom (Hohe Domkirche St. Peter)",
+    category: "Kultur",
+    address: "Domfreihof, 54290 Trier",
+    coordinates: { lat: 49.7561, lng: 6.6433 },
+    hasWheelchairRamp: true,
+    hasElevator: false,
+    hasAccessibleRestroom: true,
+    hasTactileGuidance: true,
+    hasAudioSignals: false,
+    pavementType: "Gemischt (Asphalt & Kopfsteinpflaster)",
+    accessibilityScore: 4,
+    communityNotes:
+      "Älteste Bischofskirche Deutschlands (UNESCO-Welterbe). Der Hauptzugang über den Domfreihof hat eine breite Seitenzugangs-Rampe für Rollstühle. Im Kirchenschiff weitgehend eben; Krypta und Schatzkammer teilweise nur über Stufen erreichbar. Taktiles Dommodell vorhanden.",
+    entrancePreview: {
+      entranceType: "Historisches Westportal mit seitlicher Rollstuhlrampe",
+      stepCount: 3,
+      rampSlopePercent: 6,
+      doorWidthCm: 150,
+      automaticDoor: false,
+      angles: [
+        {
+          id: "front",
+          title: "Westwerk & Domfreihof",
+          caption:
+            "Monumentale romanische Doppelturmfassade; ebenerdige Zuwegung über den Domfreihof mit Seitenrampe links vom Hauptportal.",
+          surfaceNote: "Glatte Natursteinplatten im Laufbereich, Randbereiche gepflastert.",
+        },
+        {
+          id: "ramp",
+          title: "Barrierefreier Seitenzugang",
+          caption:
+            "Feste Steinrampe mit beidseitigem Handlauf führt direkt in das barrierefrei befahrbare Hauptschiff.",
+          surfaceNote: "Gleichmäßige Steigung (ca. 6 %), gut mit Rollstuhl und Rollator nutzbar.",
+        },
+        {
+          id: "tactile",
+          title: "Taktiles Dommodell & WC",
+          caption:
+            "Taktiles Bronzemodell im Umfeld; barrierefreies WC in der nahegelegenen Dom-Information.",
+          surfaceNote: "Ebenerdiger Zugang zur Dom-Information.",
+        },
+      ],
+      hotspots: [
+        {
+          id: "dom-1",
+          label: "Seitliche Rollstuhlrampe (~6 %)",
+          status: "good",
+          detail:
+            "Stufenloser Zugang in das Hauptschiff neben dem historischen Hauptportal.",
+          x: 26,
+          y: 72,
+        },
+        {
+          id: "dom-2",
+          label: "3 Stufen am Hauptportal",
+          status: "warning",
+          detail:
+            "Historische Sandsteinstufen direkt vor dem mittleren Portal – bitte Seitenrampe nutzen.",
+          x: 50,
+          y: 52,
+        },
+        {
+          id: "dom-3",
+          label: "Taktiles Modell & Dom-Info",
+          status: "good",
+          detail:
+            "Orientierungshilfe für blinde und sehbehinderte Menschen sowie barrierefreies WC in der Nähe.",
+          x: 78,
+          y: 64,
+        },
+      ],
+    },
+    updatedAt: "2026-12-09T12:00:00.000Z",
+    dataSource: "detail_profile",
+  },
+  {
+    id: "konstantinbasilika-trier",
+    name: "Konstantinbasilika (Aula Palatina)",
+    category: "Kultur",
+    address: "Konstantinplatz 10, 54290 Trier",
+    coordinates: { lat: 49.7534, lng: 6.6435 },
+    hasWheelchairRamp: true,
+    hasElevator: false,
+    hasAccessibleRestroom: true,
+    hasTactileGuidance: false,
+    hasAudioSignals: false,
+    pavementType: "Ebene Gehwegplatten",
+    accessibilityScore: 5,
+    communityNotes:
+      "Römische Palastaula aus Backstein (UNESCO-Welterbe) am ebenen Konstantinplatz. Stufenloser Zugang über den Vorplatz in den großen, komplett ebenen Innenraum; induktive Höranlage bei Gottesdiensten und Veranstaltungen.",
+    entrancePreview: {
+      entranceType: "Ebenerdiger Zugang am Konstantinplatz mit breitem Portal",
+      stepCount: 0,
+      rampSlopePercent: 3,
+      doorWidthCm: 180,
+      automaticDoor: false,
+      angles: [
+        {
+          id: "front",
+          title: "Südfassade & Konstantinplatz",
+          caption:
+            "Großzügiger, glatt gepflasterter Vorplatz direkt vor dem monumentalen römischen Backsteinbau.",
+          surfaceNote: "Sehr gut berollbare, ebene Steinplatten ohne Schwellen.",
+        },
+        {
+          id: "interior",
+          title: "Stufenloser Innenraum",
+          caption:
+            "Weitläufiger, ebenerdiger Kirchenraum mit großzügiger Bewegungsfläche für Rollstühle.",
+          surfaceNote: "Glatter Natursteinboden im gesamten Hauptraum.",
+        },
+      ],
+      hotspots: [
+        {
+          id: "kb-1",
+          label: "Stufenloser Zugang (180 cm)",
+          status: "good",
+          detail: "Breites Eingangsportal direkt vom ebenen Konstantinplatz aus erreichbar.",
+          x: 50,
+          y: 50,
+        },
+        {
+          id: "kb-2",
+          label: "Ebener Konstantinplatz",
+          status: "good",
+          detail: "Keine Kopfsteinpflaster-Schwellen im unmittelbaren Zugangsbereich.",
+          x: 28,
+          y: 76,
+        },
+        {
+          id: "kb-3",
+          label: "Höranlage & barrierefreies WC",
+          status: "good",
+          detail: "Induktive Höranlage im Innenraum; barrierefreies WC im Umfeld am Platz.",
+          x: 76,
+          y: 60,
+        },
+      ],
+    },
+    updatedAt: "2026-12-09T12:00:00.000Z",
+    dataSource: "detail_profile",
+  },
+  {
+    id: "hauptmarkt-trier",
+    name: "Hauptmarkt & Steipe",
+    category: "Alltag & Handel",
+    address: "Hauptmarkt, 54290 Trier",
+    coordinates: { lat: 49.7567, lng: 6.6414 },
+    hasWheelchairRamp: false,
+    hasElevator: false,
+    hasAccessibleRestroom: false,
+    hasTactileGuidance: true,
+    hasAudioSignals: false,
+    pavementType: "Gemischt (Asphalt & Kopfsteinpflaster)",
+    accessibilityScore: 3,
+    communityNotes:
+      "Historisches Zentrum Triers zwischen Simeonstraße, Fleischstraße und Brotstraße. Die Platzmitte besitzt historisches Pflaster; entlang der Häuserzeilen und der Steipe verlaufen deutlich glattere Laufstreifen.",
+    entrancePreview: {
+      entranceType: "Offener historischer Marktplatz mit Arkadengang (Steipe)",
+      stepCount: 0,
+      doorWidthCm: 140,
+      automaticDoor: false,
+      angles: [
+        {
+          id: "square",
+          title: "Hauptmarkt & Marktkreuz",
+          caption:
+            "Zentraler Treffpunkt mit historischem Marktkreuz, Petrusbrunnen und Gastronomie.",
+          surfaceNote: "Platzmitte mit Pflasterfugen; glattere Randwege entlang der Geschäfte.",
+        },
+        {
+          id: "steipe",
+          title: "Arkadengang an der Steipe",
+          caption:
+            "Überdachter Bereich vor dem historischen Bürgerhaus Steipe; viele Geschäfte haben 1–2 Eingangsstufen.",
+          surfaceNote: "Auf einzelne Schwellen an historischen Ladeneingängen achten.",
+        },
+      ],
+      hotspots: [
+        {
+          id: "hm-1",
+          label: "Glatte Randstreifen nutzen",
+          status: "good",
+          detail:
+            "Entlang der Fußgängerzone rund um den Platz liegen ebenere Plattenstreifen.",
+          x: 24,
+          y: 78,
+        },
+        {
+          id: "hm-2",
+          label: "Historisches Platzpflaster",
+          status: "warning",
+          detail:
+            "In der Platzmitte rund um das Marktkreuz treten spürbare Vibrationen für Rollstühle auf.",
+          x: 52,
+          y: 66,
+        },
+        {
+          id: "hm-3",
+          label: "Einzelne Ladenstufen",
+          status: "warning",
+          detail:
+            "Mehrere denkmalgeschützte Geschäfte am Hauptmarkt besitzen 1–2 Stufen am Eingang.",
+          x: 76,
+          y: 48,
+        },
+      ],
+    },
+    updatedAt: "2026-12-09T12:00:00.000Z",
+    dataSource: "detail_profile",
+  },
+  {
+    id: "kaiserthermen-trier",
+    name: "Kaiserthermen (Römische Thermenanlage)",
+    category: "Kultur",
+    address: "Weberbach 41, 54290 Trier",
+    coordinates: { lat: 49.7498, lng: 6.6422 },
+    hasWheelchairRamp: true,
+    hasElevator: false,
+    hasAccessibleRestroom: true,
+    hasTactileGuidance: false,
+    hasAudioSignals: false,
+    pavementType: "Gemischt (Asphalt & Kopfsteinpflaster)",
+    accessibilityScore: 4,
+    communityNotes:
+      "UNESCO-Welterbe aus der Spätantike. Der ebenerdige Park- und Außenbereich mit Blick auf die monumentale Caldarium-Apsis ist über Rampen gut zugänglich; die unterirdischen Versorgungsgänge sind nur über Treppen erreichbar. Barrierefreies WC im Kassen- und Besucherbereich.",
+    entrancePreview: {
+      entranceType: "Ebenerdiger Parkzugang & Rampe zur Ruinenanlage",
+      stepCount: 0,
+      rampSlopePercent: 5,
+      doorWidthCm: 150,
+      automaticDoor: false,
+      angles: [
+        {
+          id: "apse",
+          title: "Caldarium-Apsis & Parkanlage",
+          caption:
+            "Monumentale römische Mauerzüge aus Kalkstein und Ziegelbändern (Opus mixtum) mit ebenem Rundweg.",
+          surfaceNote: "Fester Parkweg mit leichten Steigungen (~5 %).",
+        },
+        {
+          id: "visitor",
+          title: "Besucherzentrum & WC",
+          caption:
+            "Stufenloser Zugang zum Ticketbereich und barrierefreiem WC.",
+          surfaceNote: "Glatte Platten ohne Schwellen.",
+        },
+      ],
+      hotspots: [
+        {
+          id: "kt-1",
+          label: "Barrierefreier Parkweg (~5 %)",
+          status: "good",
+          detail:
+            "Stufenloser Rundblick auf die monumentale römische Ruine.",
+          x: 26,
+          y: 74,
+        },
+        {
+          id: "kt-2",
+          label: "Monumentale Caldarium-Apsis",
+          status: "good",
+          detail:
+            "Historisches römisches Mauerwerk aus Kalkstein und roten Ziegelbändern.",
+          x: 50,
+          y: 44,
+        },
+        {
+          id: "kt-3",
+          label: "Unterirdische Gänge (Treppen)",
+          status: "barrier",
+          detail:
+            "Die historischen Kellergänge sind nur über steile Stufen zugänglich.",
+          x: 76,
+          y: 66,
+        },
+      ],
+    },
+    updatedAt: "2026-12-09T23:55:00.000Z",
+    dataSource: "detail_profile",
+  },
+  {
+    id: "kurfuerstliches-palais-trier",
+    name: "Kurfürstliches Palais & Palastgarten",
+    category: "Kultur",
+    address: "Willy-Brandt-Platz 3, 54290 Trier",
+    coordinates: { lat: 49.7525, lng: 6.6438 },
+    hasWheelchairRamp: true,
+    hasElevator: true,
+    hasAccessibleRestroom: true,
+    hasTactileGuidance: false,
+    hasAudioSignals: false,
+    pavementType: "Ebene Gehwegplatten",
+    accessibilityScore: 5,
+    communityNotes:
+      "Eines der schönsten Rokoko-Schlösser Europas direkt neben der Konstantinbasilika. Der gesamte Palastgarten mit Wasserbecken und breiten, ebenen Spazierwegen ist komplett stufenlos befahrbar und bietet zahlreiche Sitzbänke.",
+    entrancePreview: {
+      entranceType: "Ebenerdiger Palastgarten & breite Parkwege",
+      stepCount: 0,
+      rampSlopePercent: 3,
+      doorWidthCm: 160,
+      automaticDoor: false,
+      angles: [
+        {
+          id: "palace",
+          title: "Rokoko-Südfassade & Wasserbecken",
+          caption:
+            "Rosa-weiße Rokoko-Fassade mit Blick über das große Spiegelbecken und ebene Gartenwege.",
+          surfaceNote: "Breite, feste und sehr gut berollbare Gartenwege.",
+        },
+        {
+          id: "terrace",
+          title: "Gartenterrasse & Sitzbereiche",
+          caption:
+            "Zahlreiche schattige Bänke mit angrenzenden Stellflächen für Rollstühle und Rollatoren.",
+          surfaceNote: "Ebene Übergänge ohne Bordsteinkanten.",
+        },
+      ],
+      hotspots: [
+        {
+          id: "kp-1",
+          label: "Ebener Palastgarten",
+          status: "good",
+          detail: "Breite, stufenlose Wege rund um das Wasserbecken mit vielen Sitzbänken.",
+          x: 28,
+          y: 76,
+        },
+        {
+          id: "kp-2",
+          label: "Rokoko-Fassade & Terrasse",
+          status: "good",
+          detail: "Barrierefreier Zugang über die seitliche Rampe am Willy-Brandt-Platz.",
+          x: 50,
+          y: 44,
+        },
+        {
+          id: "kp-3",
+          label: "Stellflächen & Ruhebereich",
+          status: "good",
+          detail: "Ruhige, ebene Aufenthaltsflächen im Grünen für ältere Menschen und Rollstuhlfahrende.",
+          x: 76,
+          y: 66,
+        },
+      ],
+    },
+    updatedAt: "2026-12-09T23:55:00.000Z",
+    dataSource: "detail_profile",
+  },
+  {
+    id: "roemerbruecke-trier",
+    name: "Römerbrücke (Älteste Brücke Deutschlands)",
+    category: "Kultur",
+    address: "Römerbrücke, 54290 Trier",
+    coordinates: { lat: 49.752, lng: 6.6267 },
+    hasWheelchairRamp: true,
+    hasElevator: false,
+    hasAccessibleRestroom: false,
+    hasTactileGuidance: true,
+    hasAudioSignals: true,
+    pavementType: "Glatt / Asphalt",
+    accessibilityScore: 4,
+    communityNotes:
+      "UNESCO-Welterbe auf römischen Basaltpfeilern aus dem 2. Jahrhundert. Breite, glatt asphaltierte Fuß- und Radwege auf beiden Seiten der Brücke mit sicherem Geländer und abgesenkten Bordsteinen an den Zufahrten.",
+    entrancePreview: {
+      entranceType: "Breiter, glatter Gehweg über die Mosel mit Schutzgeländer",
+      stepCount: 0,
+      rampSlopePercent: 3,
+      doorWidthCm: 240,
+      automaticDoor: false,
+      angles: [
+        {
+          id: "bridge",
+          title: "Römische Basaltpfeiler & Moselblick",
+          caption:
+            "Historische Steinpfeiler über der Mosel mit breitem, ebenem Fußweg und freiem Ausblick.",
+          surfaceNote: "Glatter Asphaltbelag, durchgehend stufenlos.",
+        },
+        {
+          id: "crossing",
+          title: "Zugang & Ampelquerung",
+          caption:
+            "Abgesenkte Bordsteine und akustische Ampelübergänge an beiden Brückenköpfen.",
+          surfaceNote: "Leichte Brückensteigung (~3 %), gut mit Rollstuhl befahrbar.",
+        },
+      ],
+      hotspots: [
+        {
+          id: "rb-1",
+          label: "Glatter Gehweg (240 cm)",
+          status: "good",
+          detail: "Breiter, stufenloser Asphalt-Fußweg auf beiden Seiten der Brücke.",
+          x: 26,
+          y: 62,
+        },
+        {
+          id: "rb-2",
+          label: "Römische Basaltpfeiler & Mosel",
+          status: "good",
+          detail: "Über 1.800 Jahre alte römische Brückenpfeiler im Flussbett der Mosel.",
+          x: 52,
+          y: 48,
+        },
+        {
+          id: "rb-3",
+          label: "Abgesenkter Bordstein & Ampel",
+          status: "good",
+          detail: "Sichere Querung mit taktilen Platten und akustischem Signal an den Zugängen.",
+          x: 78,
+          y: 66,
+        },
+      ],
+    },
+    updatedAt: "2026-12-09T23:55:00.000Z",
+    dataSource: "detail_profile",
+  },
 ];
 
 export const SEEDED_BARRIER_REPORTS: BarrierReport[] = [

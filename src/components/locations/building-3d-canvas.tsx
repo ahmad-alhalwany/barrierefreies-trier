@@ -3,18 +3,23 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import {
   Accessibility,
   ArrowDownToLine,
   Eye,
+  Moon,
   RotateCcw,
   RotateCw,
+  Sun,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import { useAccessibility } from "@/context/accessibility-context";
 import { useLocale } from "@/context/locale-context";
 import type { EntranceHotspot, TrierLocation } from "@/domain/models/location";
+import { POWER_FEATURES_COPY } from "@/i18n/power-features-dict";
 
 type CameraPreset = "overview" | "wheelchair" | "top";
 
@@ -141,6 +146,155 @@ function createPlazaTileTexture(isCobblestone: boolean): THREE.CanvasTexture {
   return tex;
 }
 
+function createRomanBrickTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#c9b8a3"; // lime mortar
+    ctx.fillRect(0, 0, 256, 256);
+    const rows = 16;
+    const cols = 6;
+    const rh = 256 / rows;
+    const cw = 256 / cols;
+    for (let r = 0; r < rows; r++) {
+      const shift = (r % 2) * (cw / 2);
+      for (let c = -1; c <= cols; c++) {
+        const seed = Math.abs(Math.sin(r * 13.7 + c * 9.3));
+        const red = Math.round(156 + seed * 32);
+        const green = Math.round(74 + seed * 22);
+        const blue = Math.round(52 + seed * 16);
+        ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
+        ctx.fillRect(c * cw + shift + 1.5, r * rh + 1.5, cw - 3, rh - 3);
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createOpusMixtumTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#b8ab96";
+    ctx.fillRect(0, 0, 256, 256);
+    const rows = 16;
+    const rh = 256 / rows;
+    for (let r = 0; r < rows; r++) {
+      // Classic Roman Trier alternating limestone & red brick courses
+      const isBrickBand = r % 5 === 2 || r % 5 === 3;
+      const cols = isBrickBand ? 8 : 5;
+      const cw = 256 / cols;
+      const shift = (r % 2) * (cw / 2);
+      for (let c = -1; c <= cols; c++) {
+        const seed = Math.abs(Math.sin(r * 17.1 + c * 8.3));
+        if (isBrickBand) {
+          ctx.fillStyle = `rgb(${Math.round(162 + seed * 24)}, ${Math.round(72 + seed * 16)}, ${Math.round(54 + seed * 14)})`;
+        } else {
+          const base = Math.round(192 + seed * 24);
+          ctx.fillStyle = `rgb(${base}, ${base - 8}, ${base - 22})`;
+        }
+        ctx.fillRect(c * cw + shift + 1.5, r * rh + 1.5, cw - 3, rh - 3);
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 2);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createSkyDome(isDusk: boolean): THREE.Mesh {
+  const canvas = document.createElement("canvas");
+  canvas.width = 32;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    if (isDusk) {
+      grad.addColorStop(0, "#0b132b");
+      grad.addColorStop(0.45, "#1c2d4f");
+      grad.addColorStop(0.75, "#4a4e69");
+      grad.addColorStop(1, "#c98b63");
+    } else {
+      grad.addColorStop(0, "#3b82c4");
+      grad.addColorStop(0.42, "#7ab8eb");
+      grad.addColorStop(0.76, "#cfe6f7");
+      grad.addColorStop(1, "#f4efe6");
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 32, 256);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(52, 24, 16),
+    new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false })
+  );
+  return dome;
+}
+
+function buildBench(x: number, z: number, rotY = 0): THREE.Group {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.8 });
+  const steel = new THREE.MeshStandardMaterial({
+    color: 0x334155,
+    metalness: 0.7,
+    roughness: 0.35,
+  });
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 0.45), wood);
+  seat.position.y = 0.46;
+  seat.castShadow = true;
+  const back = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.35, 0.07), wood);
+  back.position.set(0, 0.72, -0.2);
+  back.rotation.x = -0.15;
+  back.castShadow = true;
+  for (const lx of [-0.6, 0.6]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.46, 0.42), steel);
+    leg.position.set(lx, 0.23, 0);
+    leg.castShadow = true;
+    g.add(leg);
+  }
+  g.add(seat, back);
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+  return g;
+}
+
+function buildPlanter(x: number, z: number): THREE.Group {
+  const g = new THREE.Group();
+  const pot = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.45, 0.38, 0.55, 10),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 })
+  );
+  pot.position.y = 0.275;
+  pot.castShadow = true;
+  const bush = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(0.48, 1),
+    new THREE.MeshStandardMaterial({ color: 0x3f7d4e, roughness: 0.88 })
+  );
+  bush.position.y = 0.72;
+  bush.castShadow = true;
+  const flower = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 8, 8),
+    new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.7 })
+  );
+  flower.position.set(0.18, 0.92, 0.16);
+  g.add(pot, bush, flower);
+  g.position.set(x, 0, z);
+  return g;
+}
+
 /* ---------------- Reusable Architectural Helpers ---------------- */
 
 function createFramedWindow(
@@ -265,40 +419,148 @@ function buildStreetLamp(x: number, z: number): THREE.Group {
   return g;
 }
 
-function buildBackgroundContext(scene: THREE.Scene) {
+function buildBackgroundContext(scene: THREE.Scene, isDusk: boolean) {
   const contextGroup = new THREE.Group();
+  const slateTex = createSlateRoofTexture();
+  const roofMat = new THREE.MeshStandardMaterial({
+    map: slateTex,
+    roughness: 0.72,
+  });
+  const plinthMat = new THREE.MeshStandardMaterial({
+    color: 0x8b8579,
+    roughness: 0.88,
+  });
+  const winGlass = new THREE.MeshStandardMaterial({
+    color: isDusk ? 0xfde68a : 0x2a4365,
+    emissive: isDusk ? 0xf59e0b : 0x000000,
+    emissiveIntensity: isDusk ? 0.55 : 0,
+    metalness: 0.45,
+    roughness: 0.18,
+  });
+  const winFrame = new THREE.MeshStandardMaterial({
+    color: 0xf8fafc,
+    roughness: 0.65,
+  });
+
+  // Distant green Mosel Valley hills ring so horizon feels grounded & real
+  const hillMat = new THREE.MeshStandardMaterial({
+    color: isDusk ? 0x1f363d : 0x7da67d,
+    roughness: 0.95,
+  });
+  for (let i = 0; i < 10; i++) {
+    const angle = (i / 10) * Math.PI * 2;
+    const hill = new THREE.Mesh(
+      new THREE.ConeGeometry(13 + (i % 3) * 4, 5.5 + (i % 2) * 2.5, 7),
+      hillMat
+    );
+    hill.position.set(Math.cos(angle) * 34, 2.2, Math.sin(angle) * 34);
+    contextGroup.add(hill);
+  }
+
+  // Soft stylized daytime clouds
+  if (!isDusk) {
+    const cloudMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.95,
+    });
+    for (const [cx, cy, cz] of [
+      [-14, 15, -18],
+      [12, 17, -20],
+      [0, 16, -24],
+    ]) {
+      const cGroup = new THREE.Group();
+      for (const [ox, oy, r] of [
+        [-1.3, 0, 1.1],
+        [0, 0.35, 1.45],
+        [1.4, -0.05, 1.05],
+      ]) {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), cloudMat);
+        puff.position.set(ox, oy, 0);
+        cGroup.add(puff);
+      }
+      cGroup.position.set(cx, cy, cz);
+      contextGroup.add(cGroup);
+    }
+  }
+
+  // Realistic neighboring Trier historic townhouses with windows, plinths & chimneys
   const houseSpecs = [
     { x: -11.5, z: -5.5, w: 4.5, h: 4.8, d: 3.5, color: 0xe7d8c5 },
     { x: -7.5, z: -7.2, w: 4.2, h: 5.4, d: 3.4, color: 0xdbe2ea },
     { x: 10.8, z: -5.8, w: 4.6, h: 5.0, d: 3.5, color: 0xe5d3be },
     { x: 7.4, z: -7.5, w: 3.9, h: 4.3, d: 3.2, color: 0xd8e0e8 },
   ];
-  const roofMat = new THREE.MeshStandardMaterial({
-    color: 0x475569,
-    roughness: 0.85,
-  });
 
   for (const h of houseSpecs) {
     const mat = new THREE.MeshStandardMaterial({
       color: h.color,
-      roughness: 0.9,
+      roughness: 0.86,
     });
     const box = new THREE.Mesh(new THREE.BoxGeometry(h.w, h.h, h.d), mat);
     box.position.set(h.x, h.h / 2, h.z);
+    box.castShadow = true;
     box.receiveShadow = true;
     contextGroup.add(box);
 
+    // Stone base plinth
+    const plinth = new THREE.Mesh(
+      new THREE.BoxGeometry(h.w + 0.08, 0.65, h.d + 0.08),
+      plinthMat
+    );
+    plinth.position.set(h.x, 0.325, h.z);
+    contextGroup.add(plinth);
+
+    // Framed facade windows
+    for (const wy of [1.8, 3.3]) {
+      if (wy > h.h - 0.6) continue;
+      for (const wx of [-h.w * 0.28, 0, h.w * 0.28]) {
+        const wf = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.9, 0.08), winFrame);
+        wf.position.set(h.x + wx, wy, h.z + h.d / 2 + 0.02);
+        const wp = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.76, 0.1), winGlass);
+        wp.position.set(h.x + wx, wy, h.z + h.d / 2 + 0.03);
+        contextGroup.add(wf, wp);
+      }
+    }
+
     const roof = new THREE.Mesh(
-      new THREE.ConeGeometry(h.w * 0.72, 1.5, 4),
+      new THREE.ConeGeometry(h.w * 0.72, 1.75, 4),
       roofMat
     );
     roof.rotation.y = Math.PI / 4;
-    roof.position.set(h.x, h.h + 0.75, h.z);
+    roof.position.set(h.x, h.h + 0.87, h.z);
+    roof.castShadow = true;
     contextGroup.add(roof);
   }
 
-  contextGroup.add(buildTree(-6.8, 3.2, 1.05));
-  contextGroup.add(buildTree(6.9, 2.8, 0.95));
+  // Granite kerb border framing the civic plaza
+  const kerbMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
+  const frontKerb = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.1, 0.24), kerbMat);
+  frontKerb.position.set(0, 0.05, 6.95);
+  contextGroup.add(frontKerb);
+
+  // Human-scale civic furniture: benches, planters, bollards, trees & lamps
+  contextGroup.add(buildBench(-4.8, 5.6, 0.25));
+  contextGroup.add(buildBench(4.8, 5.6, -0.25));
+  contextGroup.add(buildPlanter(-5.6, 2.2));
+  contextGroup.add(buildPlanter(5.6, 2.2));
+
+  const bollardMat = new THREE.MeshStandardMaterial({
+    color: 0x334155,
+    metalness: 0.75,
+    roughness: 0.3,
+  });
+  for (const bx of [-4.2, -2.1, 2.1, 4.2]) {
+    const bollard = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.07, 0.78, 10),
+      bollardMat
+    );
+    bollard.position.set(bx, 0.39, 6.6);
+    bollard.castShadow = true;
+    contextGroup.add(bollard);
+  }
+
+  contextGroup.add(buildTree(-6.8, 3.2, 1.08));
+  contextGroup.add(buildTree(6.9, 2.8, 0.98));
   contextGroup.add(buildStreetLamp(-5.3, 4.9));
   contextGroup.add(buildStreetLamp(5.3, 4.9));
 
@@ -1302,6 +1564,42 @@ function getHotspotWorldPositions(location: TrierLocation): THREE.Vector3[] {
         new THREE.Vector3(-3.0, 1.0, 3.7),
         new THREE.Vector3(4.35, 2.5, 1.6),
       ];
+    case "dom-trier":
+      return [
+        new THREE.Vector3(-2.6, 0.85, 3.2),
+        new THREE.Vector3(0.0, 1.55, 2.5),
+        new THREE.Vector3(3.1, 1.0, 3.4),
+      ];
+    case "konstantinbasilika-trier":
+      return [
+        new THREE.Vector3(0.0, 1.75, 2.3),
+        new THREE.Vector3(-2.4, 0.45, 4.0),
+        new THREE.Vector3(3.2, 1.4, 2.8),
+      ];
+    case "hauptmarkt-trier":
+      return [
+        new THREE.Vector3(-3.0, 0.45, 4.1),
+        new THREE.Vector3(0.2, 1.9, 3.7),
+        new THREE.Vector3(2.8, 1.5, 2.1),
+      ];
+    case "kaiserthermen-trier":
+      return [
+        new THREE.Vector3(-2.6, 0.6, 3.6),
+        new THREE.Vector3(0.0, 2.8, 1.4),
+        new THREE.Vector3(3.1, 1.1, 2.4),
+      ];
+    case "kurfuerstliches-palais-trier":
+      return [
+        new THREE.Vector3(-2.6, 0.45, 4.2),
+        new THREE.Vector3(0.0, 2.5, 1.8),
+        new THREE.Vector3(3.0, 0.85, 4.1),
+      ];
+    case "roemerbruecke-trier":
+      return [
+        new THREE.Vector3(-3.2, 1.9, 1.8),
+        new THREE.Vector3(0.0, 1.2, 1.4),
+        new THREE.Vector3(3.6, 1.9, 1.8),
+      ];
     default:
       return [
         new THREE.Vector3(0.0, 1.6, 2.4),
@@ -1311,18 +1609,615 @@ function getHotspotWorldPositions(location: TrierLocation): THREE.Vector3[] {
   }
 }
 
+/* ---------------- New Realistic Trier 3D Landmarks ---------------- */
+
+function buildTriererDom(group: THREE.Group) {
+  const stoneTex = createStoneMasonryTexture("#cfc4b0", "#8e8474", 0.16);
+  const slateTex = createSlateRoofTexture();
+  const stoneMat = new THREE.MeshStandardMaterial({
+    map: stoneTex,
+    bumpMap: stoneTex,
+    bumpScale: 0.035,
+    roughness: 0.86,
+  });
+  const trimMat = new THREE.MeshStandardMaterial({
+    color: 0xb7aa95,
+    roughness: 0.82,
+  });
+  const slateMat = new THREE.MeshStandardMaterial({
+    map: slateTex,
+    roughness: 0.65,
+    metalness: 0.12,
+  });
+  const archDarkMat = new THREE.MeshStandardMaterial({
+    color: 0x26211c,
+    roughness: 0.9,
+  });
+
+  // Main Romanesque Westwork body
+  const nave = new THREE.Mesh(new THREE.BoxGeometry(6.8, 5.2, 4.0), stoneMat);
+  nave.position.set(0, 2.6, -0.4);
+  nave.castShadow = true;
+  nave.receiveShadow = true;
+  group.add(nave);
+
+  // Projecting central Romanesque semi-circular apse
+  const apse = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.75, 1.85, 4.6, 20, 1, false, -Math.PI / 2, Math.PI),
+    stoneMat
+  );
+  apse.position.set(0, 2.3, 1.5);
+  apse.castShadow = true;
+  apse.receiveShadow = true;
+  group.add(apse);
+
+  const apseRoof = new THREE.Mesh(
+    new THREE.ConeGeometry(1.9, 1.25, 20),
+    slateMat
+  );
+  apseRoof.position.set(0, 5.2, 1.5);
+  apseRoof.castShadow = true;
+  group.add(apseRoof);
+
+  // Twin tall square Romanesque towers
+  for (const x of [-2.45, 2.45]) {
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(1.85, 7.6, 1.85), stoneMat);
+    tower.position.set(x, 3.8, 0.55);
+    tower.castShadow = true;
+    tower.receiveShadow = true;
+    group.add(tower);
+
+    // Romanesque horizontal cornice bands
+    for (const cy of [3.2, 5.4, 7.5]) {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.14, 2.02), trimMat);
+      band.position.set(x, cy, 0.55);
+      group.add(band);
+    }
+
+    // Twin arched belfry windows
+    for (const wx of [-0.36, 0.36]) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.85, 0.15), archDarkMat);
+      win.position.set(x + wx, 6.4, 1.46);
+      group.add(win);
+    }
+
+    // Tall pointed slate spire
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(1.28, 3.1, 4), slateMat);
+    spire.rotation.y = Math.PI / 4;
+    spire.position.set(x, 9.15, 0.55);
+    spire.castShadow = true;
+    group.add(spire);
+  }
+
+  // Twin slender outer round stair turrets (signature Trierer Dom silhouette!)
+  for (const x of [-3.75, 3.75]) {
+    const turret = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.62, 0.68, 6.2, 16),
+      stoneMat
+    );
+    turret.position.set(x, 3.1, 0.45);
+    turret.castShadow = true;
+    group.add(turret);
+
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.76, 1.9, 16), slateMat);
+    cap.position.set(x, 7.15, 0.45);
+    cap.castShadow = true;
+    group.add(cap);
+  }
+
+  // Carved Romanesque central entrance portal
+  const portal = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.2, 0.35), archDarkMat);
+  portal.position.set(0, 1.2, 1.68);
+  group.add(portal);
+
+  // Tactile bronze model pedestal on Domfreihof (right foreground)
+  const plinth = new THREE.Mesh(
+    new THREE.BoxGeometry(0.95, 0.85, 0.7),
+    new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.75 })
+  );
+  plinth.position.set(3.1, 0.425, 3.4);
+  plinth.castShadow = true;
+  group.add(plinth);
+
+  const bronzeModel = new THREE.Mesh(
+    new THREE.BoxGeometry(0.75, 0.28, 0.5),
+    new THREE.MeshStandardMaterial({
+      color: 0x8b6b3e,
+      metalness: 0.65,
+      roughness: 0.35,
+    })
+  );
+  bronzeModel.position.set(3.1, 0.98, 3.4);
+  group.add(bronzeModel);
+}
+
+function buildKonstantinbasilika(group: THREE.Group) {
+  const brickTex = createRomanBrickTexture();
+  const brickMat = new THREE.MeshStandardMaterial({
+    map: brickTex,
+    bumpMap: brickTex,
+    bumpScale: 0.04,
+    roughness: 0.85,
+  });
+  const pilasterMat = new THREE.MeshStandardMaterial({
+    color: 0xa44e39,
+    roughness: 0.82,
+  });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x1e293b,
+    metalness: 0.55,
+    roughness: 0.14,
+  });
+  const roofMat = new THREE.MeshStandardMaterial({
+    color: 0x8c3b2b,
+    roughness: 0.78,
+  });
+
+  // Colossal Roman hall body (Aula Palatina)
+  const hall = new THREE.Mesh(new THREE.BoxGeometry(7.2, 6.8, 4.6), brickMat);
+  hall.position.set(0, 3.4, -0.5);
+  hall.castShadow = true;
+  hall.receiveShadow = true;
+  group.add(hall);
+
+  // Classic Roman vertical brick pilasters (Lisenen) + two tiers of round-arched windows
+  const colXs = [-3.0, -1.5, 0.0, 1.5, 3.0];
+  for (const x of colXs) {
+    const pilaster = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 6.8, 0.24),
+      pilasterMat
+    );
+    pilaster.position.set(x, 3.4, 1.85);
+    pilaster.castShadow = true;
+    group.add(pilaster);
+  }
+
+  const bayXs = [-2.25, -0.75, 0.75, 2.25];
+  for (const bx of bayXs) {
+    for (const wy of [2.4, 4.7]) {
+      const winRect = new THREE.Mesh(
+        new THREE.BoxGeometry(0.78, 1.45, 0.14),
+        glassMat
+      );
+      winRect.position.set(bx, wy, 1.8);
+      group.add(winRect);
+
+      const arch = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.39, 0.39, 0.16, 14),
+        glassMat
+      );
+      arch.rotation.x = Math.PI / 2;
+      arch.position.set(bx, wy + 0.72, 1.8);
+      group.add(arch);
+    }
+  }
+
+  // Gabled terracotta Roman roof (triangular pediment)
+  const gableShape = new THREE.Shape();
+  gableShape.moveTo(-3.8, 0);
+  gableShape.lineTo(3.8, 0);
+  gableShape.lineTo(0, 2.15);
+  gableShape.closePath();
+  const gableGeo = new THREE.ExtrudeGeometry(gableShape, {
+    depth: 4.9,
+    bevelEnabled: false,
+  });
+  const gableMesh = new THREE.Mesh(gableGeo, roofMat);
+  gableMesh.position.set(0, 6.8, -2.95);
+  gableMesh.castShadow = true;
+  group.add(gableMesh);
+
+  // Wide step-free entrance portal at Konstantinplatz
+  const doorFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(2.1, 2.45, 0.28),
+    new THREE.MeshStandardMaterial({ color: 0x451a14, roughness: 0.7 })
+  );
+  doorFrame.position.set(0, 1.225, 1.86);
+  group.add(doorFrame);
+
+  const doorGlass = new THREE.Mesh(
+    new THREE.BoxGeometry(1.75, 2.15, 0.12),
+    glassMat
+  );
+  doorGlass.position.set(0, 1.15, 1.97);
+  group.add(doorGlass);
+}
+
+function buildHauptmarktSteipe(group: THREE.Group) {
+  const plasterTex = createStoneMasonryTexture("#b84b39", "#943b2c", 0.08);
+  const slateTex = createSlateRoofTexture();
+  const facadeMat = new THREE.MeshStandardMaterial({
+    map: plasterTex,
+    roughness: 0.78,
+  });
+  const sandstoneMat = new THREE.MeshStandardMaterial({
+    color: 0xd9cbb6,
+    roughness: 0.82,
+  });
+  const slateMat = new THREE.MeshStandardMaterial({
+    map: slateTex,
+    roughness: 0.62,
+  });
+  const darkArcadeMat = new THREE.MeshStandardMaterial({
+    color: 0x1f2937,
+    roughness: 0.9,
+  });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x1e3a5f,
+    metalness: 0.5,
+    roughness: 0.15,
+  });
+
+  // Historic Gothic Steipe building
+  const body = new THREE.Mesh(new THREE.BoxGeometry(6.4, 5.4, 3.6), facadeMat);
+  body.position.set(0, 2.7, -0.5);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  group.add(body);
+
+  // Ground-floor sandstone Gothic arcade (3 arches)
+  const arcadeBacking = new THREE.Mesh(
+    new THREE.BoxGeometry(5.6, 2.0, 0.3),
+    darkArcadeMat
+  );
+  arcadeBacking.position.set(0, 1.0, 1.25);
+  group.add(arcadeBacking);
+
+  for (const px of [-2.75, -0.92, 0.92, 2.75]) {
+    const pillar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 2.2, 0.55),
+      sandstoneMat
+    );
+    pillar.position.set(px, 1.1, 1.38);
+    pillar.castShadow = true;
+    group.add(pillar);
+  }
+
+  // Ornate upper mullioned Gothic windows
+  for (const wx of [-2.0, -0.68, 0.68, 2.0]) {
+    for (const wy of [3.2, 4.55]) {
+      const frame = new THREE.Mesh(
+        new THREE.BoxGeometry(0.92, 1.05, 0.16),
+        sandstoneMat
+      );
+      frame.position.set(wx, wy, 1.32);
+      group.add(frame);
+
+      const pane = new THREE.Mesh(
+        new THREE.BoxGeometry(0.74, 0.88, 0.12),
+        glassMat
+      );
+      pane.position.set(wx, wy, 1.38);
+      group.add(pane);
+    }
+  }
+
+  // Steep historic Trier slate roof + corner bartizan turrets
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(4.8, 3.2, 4), slateMat);
+  roof.rotation.y = Math.PI / 4;
+  roof.scale.set(1.05, 1.0, 0.65);
+  roof.position.set(0, 7.0, -0.5);
+  roof.castShadow = true;
+  group.add(roof);
+
+  for (const tx of [-3.2, 3.2]) {
+    const turret = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.38, 1.7, 12),
+      sandstoneMat
+    );
+    turret.position.set(tx, 5.2, 1.25);
+    group.add(turret);
+
+    const turretCap = new THREE.Mesh(
+      new THREE.ConeGeometry(0.52, 1.35, 12),
+      slateMat
+    );
+    turretCap.position.set(tx, 6.7, 1.25);
+    group.add(turretCap);
+  }
+
+  // Iconic Marktkreuz (historic stone column + cross on stepped plinth in Hauptmarkt foreground)
+  const step1 = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.15, 1.25, 0.24, 8),
+    sandstoneMat
+  );
+  step1.position.set(0.2, 0.12, 3.7);
+  step1.castShadow = true;
+  group.add(step1);
+
+  const step2 = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.82, 0.92, 0.24, 8),
+    sandstoneMat
+  );
+  step2.position.set(0.2, 0.36, 3.7);
+  step2.castShadow = true;
+  group.add(step2);
+
+  const column = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.2, 2.35, 14),
+    sandstoneMat
+  );
+  column.position.set(0.2, 1.65, 3.7);
+  column.castShadow = true;
+  group.add(column);
+
+  const crossV = new THREE.Mesh(
+    new THREE.BoxGeometry(0.16, 0.72, 0.12),
+    sandstoneMat
+  );
+  crossV.position.set(0.2, 3.12, 3.7);
+  group.add(crossV);
+
+  const crossH = new THREE.Mesh(
+    new THREE.BoxGeometry(0.52, 0.16, 0.12),
+    sandstoneMat
+  );
+  crossH.position.set(0.2, 3.18, 3.7);
+  group.add(crossH);
+}
+
+function buildKaiserthermen(group: THREE.Group) {
+  const mixTex = createOpusMixtumTexture();
+  const ruinMat = new THREE.MeshStandardMaterial({
+    map: mixTex,
+    bumpMap: mixTex,
+    bumpScale: 0.05,
+    roughness: 0.88,
+  });
+  const archShadow = new THREE.MeshStandardMaterial({
+    color: 0x2b2620,
+    roughness: 0.92,
+  });
+  const lawnMat = new THREE.MeshStandardMaterial({
+    color: 0x5c8d4c,
+    roughness: 0.94,
+  });
+
+  // Lush park lawn framing the Imperial Baths
+  const lawn = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.08, 6.2), lawnMat);
+  lawn.position.set(0, 0.05, 0.4);
+  lawn.receiveShadow = true;
+  group.add(lawn);
+
+  // Monumental semicircular Caldarium apse wall (open-top Roman ruin!)
+  const apseWall = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.2, 3.3, 6.2, 24, 1, true, -Math.PI * 0.72, Math.PI * 1.44),
+    new THREE.MeshStandardMaterial({
+      map: mixTex,
+      bumpMap: mixTex,
+      bumpScale: 0.05,
+      roughness: 0.88,
+      side: THREE.DoubleSide,
+    })
+  );
+  apseWall.position.set(0, 3.1, -0.4);
+  apseWall.castShadow = true;
+  apseWall.receiveShadow = true;
+  group.add(apseWall);
+
+  // Flanking weathered Roman masonry buttress walls
+  for (const wx of [-3.6, 3.6]) {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(1.4, 5.2, 2.8), ruinMat);
+    wing.position.set(wx, 2.6, 0.6);
+    wing.castShadow = true;
+    wing.receiveShadow = true;
+    group.add(wing);
+  }
+
+  // Iconic double-tier Roman arched window openings in the apse
+  for (const angle of [-0.65, 0, 0.65]) {
+    for (const wy of [2.0, 4.3]) {
+      const opening = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, 1.35, 0.35),
+        archShadow
+      );
+      opening.position.set(Math.sin(angle) * 3.18, wy, -0.4 + Math.cos(angle) * 3.18);
+      opening.rotation.y = angle;
+      group.add(opening);
+    }
+  }
+}
+
+function buildKurfuerstlichesPalais(group: THREE.Group) {
+  const pinkMat = new THREE.MeshStandardMaterial({
+    color: 0xd98a93, // iconic Trier Rococo rose-pink plaster
+    roughness: 0.76,
+  });
+  const creamTrim = new THREE.MeshStandardMaterial({
+    color: 0xf8f5ee,
+    roughness: 0.72,
+  });
+  const slateTex = createSlateRoofTexture();
+  const mansardMat = new THREE.MeshStandardMaterial({
+    map: slateTex,
+    roughness: 0.6,
+    metalness: 0.14,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xd4af37,
+    metalness: 0.75,
+    roughness: 0.28,
+  });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x1e3a5f,
+    metalness: 0.6,
+    roughness: 0.12,
+  });
+
+  // Wide Rococo South Wing
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(8.6, 4.4, 3.2), pinkMat);
+  wing.position.set(0, 2.2, -1.0);
+  wing.castShadow = true;
+  wing.receiveShadow = true;
+  group.add(wing);
+
+  // Projecting central Rococo pavilion (Risalit)
+  const center = new THREE.Mesh(new THREE.BoxGeometry(3.2, 4.9, 3.7), pinkMat);
+  center.position.set(0, 2.45, -0.8);
+  center.castShadow = true;
+  group.add(center);
+
+  // White Rococo pilasters & cornice
+  for (const px of [-4.2, -2.8, -1.55, 1.55, 2.8, 4.2]) {
+    const pil = new THREE.Mesh(new THREE.BoxGeometry(0.22, 4.45, 0.18), creamTrim);
+    pil.position.set(px, 2.22, Math.abs(px) < 1.8 ? 1.08 : 0.65);
+    group.add(pil);
+  }
+  const cornice = new THREE.Mesh(new THREE.BoxGeometry(8.9, 0.2, 3.5), creamTrim);
+  cornice.position.set(0, 4.45, -1.0);
+  group.add(cornice);
+
+  // Triangular Baroque pediment with gold crest
+  const pedShape = new THREE.Shape();
+  pedShape.moveTo(-1.7, 0);
+  pedShape.lineTo(1.7, 0);
+  pedShape.lineTo(0, 0.95);
+  pedShape.closePath();
+  const ped = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(pedShape, { depth: 0.28, bevelEnabled: false }),
+    creamTrim
+  );
+  ped.position.set(0, 4.88, 0.92);
+  group.add(ped);
+
+  const crest = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), goldMat);
+  crest.position.set(0, 5.28, 1.24);
+  group.add(crest);
+
+  // Tall Rococo arched windows
+  for (const wx of [-3.5, -2.15, -0.75, 0.75, 2.15, 3.5]) {
+    const zPos = Math.abs(wx) < 1.2 ? 1.07 : 0.63;
+    for (const wy of [1.45, 3.2]) {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.25, 0.1), creamTrim);
+      frame.position.set(wx, wy, zPos);
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.08, 0.12), glassMat);
+      pane.position.set(wx, wy, zPos + 0.02);
+      group.add(frame, pane);
+    }
+  }
+
+  // Curved Baroque Mansard slate roof
+  const mansard = new THREE.Mesh(new THREE.BoxGeometry(8.4, 1.35, 3.0), mansardMat);
+  mansard.position.set(0, 5.15, -1.0);
+  mansard.castShadow = true;
+  group.add(mansard);
+
+  // Iconic Palastgarten reflecting water pool in foreground!
+  const poolRim = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.24, 2.5), creamTrim);
+  poolRim.position.set(0, 0.12, 3.8);
+  group.add(poolRim);
+
+  const water = new THREE.Mesh(
+    new THREE.BoxGeometry(4.2, 0.16, 2.1),
+    new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      metalness: 0.55,
+      roughness: 0.08,
+    })
+  );
+  water.position.set(0, 0.19, 3.8);
+  group.add(water);
+}
+
+function buildRoemerbruecke(group: THREE.Group) {
+  const basaltTex = createStoneMasonryTexture("#474440", "#292524", 0.22);
+  const basaltMat = new THREE.MeshStandardMaterial({
+    map: basaltTex,
+    bumpMap: basaltTex,
+    bumpScale: 0.05,
+    roughness: 0.88,
+  });
+  const archStoneMat = new THREE.MeshStandardMaterial({
+    color: 0x9c8f7e,
+    roughness: 0.84,
+  });
+  const asphaltMat = new THREE.MeshStandardMaterial({
+    color: 0x334155,
+    roughness: 0.82,
+  });
+  const railMat = new THREE.MeshStandardMaterial({
+    color: 0xcbd5e1,
+    metalness: 0.78,
+    roughness: 0.26,
+  });
+
+  // Shimmering reflective Mosel River spanning under the bridge
+  const mosel = new THREE.Mesh(
+    new THREE.BoxGeometry(12.2, 0.14, 9.2),
+    new THREE.MeshStandardMaterial({
+      color: 0x1d6fa5,
+      metalness: 0.45,
+      roughness: 0.1,
+    })
+  );
+  mosel.position.set(0, 0.07, 1.2);
+  mosel.receiveShadow = true;
+  group.add(mosel);
+
+  // 4 Ancient Roman basalt stone bridge piers with triangular cutwaters
+  for (const px of [-3.9, -1.3, 1.3, 3.9]) {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.2, 3.4), basaltMat);
+    pier.position.set(px, 1.1, 0.5);
+    pier.castShadow = true;
+    pier.receiveShadow = true;
+    group.add(pier);
+
+    // Pointed Roman upstream cutwater nose
+    const cutwater = new THREE.Mesh(
+      new THREE.ConeGeometry(0.62, 2.1, 3),
+      basaltMat
+    );
+    cutwater.position.set(px, 1.05, 2.25);
+    group.add(cutwater);
+  }
+
+  // Semicircular masonry bridge arches between piers
+  for (const ax of [-2.6, 0, 2.6]) {
+    const arch = new THREE.Mesh(
+      new THREE.TorusGeometry(1.05, 0.24, 10, 18, Math.PI),
+      archStoneMat
+    );
+    arch.position.set(ax, 1.25, 1.85);
+    group.add(arch);
+  }
+
+  // Wide, smooth accessible asphalt bridge deck & pedestrian walkway
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.36, 3.6), asphaltMat);
+  deck.position.set(0, 2.35, 0.5);
+  deck.castShadow = true;
+  deck.receiveShadow = true;
+  group.add(deck);
+
+  // Stainless steel safety railings on both sides
+  for (const rz of [-1.22, 2.22]) {
+    const topRail = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.08, 0.08), railMat);
+    topRail.position.set(0, 3.32, rz);
+    const midRail = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.05, 0.05), railMat);
+    midRail.position.set(0, 2.92, rz);
+    group.add(topRail, midRail);
+
+    for (let rx = -5.4; rx <= 5.4; rx += 1.35) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.88, 0.07), railMat);
+      post.position.set(rx, 2.9, rz);
+      group.add(post);
+    }
+  }
+}
+
 export function Building3DCanvas({
   location,
   selectedHotspotId,
   onSelectHotspot,
   dragHint,
 }: Building3DCanvasProps) {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
+  const powerCopy = POWER_FEATURES_COPY[locale];
   const { prefersReducedMotion } = useAccessibility();
   const containerRef = useRef<HTMLDivElement>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const [preset, setPreset] = useState<CameraPreset>("overview");
+  const [lightingMode, setLightingMode] = useState<"day" | "dusk">("day");
   const [pins, setPins] = useState<ProjectedPin[]>([]);
 
   const applyCameraPreset = (next: CameraPreset) => {
@@ -1369,9 +2264,11 @@ export function Building3DCanvas({
     const container = containerRef.current;
     if (!container) return;
 
+    const isDusk = lightingMode === "dusk";
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xcce4f7);
-    scene.fog = new THREE.Fog(0xdbeafe, 18, 42);
+    scene.background = new THREE.Color(isDusk ? 0x162238 : 0xcce4f7);
+    scene.fog = new THREE.Fog(isDusk ? 0x1e293b : 0xdbeafe, 20, 48);
+    scene.add(createSkyDome(isDusk));
 
     const width = container.clientWidth || 640;
     const height = container.clientHeight || 440;
@@ -1387,6 +2284,13 @@ export function Building3DCanvas({
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
+
+    // Realistic PBR environment reflections for glass, steel, bronze & water
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const envRT = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = envRT.texture;
+    pmremGenerator.dispose();
+
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
@@ -1401,14 +2305,23 @@ export function Building3DCanvas({
     controls.update();
     controlsRef.current = controls;
 
-    // Warm realistic daylight lighting
-    const hemi = new THREE.HemisphereLight(0xf0f9ff, 0x94a3b8, 0.95);
+    // Realistic Daylight OR Dusk (evening illumination preview for low-vision users)
+    const hemi = new THREE.HemisphereLight(
+      isDusk ? 0x3b4f73 : 0xf0f9ff,
+      isDusk ? 0x1e293b : 0x94a3b8,
+      isDusk ? 0.52 : 0.95
+    );
     scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xfff7e6, 1.45);
+    const sun = new THREE.DirectionalLight(
+      isDusk ? 0x93c5fd : 0xfff7e6,
+      isDusk ? 0.45 : 1.45
+    );
     sun.position.set(10, 16, 11);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.02;
     sun.shadow.camera.near = 1;
     sun.shadow.camera.far = 40;
     sun.shadow.camera.left = -12;
@@ -1417,9 +2330,26 @@ export function Building3DCanvas({
     sun.shadow.camera.bottom = -12;
     scene.add(sun);
 
-    const fill = new THREE.DirectionalLight(0xdbeafe, 0.35);
+    const fill = new THREE.DirectionalLight(0xdbeafe, isDusk ? 0.2 : 0.4);
     fill.position.set(-8, 6, -6);
     scene.add(fill);
+
+    // Warm foyer & streetlamp illumination (brightens automatically in Dusk mode)
+    const entranceGlow = new THREE.PointLight(
+      0xffd28a,
+      isDusk ? 3.2 : 0.9,
+      isDusk ? 12 : 8
+    );
+    entranceGlow.position.set(0, 2.2, 2.6);
+    scene.add(entranceGlow);
+
+    if (isDusk) {
+      for (const lx of [-5.3, 5.3]) {
+        const lampLight = new THREE.PointLight(0xffd79a, 2.4, 11);
+        lampLight.position.set(lx, 3.3, 4.9);
+        scene.add(lampLight);
+      }
+    }
 
     // Textured ground & civic plaza
     const isCobblestone = location.pavementType
@@ -1442,15 +2372,17 @@ export function Building3DCanvas({
       new THREE.BoxGeometry(12.2, 0.06, 9.4),
       new THREE.MeshStandardMaterial({
         map: plazaTex,
-        roughness: 0.88,
+        bumpMap: plazaTex,
+        bumpScale: isCobblestone ? 0.045 : 0.015,
+        roughness: 0.86,
       })
     );
     plaza.position.set(0, 0.03, 2.2);
     plaza.receiveShadow = true;
     scene.add(plaza);
 
-    // Subtle urban Trier backdrop (historic houses, trees, street lamps)
-    buildBackgroundContext(scene);
+    // Realistic urban Trier backdrop (detailed houses, hills, clouds, benches, planters, trees, lamps)
+    buildBackgroundContext(scene, isDusk);
 
     // Landmark-specific detailed 3D architecture
     const architectureGroup = new THREE.Group();
@@ -1464,6 +2396,18 @@ export function Building3DCanvas({
       buildKlinikum(architectureGroup);
     } else if (location.id === "universitaet-trier") {
       buildUniversitaet(architectureGroup);
+    } else if (location.id === "dom-trier") {
+      buildTriererDom(architectureGroup);
+    } else if (location.id === "konstantinbasilika-trier") {
+      buildKonstantinbasilika(architectureGroup);
+    } else if (location.id === "hauptmarkt-trier") {
+      buildHauptmarktSteipe(architectureGroup);
+    } else if (location.id === "kaiserthermen-trier") {
+      buildKaiserthermen(architectureGroup);
+    } else if (location.id === "kurfuerstliches-palais-trier") {
+      buildKurfuerstlichesPalais(architectureGroup);
+    } else if (location.id === "roemerbruecke-trier") {
+      buildRoemerbruecke(architectureGroup);
     } else {
       buildCivicOffice(
         architectureGroup,
@@ -1506,6 +2450,38 @@ export function Building3DCanvas({
     }
 
     scene.add(architectureGroup);
+
+    // Optional real LiDAR / photogrammetry .glb model loader (when model3dUrl is configured)
+    const glbUrl = location.entrancePreview?.model3dUrl;
+    if (glbUrl) {
+      const loader = new GLTFLoader();
+      loader.load(
+        glbUrl,
+        (gltf) => {
+          const model = gltf.scene;
+          const box = new THREE.Box3().setFromObject(model);
+          const size = box.getSize(new THREE.Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+          const scale = 6.5 / maxDim;
+          model.scale.setScalar(scale);
+          const scaledBox = new THREE.Box3().setFromObject(model);
+          const center = scaledBox.getCenter(new THREE.Vector3());
+          model.position.set(-center.x, -scaledBox.min.y, -center.z);
+          model.traverse((child) => {
+            if ((child as THREE.Mesh).isMesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+            }
+          });
+          architectureGroup.clear();
+          architectureGroup.add(model);
+        },
+        undefined,
+        () => {
+          // Keep procedural fallback model if .glb cannot be loaded
+        }
+      );
+    }
 
     // Real-time 3D hotspot projection
     const worldAnchors = getHotspotWorldPositions(location);
@@ -1554,10 +2530,11 @@ export function Building3DCanvas({
     return () => {
       window.cancelAnimationFrame(frameId);
       window.removeEventListener("resize", handleResize);
+      envRT.dispose();
       controls.dispose();
       renderer.dispose();
     };
-  }, [location, prefersReducedMotion]);
+  }, [location, prefersReducedMotion, lightingMode]);
 
   const pinColor = (status: EntranceHotspot["status"]) => {
     if (status === "good") return "bg-emerald-700 border-white text-white";
@@ -1614,6 +2591,29 @@ export function Building3DCanvas({
           >
             <ArrowDownToLine className="h-4 w-4" aria-hidden="true" />
             <span>{t.detail.camTop}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setLightingMode((m) => (m === "day" ? "dusk" : "day"))
+            }
+            aria-pressed={lightingMode === "dusk"}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 px-3.5 text-xs font-extrabold transition ${
+              lightingMode === "dusk"
+                ? "border-amber-400 bg-slate-900 text-amber-200"
+                : "border-slate-300 bg-white text-[#0F2942] hover:border-[#008080]"
+            }`}
+          >
+            {lightingMode === "dusk" ? (
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            )}
+            <span>
+              {lightingMode === "dusk"
+                ? powerCopy.duskModeBtn
+                : powerCopy.dayModeBtn}
+            </span>
           </button>
         </div>
 

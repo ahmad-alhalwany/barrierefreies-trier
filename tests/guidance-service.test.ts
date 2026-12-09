@@ -3,6 +3,7 @@ import type { OrientationFeature } from "@/domain/models/location";
 import type { ComputedRoute } from "@/domain/services/accessible-router";
 import {
   buildTurnByTurnInstructions,
+  evaluateLiveGpsStepProgress,
   getVibrationPattern,
   turnDeltaToClockHour,
   VIBRATION_PATTERNS,
@@ -113,5 +114,27 @@ describe("buildTurnByTurnInstructions", () => {
     expect(instructions[1].spokenText).toContain("انعطف يميناً");
     expect(instructions[1].spokenText).toContain("اتجاه الساعة 3");
     expect(instructions[2].spokenText).toContain("وصلت إلى الوجهة");
+  });
+
+  it("advances live GPS turn-by-turn steps when approaching waypoint or destination", () => {
+    // At waypoint 1 (end of step 0) -> should auto-advance from step 0 to step 1
+    const mid = evaluateLiveGpsStepProgress(
+      { lat: 49.7596, lng: 6.647 },
+      sampleRoute,
+      0
+    );
+    expect(mid.nextStepIndex).toBe(1);
+    expect(mid.shouldAnnounce).toBe(true);
+    expect(mid.arrived).toBe(false);
+
+    // At final destination -> should mark arrived (index 2)
+    const end = evaluateLiveGpsStepProgress(
+      { lat: 49.7575, lng: 6.647 },
+      sampleRoute,
+      1
+    );
+    expect(end.arrived).toBe(true);
+    expect(end.nextStepIndex).toBe(2);
+    expect(end.shouldAnnounce).toBe(true);
   });
 });

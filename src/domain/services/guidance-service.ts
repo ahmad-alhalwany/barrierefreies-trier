@@ -275,3 +275,82 @@ export function buildTurnByTurnInstructions(
 
   return instructions;
 }
+
+export interface LiveGpsProgress {
+  nextStepIndex: number;
+  distanceToTargetMeters: number;
+  arrived: boolean;
+  shouldAnnounce: boolean;
+}
+
+/**
+ * Evaluates live walking GPS progress along a computed route.
+ * Automatically advances to the next instruction when within 18m of the step waypoint,
+ * or marks arrived when within 20m of the final destination.
+ */
+export function evaluateLiveGpsStepProgress(
+  userCoords: Coordinates,
+  route: ComputedRoute,
+  currentStepIdx: number
+): LiveGpsProgress {
+  const coords = route.coordinates;
+  const totalSteps = route.steps.length;
+  const arrivedIdx = totalSteps;
+
+  if (coords.length === 0 || totalSteps === 0) {
+    return {
+      nextStepIndex: 0,
+      distanceToTargetMeters: 0,
+      arrived: true,
+      shouldAnnounce: false,
+    };
+  }
+
+  const dest = coords[coords.length - 1];
+  const distToDest = Math.round(haversineMeters(userCoords, dest));
+  if (distToDest <= 20) {
+    return {
+      nextStepIndex: arrivedIdx,
+      distanceToTargetMeters: distToDest,
+      arrived: true,
+      shouldAnnounce: currentStepIdx !== arrivedIdx,
+    };
+  }
+
+  const totalDist = Math.max(1, route.totalDistanceMeters);
+  let cumulative = 0;
+  let targetStepIdx = Math.min(currentStepIdx, totalSteps - 1);
+  let targetDist = distToDest;
+
+  for (let i = 0; i < totalSteps; i++) {
+    cumulative += route.steps[i].distanceMeters;
+    const endFrac = Math.min(1, cumulative / totalDist);
+    const wpIdx = Math.min(
+      coords.length - 1,
+      Math.round(endFrac * Math.max(1, coords.length - 1))
+    );
+    const wp = coords[wpIdx];
+    const d = Math.round(haversineMeters(userCoords, wp));
+
+    if (i === targetStepIdx) {
+      targetDist = d;
+      if (d <= 18 && i + 1 <= arrivedIdx) {
+        targetStepIdx = i + 1;
+        return {
+          nextStepIndex: targetStepIdx,
+          distanceToTargetMeters: d,
+          arrived: targetStepIdx === arrivedIdx,
+          shouldAnnounce: true,
+        };
+      }
+      break;
+    }
+  }
+
+  return {
+    nextStepIndex: targetStepIdx,
+    distanceToTargetMeters: targetDist,
+    arrived: false,
+    shouldAnnounce: false,
+  };
+}

@@ -15,9 +15,12 @@ import {
   Navigation,
   Pause,
   Play,
+  Printer,
+  Radio,
   RotateCcw,
   Route,
   Search,
+  Share2,
   Vibrate,
   Volume2,
   VolumeX,
@@ -42,6 +45,7 @@ import {
 } from "@/domain/services/accessible-router";
 import {
   buildTurnByTurnInstructions,
+  evaluateLiveGpsStepProgress,
   triggerHapticCue,
 } from "@/domain/services/guidance-service";
 import {
@@ -50,6 +54,7 @@ import {
 } from "@/data/osm/nominatim-search";
 import type { Locale } from "@/i18n/types";
 import { DEAF_SUPPORT_COPY } from "@/i18n/deaf-dict";
+import { POWER_FEATURES_COPY } from "@/i18n/power-features-dict";
 import { ROUTE_PICKER_COPY } from "@/i18n/route-picker-dict";
 import { ROUTING_COPY } from "@/i18n/routing-dict";
 
@@ -118,12 +123,19 @@ export function RoutePlannerPanel({
   } = useAccessibility();
   const copy = ROUTING_COPY[locale];
   const pickerCopy = ROUTE_PICKER_COPY[locale];
+  const powerCopy = POWER_FEATURES_COPY[locale];
 
   const [profile, setProfile] = useState<RouterProfileId>("manual_wheelchair");
   const [fromId, setFromId] = useState(locations[0]?.id ?? "porta-nigra");
   const [toId, setToId] = useState(
     locations[3]?.id ?? locations[1]?.id ?? "trier-hauptbahnhof"
   );
+  const [shareCopied, setShareCopied] = useState(false);
+  const [liveGpsActive, setLiveGpsActive] = useState(false);
+  const [liveGpsInfo, setLiveGpsInfo] = useState<string | null>(null);
+  const liveGpsWatchIdRef = React.useRef<number | null>(null);
+  const activeStepIdxRef = React.useRef(0);
+  const urlHydratedRef = React.useRef(false);
   const [customFromPoint, setCustomFromPoint] = useState<TrierLocation | null>(
     null
   );
@@ -241,7 +253,94 @@ export function RoutePlannerPanel({
 
   useEffect(() => {
     setActiveStepIdx(0);
+    activeStepIdxRef.current = 0;
   }, [activeRoute?.fromName, activeRoute?.toName]);
+
+  useEffect(() => {
+    activeStepIdxRef.current = activeStepIdx;
+  }, [activeStepIdx]);
+
+  // Cleanup Live GPS watcher on unmount or when route clears
+  useEffect(() => {
+    if (!activeRoute && liveGpsWatchIdRef.current !== null) {
+      navigator.geolocation?.clearWatch(liveGpsWatchIdRef.current);
+      liveGpsWatchIdRef.current = null;
+      setLiveGpsActive(false);
+      setLiveGpsInfo(null);
+    }
+    return () => {
+      if (liveGpsWatchIdRef.current !== null && typeof navigator !== "undefined") {
+        navigator.geolocation?.clearWatch(liveGpsWatchIdRef.current);
+        liveGpsWatchIdRef.current = null;
+      }
+    };
+  }, [activeRoute]);
+
+  const handleShareRoute = async () => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("from", fromId);
+    url.searchParams.set("to", toId);
+    url.searchParams.set("profile", profile);
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 4000);
+    } catch {
+      window.history.replaceState({}, "", url.toString());
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 4000);
+    }
+  };
+
+  const handleToggleLiveGps = () => {
+    if (liveGpsActive) {
+      if (liveGpsWatchIdRef.current !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(liveGpsWatchIdRef.current);
+      }
+      liveGpsWatchIdRef.current = null;
+      setLiveGpsActive(false);
+      setLiveGpsInfo(null);
+      return;
+    }
+
+    if (
+      !activeRoute ||
+      typeof navigator === "undefined" ||
+      !navigator.geolocation
+    ) {
+      setLiveGpsInfo(powerCopy.liveGpsUnavailable);
+      return;
+    }
+
+    setLiveGpsActive(true);
+    setLiveGpsInfo(powerCopy.liveGpsActive);
+
+    liveGpsWatchIdRef.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        const progress = evaluateLiveGpsStepProgress(
+          { lat: pos.coords.latitude, lng: pos.coords.longitude },
+          activeRoute,
+          activeStepIdxRef.current
+        );
+        if (progress.arrived) {
+          setLiveGpsInfo(powerCopy.liveGpsArrived);
+        } else {
+          setLiveGpsInfo(
+            `${powerCopy.liveGpsNextIn} ${progress.distanceToTargetMeters} m`
+          );
+        }
+        if (progress.shouldAnnounce) {
+          speakInstructionAt(progress.nextStepIndex);
+        }
+      },
+      () => {
+        setLiveGpsActive(false);
+        setLiveGpsInfo(powerCopy.liveGpsUnavailable);
+      },
+      { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+    );
+  };
 
   // Consume map-clicked or popup-selected arbitrary route endpoint
   useEffect(() => {
@@ -300,6 +399,43 @@ export function RoutePlannerPanel({
     if (customToPoint) map.set(customToPoint.id, customToPoint);
     return map;
   }, [locations, osmPlaces, customFromPoint, customToPoint]);
+
+  // Hydrate shared deep-link route (?from=...&to=...&profile=...)
+  useEffect(() => {
+    if (urlHydratedRef.current || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const qFrom = params.get("from");
+    const qTo = params.get("to");
+    const qProfile = params.get("profile") as RouterProfileId | null;
+    if (!qFrom || !qTo) return;
+
+    const fromLoc = allLookup.get(qFrom);
+    const toLoc = allLookup.get(qTo);
+    if (!fromLoc || !toLoc) return;
+
+    urlHydratedRef.current = true;
+    const nextProfile: RouterProfileId =
+      qProfile && ROUTER_PROFILES.includes(qProfile) ? qProfile : profile;
+    setProfile(nextProfile);
+    setFromId(qFrom);
+    setToId(qTo);
+
+    const computed = calculateAccessibleRoute(
+      fromLoc,
+      toLoc,
+      activeBarriers,
+      {
+        profile: nextProfile,
+        avoidSteps,
+        avoidCobblestones,
+        avoidActiveBarriers: avoidBarriers,
+        avoidSteepSlopes,
+      },
+      osmGraph
+    );
+    onRouteChange(computed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allLookup, osmGraph]);
 
   const handleUseMyLocation = (target: "from" | "to") => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -979,21 +1115,51 @@ export function RoutePlannerPanel({
                 </span>
               </div>
 
-              <button
-                type="button"
-                onClick={handleToggleSpeech}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold text-white ${
-                  isSpeaking ? "bg-amber-600" : "bg-[#0F2942] hover:bg-[#008080]"
-                }`}
-              >
-                {isSpeaking ? (
-                  <VolumeX className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Volume2 className="h-4 w-4" aria-hidden="true" />
-                )}
-                <span>{isSpeaking ? copy.stopReadBtn : copy.readRouteBtn}</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleToggleSpeech}
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold text-white ${
+                    isSpeaking ? "bg-amber-600" : "bg-[#0F2942] hover:bg-[#008080]"
+                  }`}
+                >
+                  {isSpeaking ? (
+                    <VolumeX className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Volume2 className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  <span>{isSpeaking ? copy.stopReadBtn : copy.readRouteBtn}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => void handleShareRoute()}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-[#0F2942] bg-white px-3 text-xs font-extrabold text-[#0F2942] hover:bg-slate-100"
+                >
+                  <Share2 className="h-4 w-4" aria-hidden="true" />
+                  <span>{powerCopy.shareRouteBtn}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-slate-300 bg-white px-3 text-xs font-extrabold text-[#0F2942] hover:bg-slate-100"
+                >
+                  <Printer className="h-4 w-4" aria-hidden="true" />
+                  <span>{powerCopy.printRouteBtn}</span>
+                </button>
+              </div>
             </div>
+
+            {shareCopied && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="rounded-lg border border-emerald-700 bg-emerald-100 px-3 py-1.5 text-xs font-extrabold text-emerald-950"
+              >
+                ✓ {powerCopy.shareCopiedNotice}
+              </p>
+            )}
 
             {activeRoute.avoidedBarriers.length > 0 && (
               <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-900">
@@ -1038,8 +1204,36 @@ export function RoutePlannerPanel({
                       <Vibrate className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{copy.hapticsToggle}</span>
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={handleToggleLiveGps}
+                      aria-pressed={liveGpsActive}
+                      className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-extrabold ${
+                        liveGpsActive
+                          ? "border-blue-800 bg-blue-700 text-white"
+                          : "border-[#0F2942] bg-white text-[#0F2942] hover:bg-blue-50"
+                      }`}
+                    >
+                      <Radio className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>
+                        {liveGpsActive
+                          ? powerCopy.liveGpsStop
+                          : powerCopy.liveGpsStart}
+                      </span>
+                    </button>
                   </div>
                 </div>
+
+                {liveGpsInfo && (
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    className="mt-2 rounded-lg border border-blue-700 bg-blue-50 px-3 py-1.5 text-xs font-extrabold text-blue-950"
+                  >
+                    {liveGpsInfo}
+                  </p>
+                )}
 
                 {/* Active Step Phrase with Visual + Haptic Cue (no sound-only info) */}
                 <div

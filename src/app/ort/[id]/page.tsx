@@ -9,10 +9,12 @@ import {
   Footprints,
   Info,
   MapPin,
+  TrainFront,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import type { OsmPoi } from "@/app/api/trier-osm/route";
+import type { TrierTransitStatusResponse } from "@/app/api/trier-transit-status/route";
 import { EntrancePreview } from "@/components/locations/entrance-preview";
 import { FeatureChip } from "@/components/locations/feature-chip";
 import { ScoreBadge } from "@/components/locations/score-badge";
@@ -20,6 +22,7 @@ import { useLocale } from "@/context/locale-context";
 import { useLocations } from "@/context/locations-context";
 import { speakText, stopSpeaking } from "@/data/services/speech-service";
 import { haversineMeters } from "@/domain/services/accessible-router";
+import { POWER_FEATURES_COPY } from "@/i18n/power-features-dict";
 
 export default function LocationDetailPage({
   params,
@@ -27,9 +30,12 @@ export default function LocationDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
+  const powerCopy = POWER_FEATURES_COPY[locale];
   const { getLocationById } = useLocations();
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [transitStatus, setTransitStatus] =
+    useState<TrierTransitStatusResponse | null>(null);
   const [nearbyParking, setNearbyParking] = useState<{
     name: string;
     distanceMeters: number;
@@ -41,6 +47,26 @@ export default function LocationDetailPage({
   useEffect(() => {
     return () => stopSpeaking();
   }, []);
+
+  // Load real DB FaSta / VRT transit status on Trier Hbf / ÖPNV pages
+  useEffect(() => {
+    if (
+      !location ||
+      (location.id !== "trier-hauptbahnhof" && location.category !== "ÖPNV")
+    ) {
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/trier-transit-status")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: TrierTransitStatusResponse | null) => {
+        if (!cancelled && data) setTransitStatus(data);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [location]);
 
   // Lazily check real nearby disabled parking spaces within 350m (never inventing data)
   useEffect(() => {
@@ -422,7 +448,65 @@ export default function LocationDetailPage({
       {/* Interactive 3D & Entrance Preview + Text Alternative */}
       {location.entrancePreview && <EntrancePreview location={location} />}
 
-      {/* Community Notes & Barrier Report CTA */}
+      {/* Public Transit & Live Elevator Status (Trier Hbf / VRT) */}
+      {(location.id === "trier-hauptbahnhof" || location.category === "ÖPNV") &&
+        transitStatus && (
+          <section className="rounded-2xl border-2 border-[#008080] bg-white p-4 shadow-sm sm:p-6">
+            <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#0F2942]">
+              <TrainFront className="h-5 w-5 text-[#008080]" aria-hidden="true" />
+              <span>{powerCopy.transitCardTitle}</span>
+            </h2>
+
+            {transitStatus.liveConfigured && transitStatus.elevators.length > 0 ? (
+              <ul className="mt-3 space-y-2 text-sm">
+                {transitStatus.elevators.map((el) => (
+                  <li
+                    key={el.equipmentnumber}
+                    className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 font-bold ${
+                      el.state === "ACTIVE"
+                        ? "border-emerald-700 bg-emerald-50 text-emerald-950"
+                        : "border-red-700 bg-red-50 text-red-950"
+                    }`}
+                  >
+                    <span>{el.description}</span>
+                    <span className="text-xs font-extrabold">
+                      {el.state === "ACTIVE"
+                        ? `✓ ${powerCopy.transitLiveOk}`
+                        : `✗ ${powerCopy.transitLiveBroken}`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-slate-700">
+                {powerCopy.transitUnconfiguredNote}
+              </p>
+            )}
+
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <a
+                href={transitStatus.officialLinks.dbElevators}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#0F2942] px-4 text-xs font-extrabold text-white hover:bg-[#008080]"
+              >
+                <span>{powerCopy.transitDbLink}</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+              <a
+                href={transitStatus.officialLinks.vrtAccessibility}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-[#0F2942] bg-white px-4 text-xs font-extrabold text-[#0F2942] hover:bg-slate-100"
+              >
+                <span>{powerCopy.transitVrtLink}</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            </div>
+          </section>
+        )}
+
+      {/* Community Notes, Barrier Report & Direct OpenStreetMap Note Export */}
       <section
         id="after-entrance-3d"
         tabIndex={-1}
@@ -435,7 +519,7 @@ export default function LocationDetailPage({
           {location.communityNotes || t.detail.unknownValue}
         </p>
 
-        <div className="mt-5">
+        <div className="mt-5 flex flex-wrap gap-3">
           <Link
             href={`/melden?location=${encodeURIComponent(location.name)}&lat=${location.coordinates.lat}&lng=${location.coordinates.lng}`}
             className="inline-flex min-h-12 items-center gap-2 rounded-xl border-2 border-amber-700 bg-amber-50 px-5 py-2.5 text-sm font-extrabold text-amber-950 transition hover:bg-amber-100"
@@ -443,6 +527,18 @@ export default function LocationDetailPage({
             <AlertTriangle className="h-5 w-5" aria-hidden="true" />
             <span>{t.detail.reportBarrierHere}</span>
           </Link>
+
+          <a
+            href={`https://www.openstreetmap.org/note/new#map=18/${location.coordinates.lat}/${location.coordinates.lng}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={powerCopy.osmNoteHint}
+            className="inline-flex min-h-12 items-center gap-2 rounded-xl border-2 border-[#008080] bg-teal-50 px-5 py-2.5 text-sm font-extrabold text-[#0F2942] transition hover:bg-teal-100"
+          >
+            <MapPin className="h-4 w-4 text-[#008080]" aria-hidden="true" />
+            <span>{powerCopy.osmNoteBtn}</span>
+            <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </a>
         </div>
       </section>
     </div>
