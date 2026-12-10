@@ -66,7 +66,7 @@ const DEMO_SCENES: Record<
       obstacleSummary:
         "Eingangsbereich analysiert: Achten Sie in der Trierer Innenstadt besonders auf Kopfsteinpflaster und eventuelle Eingangsstufen.",
       navigationTip:
-        "Setzen Sie GEMINI_API_KEY in .env.local für echte Echtzeit-Bildanalyse mit Gemini 4 Hydrogen.",
+        "Setzen Sie GEMINI_API_KEY in .env.local für echte Echtzeit-Bildanalyse mit der Gemini Vision API.",
       spokenText:
         "Demo-Modus aktiv. Das Bild wurde erfolgreich empfangen. Für eine Echtzeit-Beschreibung hinterlegen Sie bitte einen Gemini API-Schlüssel.",
     },
@@ -108,7 +108,7 @@ const DEMO_SCENES: Record<
       obstacleSummary:
         "تم استلام الصورة بنجاح. يرجى الانتباه في وسط ترير إلى الحصى القديم والدرجات الصغيرة عند المداخل.",
       navigationTip:
-        "أضف GEMINI_API_KEY في ملف .env.local لتفعيل التحليل الحي عبر Gemini 4 Hydrogen.",
+        "أضف GEMINI_API_KEY في ملف .env.local لتفعيل التحليل الحي عبر Gemini Vision API.",
       spokenText:
         "الوضع التجريبي نشط. تم استلام الصورة بنجاح. لتفعيل الوصف الفوري للعوائق واللوحات يرجى إضافة مفتاح جيميني.",
     },
@@ -150,7 +150,7 @@ const DEMO_SCENES: Record<
       obstacleSummary:
         "Image received. Watch out for historic cobblestones and entrance steps in central Trier.",
       navigationTip:
-        "Add GEMINI_API_KEY to .env.local to enable live Gemini 4 Hydrogen vision analysis.",
+        "Add GEMINI_API_KEY to .env.local to enable live Gemini Vision API analysis.",
       spokenText:
         "Demo mode active. Image received successfully. Add a Gemini API key to enable live obstacle and sign descriptions.",
     },
@@ -192,7 +192,7 @@ const DEMO_SCENES: Record<
       obstacleSummary:
         "Зображення отримано. У центрі Тріра звертайте увагу на бруківку та сходинки біля входів.",
       navigationTip:
-        "Додайте GEMINI_API_KEY у файл .env.local для аналізу зображень у реальному часі через Gemini 4 Hydrogen.",
+        "Додайте GEMINI_API_KEY у файл .env.local для аналізу зображень у реальному часі через Gemini Vision API.",
       spokenText:
         "Демо-режим активний. Зображення успішно отримано. Для реального опису перешкод і знаків додайте ключ Gemini API.",
     },
@@ -387,40 +387,62 @@ Analyze the uploaded image and reply EXCLUSIVELY as a valid JSON object with the
 }`;
 
     let rawText = "";
-    const aiAny = ai as unknown as {
-      interactions?: {
-        create: (args: unknown) => Promise<{ output_text?: string | null }>;
-      };
-      models?: {
-        generateContent: (args: unknown) => Promise<{ text?: string }>;
-      };
-    };
+    let lastModelError: unknown = null;
+    const candidateModels = Array.from(
+      new Set(
+        [
+          process.env.GEMINI_VISION_MODEL?.trim(),
+          "gemini-3.5-flash-lite",
+          "gemini-3.8-flash",
+          "gemini-4-hydrogen",
+        ].filter((m): m is string => Boolean(m))
+      )
+    );
 
-    const parts: unknown[] = [{ type: "text", text: prompt }];
+    const contentParts: unknown[] = [prompt];
     if (base64Clean) {
-      parts.push({ type: "image", data: base64Clean, mime_type: mimeType });
+      contentParts.push({ inlineData: { data: base64Clean, mimeType } });
     }
 
-    if (aiAny.interactions?.create) {
-      const interaction = await aiAny.interactions.create({
-        model: "gemini-4-hydrogen",
-        input: parts,
-      });
-      rawText = interaction.output_text ?? "";
-    } else if (aiAny.models?.generateContent) {
-      const contentParts: unknown[] = [prompt];
-      if (base64Clean) {
-        contentParts.push({ inlineData: { data: base64Clean, mimeType } });
+    for (const modelName of candidateModels) {
+      try {
+        const res = await ai.models.generateContent({
+          model: modelName,
+          contents: contentParts as Parameters<
+            typeof ai.models.generateContent
+          >[0]["contents"],
+        });
+        if (res.text && res.text.trim().length > 0) {
+          rawText = res.text;
+          break;
+        }
+      } catch (modelErr) {
+        lastModelError = modelErr;
+        const msg =
+          modelErr instanceof Error ? modelErr.message : String(modelErr);
+        // Retry next fallback model on high-demand (503) or model deprecation (404)
+        if (
+          msg.includes("503") ||
+          msg.includes("UNAVAILABLE") ||
+          msg.includes("404") ||
+          msg.includes("NOT_FOUND")
+        ) {
+          continue;
+        }
+        throw modelErr;
       }
-      const res = await aiAny.models.generateContent({
-        model: "gemini-4-hydrogen",
-        contents: contentParts,
-      });
-      rawText = res.text ?? "";
     }
 
     if (!rawText) {
-      throw new Error("Empty model response");
+      const msg =
+        lastModelError instanceof Error ? lastModelError.message : "";
+      if (msg.includes("503") || msg.includes("UNAVAILABLE")) {
+        return NextResponse.json(
+          { error: "AI vision service is temporarily overloaded. Please try again shortly." },
+          { status: 503 }
+        );
+      }
+      throw lastModelError ?? new Error("Empty model response");
     }
 
     const parsed = parseStructuredOutput(rawText);

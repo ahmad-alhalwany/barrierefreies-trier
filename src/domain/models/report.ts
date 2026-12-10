@@ -24,6 +24,7 @@ export interface BarrierReport {
   status: "active" | "resolved";
   stillActiveCount?: number;
   isExample?: boolean;
+  persistedTo?: "cloud" | "local_fallback" | "local_only";
 }
 
 export interface NewLocationInput {

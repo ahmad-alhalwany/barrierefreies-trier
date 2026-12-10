@@ -102,4 +102,36 @@ test.describe("Automated WCAG 2.2 AA Accessibility Checks (axe-core)", () => {
       "Accessibility Statement (/barrierefreiheit)"
     );
   });
+
+  test("About, Impressum, and Privacy pages have 0 critical/serious violations", async ({
+    page,
+  }) => {
+    for (const route of ["/ueber", "/impressum", "/datenschutz"]) {
+      await page.goto(route);
+      await page.waitForSelector("h1");
+      await expectNoCriticalOrSeriousViolations(page, `Page (${route})`);
+    }
+  });
+
+  test("Display & Aid menu opens, passes axe-core, and closes cleanly on Escape", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const trigger = page.getByRole("button", { name: /Ansicht & Hilfe/i });
+    await trigger.click();
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("#a11y-toolbar-panel")).toBeVisible();
+    await expectNoCriticalOrSeriousViolations(page, "Display & Aid panel open");
+    await page.keyboard.press("Escape");
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("Report form blocks empty submission with accessible validation alert", async ({
+    page,
+  }) => {
+    await page.goto("/melden");
+    await page.waitForSelector("h1");
+    await page.getByRole("button", { name: /Hindernis.*melden/i }).click();
+    await expect(page.getByRole("alert").first()).toBeVisible();
+  });
 });

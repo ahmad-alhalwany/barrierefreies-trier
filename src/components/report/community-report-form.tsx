@@ -91,6 +91,7 @@ export function CommunityReportForm() {
   const [tab, setTab] = useState<"barrier" | "place">("barrier");
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [cloudWarningMsg, setCloudWarningMsg] = useState<string | null>(null);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   // Barrier form state
@@ -208,11 +209,26 @@ export function CommunityReportForm() {
       return;
     }
 
+    // Duplicate guard: prevent identical active barrier reports
+    const normTitle = titleTrim.toLowerCase();
+    const normLoc = locTrim.toLowerCase();
+    const isDuplicate = barrierReports.some(
+      (r) =>
+        r.status === "active" &&
+        r.title.trim().toLowerCase() === normTitle &&
+        r.locationName.trim().toLowerCase() === normLoc
+    );
+    if (isDuplicate) {
+      setSubmitError(trustCopy.reportDuplicateError);
+      return;
+    }
+
     setFormErrors({});
     setSubmitting(true);
     setSuccessMsg(null);
+    setCloudWarningMsg(null);
     try {
-      await addBarrierReport({
+      const created = await addBarrierReport({
         title: titleTrim.slice(0, 140),
         barrierType,
         severity,
@@ -226,7 +242,13 @@ export function CommunityReportForm() {
       setDescription("");
       setBarrierPhotoDataUrl(null);
       if (barrierPhotoInputRef.current) barrierPhotoInputRef.current.value = "";
-      setSuccessMsg(t.report.successBarrier);
+      if (created.persistedTo === "local_fallback") {
+        setCloudWarningMsg(trustCopy.reportCloudFallbackWarning);
+      } else if (created.persistedTo === "local_only") {
+        setSuccessMsg(`${t.report.successBarrier} ${trustCopy.reportLocalOnlyNote}`);
+      } else {
+        setSuccessMsg(t.report.successBarrier);
+      }
     } catch {
       setSubmitError(trustCopy.reportSubmitError);
     } finally {
@@ -268,8 +290,9 @@ export function CommunityReportForm() {
     setFormErrors({});
     setSubmitting(true);
     setSuccessMsg(null);
+    setCloudWarningMsg(null);
     try {
-      await addLocation({
+      const created = await addLocation({
         name: nameTrim.slice(0, 120),
         category,
         address: addrTrim.slice(0, 180),
@@ -290,7 +313,13 @@ export function CommunityReportForm() {
       setPlaceName("");
       setAddress("");
       setCommunityNotes("");
-      setSuccessMsg(t.report.successPlace);
+      if (created.persistedTo === "local_fallback") {
+        setCloudWarningMsg(trustCopy.reportCloudFallbackWarning);
+      } else if (created.persistedTo === "local_only") {
+        setSuccessMsg(`${t.report.successPlace} ${trustCopy.reportLocalOnlyNote}`);
+      } else {
+        setSuccessMsg(t.report.successPlace);
+      }
     } catch {
       setSubmitError(trustCopy.reportSubmitError);
     } finally {
@@ -380,6 +409,17 @@ export function CommunityReportForm() {
           >
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <span>{submitError}</span>
+          </div>
+        )}
+
+        {cloudWarningMsg && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-5 flex items-start gap-3 rounded-xl border-2 border-amber-700 bg-amber-50 p-4 text-sm font-bold text-amber-950"
+          >
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>{cloudWarningMsg}</span>
           </div>
         )}
 

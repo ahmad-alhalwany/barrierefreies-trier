@@ -157,24 +157,30 @@ class HybridAccessibilityRepository implements AccessibilityRepository {
     const newLocation = buildLocationFromInput(tempId, input);
     const db = getFirebaseDb();
 
+    let cloudFailed = false;
     if (db) {
       try {
         const uid = await ensureAnonymousAuth();
         const payload = { ...newLocation };
         delete (payload as Partial<TrierLocation>).id;
+        delete (payload as Partial<TrierLocation>).persistedTo;
         const docRef = await addDoc(collection(db, "locations"), {
           ...payload,
           createdBy: uid ?? "anonymous",
         });
-        return { ...newLocation, id: docRef.id };
+        return { ...newLocation, id: docRef.id, persistedTo: "cloud" };
       } catch {
-        // Fallback to local persistence
+        cloudFailed = true;
       }
     }
 
+    const persisted: TrierLocation = {
+      ...newLocation,
+      persistedTo: cloudFailed ? "local_fallback" : "local_only",
+    };
     const existing = safeReadLocal<TrierLocation[]>(LOCAL_LOCATIONS_KEY, []);
-    safeWriteLocal(LOCAL_LOCATIONS_KEY, [newLocation, ...existing]);
-    return newLocation;
+    safeWriteLocal(LOCAL_LOCATIONS_KEY, [persisted, ...existing]);
+    return persisted;
   }
 
   async getBarrierReports(): Promise<BarrierReport[]> {
@@ -238,6 +244,7 @@ class HybridAccessibilityRepository implements AccessibilityRepository {
     };
 
     const db = getFirebaseDb();
+    let cloudFailed = false;
     if (db) {
       try {
         const uid = await ensureAnonymousAuth();
@@ -276,15 +283,20 @@ class HybridAccessibilityRepository implements AccessibilityRepository {
           ...newReport,
           id: docRef.id,
           photoUrl: uploadedPhotoUrl,
+          persistedTo: "cloud",
         };
       } catch {
-        // Fallback to local
+        cloudFailed = true;
       }
     }
 
+    const persisted: BarrierReport = {
+      ...newReport,
+      persistedTo: cloudFailed ? "local_fallback" : "local_only",
+    };
     const existing = safeReadLocal<BarrierReport[]>(LOCAL_REPORTS_KEY, []);
-    safeWriteLocal(LOCAL_REPORTS_KEY, [newReport, ...existing]);
-    return newReport;
+    safeWriteLocal(LOCAL_REPORTS_KEY, [persisted, ...existing]);
+    return persisted;
   }
 }
 

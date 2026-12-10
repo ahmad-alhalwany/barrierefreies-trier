@@ -33,7 +33,7 @@ export const A11Y_STATEMENT_COPY: Record<Locale, A11yStatementCopy> = {
     standardLabel: "Zielstandard",
     standardValue: "WCAG 2.2 Konformitätsstufe AA & BITV 2.0",
     dateLabel: "Stand",
-    dateValue: "Stand: 09.12.2026",
+    dateValue: "Stand: 10.12.2026",
     intro:
       "Das Projekt „Barrierefreies Trier“ verfolgt das Ziel, diese Web-Anwendung für möglichst viele Menschen mit Behinderungen und ältere Menschen zugänglich zu gestalten. Maßstab unserer Entwicklung sind die Web Content Accessibility Guidelines (WCAG 2.2 AA) sowie die BITV 2.0.",
     implementedTitle: "Was bereits umgesetzt wurde",
@@ -51,7 +51,7 @@ export const A11Y_STATEMENT_COPY: Record<Locale, A11yStatementCopy> = {
       "Deutsche Gebärdensprache (DGS): Es liegen noch keine geprüften DGS-Videos vor. Ein technischer Platzhalter ist vorbereitet.",
       "Interaktive Karten & 3D-Ansichten: Die 2D-Leaflet-Karte, das 3D-Stadtmodell (MapLibre) und die 3D-Eingangsvorschau (Three.js) sind visuell-grafische Canvas-/Karten-Komponenten. Als Alternative stehen die durchsuchbare Ortsliste, die Routen-Textliste und strukturierte Eingangsbeschreibungen bereit.",
       "Live-Untertitel (SpeechRecognition): Die Erkennungsqualität und Verfügbarkeit hängen vom verwendeten Browser ab (z. B. fehlende Unterstützung in Firefox). Als Alternative steht der Tipp- und Gesprächsmodus bereit.",
-      "Datenqualität: OpenStreetMap-Daten und die 6 Detailprofile (Beispieldaten) sind nicht vollständig vor Ort geprüft; fehlende Angaben werden offen als „unbekannt“ gekennzeichnet.",
+      "Datenqualität: OpenStreetMap-Daten und die 12 Detailprofile (Beispieldaten) sind nicht vollständig vor Ort geprüft; fehlende Angaben werden offen als „unbekannt“ gekennzeichnet.",
       "Screenreader-Tests: Automatisierte axe-core-Prüfungen laufen regelmäßig; umfassende manuelle Praxistests mit NVDA, VoiceOver und TalkBack auf allen Geräten sind noch nicht vollständig abgeschlossen.",
     ],
     testingTitle: "Bewertungsmethode",
@@ -71,7 +71,7 @@ export const A11Y_STATEMENT_COPY: Record<Locale, A11yStatementCopy> = {
     standardLabel: "Target standard",
     standardValue: "WCAG 2.2 Level AA & German BITV 2.0",
     dateLabel: "Last updated",
-    dateValue: "As of: 2026-12-09",
+    dateValue: "As of: 2026-12-10",
     intro:
       "“Barrierefreies Trier” aims to make this web application as accessible as possible for people with disabilities and older adults. Our development target is WCAG 2.2 Level AA and BITV 2.0.",
     implementedTitle: "What is already implemented",
@@ -89,7 +89,7 @@ export const A11Y_STATEMENT_COPY: Record<Locale, A11yStatementCopy> = {
       "German Sign Language (DGS): Verified DGS videos are not yet available. A technical video slot is prepared on key pages.",
       "Interactive maps & 3D views: The 2D Leaflet map, 3D city model (MapLibre), and 3D entrance previews (Three.js) are visual canvas/map widgets. Equivalent text alternatives (place list, step-by-step route text, entrance text descriptions) are provided.",
       "Live captions (SpeechRecognition): Availability and accuracy depend on the browser (e.g. not supported in Firefox). The typing/conversation mode is offered as a fallback.",
-      "Data completeness: OpenStreetMap entries and the 6 example detail profiles are not verified on site; missing fields are marked as “unknown”.",
+      "Data completeness: OpenStreetMap entries and the 12 example detail profiles are not verified on site; missing fields are marked as “unknown”.",
       "Screen reader testing: Automated axe-core checks run regularly; full real-device testing with NVDA, VoiceOver, and TalkBack is still ongoing.",
     ],
     testingTitle: "Assessment method",
@@ -109,7 +109,7 @@ export const A11Y_STATEMENT_COPY: Record<Locale, A11yStatementCopy> = {
     standardLabel: "المعيار المستهدف",
     standardValue: "WCAG 2.2 AA و BITV 2.0",
     dateLabel: "تاريخ التحديث",
-    dateValue: "التاريخ: 09.12.2026",
+    dateValue: "التاريخ: 10.12.2026",
     intro:
       "يسعى مشروع «Barrierefreies Trier» إلى جعل هذا التطبيق متاحاً بأفضل شكل ممكن للأشخاص ذوي الإعاقة وكبار السن، وفقاً لإرشادات WCAG 2.2 AA ومعيار BITV 2.0 الألماني.",
     implementedTitle: "ما تم تنفيذه بالفعل",
@@ -147,7 +147,7 @@ export const A11Y_STATEMENT_COPY: Record<Locale, A11yStatementCopy> = {
     standardLabel: "Цільовий стандарт",
     standardValue: "WCAG 2.2 рівень AA та BITV 2.0",
     dateLabel: "Станом на",
-    dateValue: "Станом на: 09.12.2026",
+    dateValue: "Станом на: 10.12.2026",
     intro:
       "Проєкт «Barrierefreies Trier» прагне зробити цей вебзастосунок максимально доступним для людей з інвалідністю та людей старшого віку відповідно до WCAG 2.2 AA і BITV 2.0.",
     implementedTitle: "Що вже реалізовано",

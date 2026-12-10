@@ -267,6 +267,7 @@ export function LocationCard({
         <ScoreBadge
           score={location.accessibilityScore}
           label={t.home.scoreLabel}
+          isExample={location.dataSource !== "osm" && !location.isCommunityAdded}
         />
       </div>
 

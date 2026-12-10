@@ -9,30 +9,30 @@
 
 **Barrierefreies Trier** ist eine ehrenamtliche Open-Source-Initiative für Menschen mit Behinderungen sowie Seniorinnen und Senioren in der ältesten Stadt Deutschlands.
 
-Historisches Kopfsteinpflaster, denkmalgeschützte Eingänge und temporäre Baustellen machen den Alltag in Trier oft unvorhersehbar. Diese Web-App bündelt verlässliche Zugänglichkeitsdaten, interaktive 3D-Eingangsvorschauen, eine KI-gestützte Sehhilfe mit deutscher Sprachausgabe sowie Community-Meldungen — **kostenlos, werbefrei und ohne kommerzielle Karten-API-Schlüssel**.
+Historisches Kopfsteinpflaster, denkmalgeschützte Eingänge und temporäre Baustellen machen den Alltag in Trier oft unvorhersehbar. Diese Web-App bündelt offene OpenStreetMap-Daten, 12 Beispiel-Detailprofile mit echten Fotos & 3D-Eingangsvorschauen, eine KI-gestützte Sehhilfe mit Sprachausgabe sowie Community-Meldungen — **kostenlos, werbefrei, unabhängig von der Stadt Trier und ohne kommerzielle Karten-API-Schlüssel**.
 
-### Kernfunktionen (MVP)
+### Kernfunktionen
 1. **Interaktive Barrierefreiheits-Karte & Liste (`/`):**
-   - OpenStreetMap via **Leaflet** (zentriert auf Trier: `49.7596° N, 6.6441° E`).
-   - 6 realitätsnah vorbefüllte Trierer Schlüsselorte: *Porta Nigra*, *Rathaus Trier*, *Ausländerbehörde Trier*, *Trier Hauptbahnhof*, *Universität Trier* und *Klinikum Mutterhaus*.
-   - Barrierearme Filter-Chips (orientiert an WCAG 2.1 AA): **Alle**, **Rollstuhlgerecht**, **Aufzug**, **Blindenfreundlich** + Volltextsuche.
-   - Farbcodierte Bewertungs-Badges (1–5) sowie Bodenbelags-Hinweise (z. B. *Glatt / Asphalt* vs. *Kopfsteinpflaster*).
-2. **Ortsdetails & Interaktive 3D-Eingangsvorschau (`/ort/[id]`):**
-   - Klare Checkliste (Grün/Bernstein/Rot) für Rampe, Aufzug, barrierefreies WC und Blindenleitsystem.
-   - Interaktives, drehbares **3D-Eingangsmodell** mit anklickbaren Barrieren-Hotspots (Stufenanzahl, Rampensteigung, Türbreite, Bodenbelag) sowie Ansichten-Galerie.
-   - Vorlesefunktion per **Web Speech API**.
-3. **KI-Sehhilfe & Vorlese-Assistent (`/sehhilfe`):**
-   - Hochkontrast-Ansicht mit großer Kamera-/Upload-Schaltfläche für Straßenschilder, Behörden-Aushänge oder Hauseingänge.
-   - Serverseitige Analyse über **Gemini Vision API** (`@google/genai` / `gemini-4-hydrogen`) mit automatischem Offline-Demo-Fallback, falls kein `GEMINI_API_KEY` gesetzt ist.
-   - Deutsche Sprachausgabe (`de-DE`) mit einstellbarer Sprechgeschwindigkeit.
+   - OpenStreetMap via **Leaflet** & **MapLibre 3D** (zentriert auf Trier: `49.7596° N, 6.6441° E`).
+   - Über 1.370 echte OpenStreetMap-Orte (`wheelchair=*`, ODbL) plus **12 Beispiel-Detailprofile** (*Porta Nigra*, *Rathaus Trier*, *Ausländerbehörde Trier*, *Trier Hauptbahnhof*, *Universität Trier*, *Klinikum Mutterhaus*, *Dom*, *Konstantinbasilika*, *Hauptmarkt*, *Kaiserthermen*, *Kurfürstliches Palais*, *Römerbrücke* — offen als Beispieldaten gekennzeichnet, nicht vor Ort geprüft).
+   - Barrierearme Filter-Chips (orientiert an WCAG 2.2 AA & BITV 2.0): **Alle**, **Rollstuhlgerecht**, **Aufzug**, **Barrierefreies WC**, **Automatische Tür**, **Blindenfreundlich** + Volltextsuche.
+   - Bewertungs-Badges mit Symbol, Text und klarer Kennzeichnung für Beispieldaten (`Beispiel: 5/5`) sowie Bodenbelags-Hinweise (z. B. *Glatt / Asphalt* vs. *Kopfsteinpflaster*).
+2. **Ortsdetails, Echte Fotos & 3D-Ansicht (`/ort/[id]`):**
+   - Klare Checkliste mit Symbol + Status + Screenreader-Text (`vorhanden` / `nicht vorhanden` / `unbekannt`) und transparenter Quellenangabe (`OpenStreetMap` vs. `Beispieldaten`).
+   - Echte Wikimedia-Commons-Fotos + 360°-Links (Google Street View / Mapillary), echtes OpenStreetMap-3D-Gebäude (`MapLibre GL`) sowie schematisches 3D-Eingangsmodell mit Textalternative.
+   - Optionale Live-Aufzugsdaten für `Trier Hbf` (DB FaSta Station `6264`) sowie Vorlesefunktion per **Web Speech API**.
+3. **KI-Sehhilfe, Live-Untertitel & AAC (`/sehhilfe`):**
+   - Hochkontrast-Ansicht mit großer Kamera-/Upload-Schaltfläche für Straßenschilder, Behörden-Aushänge oder Hauseingänge (explizite Einwilligung vor Upload, keine dauerhafte Bildspeicherung, klarer Sicherheitshinweis).
+   - Serverseitige Analyse über **Gemini Vision API** (`@google/genai` mit automatischem Modell-Fallback und Rate-Limiting) sowie Offline-Demo-Szenen ohne API-Schlüssel.
+   - Live-Untertitel mit Gesprächsmodus, AAC-Kommunikationstafel (offline-fähig) und Notfall-Info-Seite (`/notfall`, 112 / 110 / nora).
 4. **Community-Meldungen (`/melden`):**
-   - Neuen barrierefreien Ort in Trier anlegen oder temporäres Hindernis (Baustelle, defekter Aufzug, blockierter Gehweg) melden.
-   - Synchronisiert automatisch mit **Firebase Firestore** (und funktioniert im Offline-/Lokalmodus nahtlos über `localStorage`).
-5. **Barrierefreiheit & Mehrsprachigkeit (orientiert an den WCAG 2.1 AA-Richtlinien / built along WCAG 2.1 AA guidelines):**
+   - Neuen barrierefreien Ort in Trier anlegen oder temporäres Hindernis (Baustelle, defekter Aufzug, blockierter Gehweg) inkl. optionalem Foto melden.
+   - Synchronisiert mit **Firebase Firestore** (mit ehrlicher Statusanzeige bei Cloud-Ausfall / lokalem Fallback, Duplikat-Schutz und 15s Cooldown).
+5. **Barrierefreiheit & Mehrsprachigkeit (orientiert an WCAG 2.2 AA & BITV 2.0):**
    - Standardsprache **Deutsch (`de-DE`)**, umschaltbar auf **Arabisch (`ar`, inkl. vollem RTL-Layout)**, **Englisch (`en`)** und **Ukrainisch (`uk`)**.
-   - Große Tippflächen (`>= 48×48 px`), Tastatur-Skip-Link, skalierbare Schriftgröße (`A / A+ / A++`) und optionaler **Hochkontrast-Modus**.
-6. **Über das Projekt (`/ueber`):**
-   - Transparente Darstellung der ehrenamtlichen, offenen Civic-Tech-Mission.
+   - Große Tippflächen (`>= 44×44 px`), Tastatur-Skip-Links, skalierbare Schriftgröße bis **200 %**, **Hochkontrast-Modus**, **Dunkelmodus**, **Einfache Sprache** und **Ruhiger Modus**.
+6. **Transparenz & Rechtliches (`/ueber`, `/barrierefreiheit`, `/impressum`, `/datenschutz`):**
+   - Unabhängige ehrenamtliche Initiative (kein offizielles Angebot der Stadt Trier), ehrliche Erklärung zur Barrierefreiheit (`teilweise erfüllt`).
 
 ---
 
@@ -47,28 +47,31 @@ barrierefreies-trier/
 ├── public/
 │   ├── manifest.webmanifest          # Installable PWA manifest
 │   ├── sw.js                         # Offline-capable service worker
-│   └── icons/                        # High-contrast SVG icons
+│   └── icons/                        # High-contrast PNG (192/512/180) & SVG icons
 ├── src/
 │   ├── domain/                       # Pure TypeScript domain models & repository interface
 │   │   ├── models/                   # TrierLocation, BarrierReport, NewLocationInput
 │   │   └── repositories/             # AccessibilityRepository contract
 │   ├── data/                         # Infrastructure & external integrations
-│   │   ├── seed/                     # 6 pre-seeded key Trier locations + active alerts
+│   │   ├── seed/                     # 12 pre-seeded example Trier detail profiles + demo alerts
 │   │   ├── firebase/                 # Hybrid Firestore + localStorage fallback repository
-│   │   └── services/                 # Web Speech API (de-DE / ar-SA / en-US)
-│   ├── i18n/                         # German (default), Arabic (RTL), and English dictionaries
+│   │   └── services/                 # Web Speech API (de-DE / ar-SA / en-US / uk-UA)
+│   ├── i18n/                         # German (default), Arabic (RTL), English, Ukrainian dictionaries
 │   ├── context/                      # Locale, WCAG Accessibility, and Locations state
-│   ├── components/                   # Leaflet map, 3D entrance preview, AI assistant, forms
-│   └── app/                          # Next.js App Router pages & /api/vision route handler
-└── firestore.rules                   # Schema-validated Cloud Firestore Security Rules
+│   ├── components/                   # Leaflet/MapLibre maps, 3D previews, AI assistant, forms
+│   └── app/                          # Next.js App Router pages & hardened API route handlers
+├── docs/                             # Manual accessibility & community testing checklists
+├── firestore.rules                   # Schema-validated Cloud Firestore Security Rules
+└── storage.rules                     # Authenticated <=4MB image-only Storage Security Rules
 ```
 
 ### Tech Stack
 - **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4
-- **Maps:** Leaflet + React-Leaflet + OpenStreetMap (zero paid API keys required)
-- **Backend / Sync:** Firebase (Cloud Firestore, Anonymous Auth, Storage) with automatic local fallback
-- **AI Visual & Voice Assistant:** `@google/genai` (`gemini-4-hydrogen`) + Browser Web Speech API (`de-DE`)
-- **PWA:** Web App Manifest + Service Worker
+- **Maps:** Leaflet + React-Leaflet + MapLibre GL + OpenStreetMap / OpenFreeMap (zero paid map API keys)
+- **Backend / Sync:** Firebase (Cloud Firestore, Anonymous Auth, optional Storage) with honest local fallback
+- **AI Visual & Voice Assistant:** `@google/genai` (Gemini Vision API with automatic model fallback) + Browser Web Speech API
+- **Transit (optional):** Deutsche Bahn FaSta API v2 (Station `6264` Trier Hbf live elevators)
+- **PWA:** Web App Manifest (PNG + SVG icons) + Service Worker
 
 ---
 

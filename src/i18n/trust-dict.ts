@@ -24,6 +24,9 @@ export interface TrustCopy {
   reportPhotoHint: string;
   reportPhotoRemove: string;
   reportPhotoAlt: string;
+  reportDuplicateError: string;
+  reportCloudFallbackWarning: string;
+  reportLocalOnlyNote: string;
 }
 
 export const TRUST_COPY: Record<Locale, TrustCopy> = {
@@ -65,6 +68,12 @@ export const TRUST_COPY: Record<Locale, TrustCopy> = {
       "JPEG, PNG oder WebP, max. 4 MB. Bitte fotografieren Sie keine Gesichter oder Kfz-Kennzeichen.",
     reportPhotoRemove: "Foto entfernen",
     reportPhotoAlt: "Foto zum gemeldeten Hindernis",
+    reportDuplicateError:
+      "Eine aktive Meldung mit demselben Titel und Ort existiert bereits. Bitte bestätigen Sie stattdessen die bestehende Meldung unten.",
+    reportCloudFallbackWarning:
+      "Die Cloud-Datenbank (Firebase) war momentan nicht erreichbar. Ihr Eintrag wurde nur lokal in diesem Browser zwischengespeichert und noch nicht öffentlich veröffentlicht.",
+    reportLocalOnlyNote:
+      "(Lokal im Browser gespeichert – keine Cloud-Datenbank konfiguriert.)",
   },
   en: {
     routeDisclaimerTitle: "Route reliability notice",
@@ -104,6 +113,12 @@ export const TRUST_COPY: Record<Locale, TrustCopy> = {
       "JPEG, PNG, or WebP, max 4 MB. Please avoid capturing faces or license plates.",
     reportPhotoRemove: "Remove photo",
     reportPhotoAlt: "Photo of the reported barrier",
+    reportDuplicateError:
+      "An active report with the same title and location already exists. Please confirm the existing report below instead.",
+    reportCloudFallbackWarning:
+      "The cloud database (Firebase) could not be reached. Your entry was saved locally in this browser only and has not been published publicly.",
+    reportLocalOnlyNote:
+      "(Saved locally in this browser — no cloud database configured.)",
   },
   ar: {
     routeDisclaimerTitle: "ملاحظة حول موثوقية المسار",
@@ -142,6 +157,12 @@ export const TRUST_COPY: Record<Locale, TrustCopy> = {
       "صيغة JPEG أو PNG أو WebP بحد أقصى 4 ميغابايت. يرجى عدم تصوير وجوه الأشخاص أو لوحات السيارات.",
     reportPhotoRemove: "إزالة الصورة",
     reportPhotoAlt: "صورة العائق المُبلَّغ عنه",
+    reportDuplicateError:
+      "يوجد بالفعل بلاغ نشط بنفس العنوان والمكان. يرجى تأكيد البلاغ الموجود في القائمة أدناه بدل التكرار.",
+    reportCloudFallbackWarning:
+      "تعذّر الوصول إلى قاعدة البيانات السحابية (Firebase) حالياً. تم حفظ البلاغ محلياً في هذا المتصفح فقط ولم يُنشر للعامة بعد.",
+    reportLocalOnlyNote:
+      "(تم الحفظ محلياً في هذا المتصفح — قاعدة البيانات السحابية غير مفعّلة.)",
   },
   uk: {
     routeDisclaimerTitle: "Примітка щодо надійності маршруту",
@@ -180,5 +201,11 @@ export const TRUST_COPY: Record<Locale, TrustCopy> = {
       "JPEG, PNG або WebP, макс. 4 МБ. Будь ласка, не фотографуйте обличчя чи номерні знаки.",
     reportPhotoRemove: "Видалити фото",
     reportPhotoAlt: "Фото повідомленої перешкоди",
+    reportDuplicateError:
+      "Активне повідомлення з такою ж назвою та місцем уже існує. Підтвердьте наявне повідомлення нижче.",
+    reportCloudFallbackWarning:
+      "Хмарна база даних (Firebase) зараз недоступна. Запис збережено лише локально в цьому браузері й ще не опубліковано публічно.",
+    reportLocalOnlyNote:
+      "(Збережено локально в цьому браузері — хмарна база даних не налаштована.)",
   },
 };

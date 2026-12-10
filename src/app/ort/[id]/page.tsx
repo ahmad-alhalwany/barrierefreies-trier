@@ -384,6 +384,7 @@ export default function LocationDetailPage({
           <ScoreBadge
             score={location.accessibilityScore}
             label={t.home.scoreLabel}
+            isExample={!isOsm && !location.isCommunityAdded}
           />
         </div>
 

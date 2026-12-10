@@ -110,6 +110,7 @@ export interface TrierLocation {
   entrancePreview?: EntrancePreviewData;
   updatedAt: string;
   isCommunityAdded?: boolean;
+  persistedTo?: "cloud" | "local_fallback" | "local_only";
   dataSource?: PlaceDataSource;
   osmMeta?: OsmPlaceMetadata;
 }
