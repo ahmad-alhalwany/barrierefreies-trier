@@ -233,8 +233,8 @@ export function LocationCard({
           : "border-slate-300 hover:border-[#0F2942]"
       }`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-col items-start gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+        <div className="w-full min-w-0 sm:flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-[#0F2942]">
               {t.categories[location.category]}
@@ -267,7 +267,10 @@ export function LocationCard({
         <ScoreBadge
           score={location.accessibilityScore}
           label={t.home.scoreLabel}
-          isExample={location.dataSource !== "osm" && !location.isCommunityAdded}
+          isExample={
+            location.dataSource !== "osm" && !location.isCommunityAdded
+          }
+          isCommunity={Boolean(location.isCommunityAdded)}
         />
       </div>
 

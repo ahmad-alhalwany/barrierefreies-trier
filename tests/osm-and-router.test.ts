@@ -209,11 +209,27 @@ describe("computeEdgeAccessibilityWeight", () => {
 
     expect(smooth.cost).toBe(100);
     expect(smooth.isRoughSurface).toBe(false);
+    expect(smooth.isConfirmedSmooth).toBe(true);
+    expect(smooth.surfaceUnknown).toBe(false);
 
     expect(cobble.isRoughSurface).toBe(true);
     expect(cobble.cost).toBeGreaterThan(400);
     expect(sett.cost).toBeGreaterThan(400);
     expect(gravel.cost).toBeGreaterThan(400);
+  });
+
+  it("does not treat missing surface or incline tags as confirmed accessible", () => {
+    const unknown = computeEdgeAccessibilityWeight(
+      100,
+      { highway: "footway" },
+      defaultOpts
+    );
+    expect(unknown.surfaceUnknown).toBe(true);
+    expect(unknown.inclineUnknown).toBe(true);
+    expect(unknown.isConfirmedSmooth).toBe(false);
+    expect(unknown.impassable).toBe(false);
+    // Unknown is traversable but not claimed as smooth/flat
+    expect(unknown.slopePercent).toBe(0);
   });
 
   it("marks highway=steps and wheelchair=no as impassable", () => {
@@ -395,10 +411,78 @@ describe("runAccessibleDijkstra", () => {
     expect(route).not.toBeNull();
     expect(route?.totalDistanceMeters).toBe(340);
     expect(route?.smoothPercentage).toBe(100);
+    expect(route?.unknownSurfacePercentage).toBe(0);
+    expect(route?.hasSignificantDataGaps).toBe(false);
     expect(route?.steps.map((s) => s.streetName)).toEqual([
       "Glatter Asphaltweg Nord",
       "Glatter Asphaltweg Ost",
     ]);
+  });
+
+  it("reports significant data gaps when surface tags are missing along the path", () => {
+    const sparseGraph: StreetGraph = {
+      nodes: [
+        { id: "A", lat: 49.76, lng: 6.64 },
+        { id: "B", lat: 49.761, lng: 6.641 },
+      ],
+      edges: [
+        {
+          from: "A",
+          to: "B",
+          name: "Unbekannter Weg",
+          dist: 200,
+          tags: { highway: "footway" },
+        },
+      ],
+    };
+
+    const route = runAccessibleDijkstra(
+      sparseGraph,
+      { lat: 49.76, lng: 6.64 },
+      { lat: 49.761, lng: 6.641 },
+      [],
+      { avoidCobblestones: true, avoidActiveBarriers: true },
+      { fromId: "A", toId: "B" }
+    );
+
+    expect(route).not.toBeNull();
+    expect(route!.smoothPercentage).toBe(0);
+    expect(route!.unknownSurfacePercentage).toBe(100);
+    expect(route!.unknownInclinePercentage).toBe(100);
+    expect(route!.hasSignificantDataGaps).toBe(true);
+  });
+
+  it("does not flag significant gaps solely because incline tags are missing", () => {
+    const asphaltOnly: StreetGraph = {
+      nodes: [
+        { id: "A", lat: 49.76, lng: 6.64 },
+        { id: "B", lat: 49.761, lng: 6.641 },
+      ],
+      edges: [
+        {
+          from: "A",
+          to: "B",
+          name: "Asphalt ohne Steigungstag",
+          dist: 200,
+          tags: { highway: "footway", surface: "asphalt" },
+        },
+      ],
+    };
+
+    const route = runAccessibleDijkstra(
+      asphaltOnly,
+      { lat: 49.76, lng: 6.64 },
+      { lat: 49.761, lng: 6.641 },
+      [],
+      { avoidCobblestones: true, avoidActiveBarriers: true },
+      { fromId: "A", toId: "B" }
+    );
+
+    expect(route).not.toBeNull();
+    expect(route!.smoothPercentage).toBe(100);
+    expect(route!.unknownSurfacePercentage).toBe(0);
+    expect(route!.unknownInclinePercentage).toBe(100);
+    expect(route!.hasSignificantDataGaps).toBe(false);
   });
 
   it("computes a real street route from Porta Nigra to Trier Hauptbahnhof on the generated OSM graph", () => {

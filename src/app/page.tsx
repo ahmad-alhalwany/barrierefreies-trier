@@ -226,7 +226,7 @@ export default function HomePage() {
 
           <div
             role="group"
-            aria-label="Ansichtsmodus"
+            aria-label={t.home.viewModeGroupLabel}
             className="grid w-full grid-cols-2 gap-1 rounded-xl border-2 border-[#0F2942] bg-slate-50 p-1 sm:grid-cols-4 xl:inline-flex xl:w-auto"
           >
             {(
@@ -451,6 +451,36 @@ export default function HomePage() {
           </span>
         </div>
       </div>
+
+      {/* Keep skip-link targets (#map-section / #places-list) always in the DOM */}
+      {viewMode === "list" && (
+        <div id="map-section" tabIndex={-1} className="sr-only focus:not-sr-only focus:rounded-xl focus:border-2 focus:border-[#0F2942] focus:bg-white focus:p-3">
+          <p className="text-sm font-bold text-[#0F2942]">
+            {t.home.viewModeMapHint}
+          </p>
+          <button
+            type="button"
+            className="mt-2 inline-flex min-h-11 items-center rounded-xl bg-[#0F2942] px-4 text-sm font-extrabold text-white"
+            onClick={() => setViewMode("map")}
+          >
+            {t.home.viewMap}
+          </button>
+        </div>
+      )}
+      {(viewMode === "map" || viewMode === "city3d") && (
+        <div id="places-list" tabIndex={-1} className="sr-only focus:not-sr-only focus:rounded-xl focus:border-2 focus:border-[#0F2942] focus:bg-white focus:p-3">
+          <p className="text-sm font-bold text-[#0F2942]">
+            {t.home.viewModeListHint}
+          </p>
+          <button
+            type="button"
+            className="mt-2 inline-flex min-h-11 items-center rounded-xl bg-[#0F2942] px-4 text-sm font-extrabold text-white"
+            onClick={() => setViewMode("list")}
+          >
+            {t.home.viewList}
+          </button>
+        </div>
+      )}
 
       {/* Main Split / Map / 3D City / List Content */}
       {viewMode === "city3d" ? (

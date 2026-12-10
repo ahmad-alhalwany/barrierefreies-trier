@@ -52,6 +52,7 @@ const CATEGORIES: LocationCategory[] = [
   "Kultur",
   "ÖPNV",
   "Bildung",
+  "Alltag & Handel",
 ];
 
 const PAVEMENT_OPTIONS: PavementType[] = [
@@ -242,12 +243,25 @@ export function CommunityReportForm() {
       setDescription("");
       setBarrierPhotoDataUrl(null);
       if (barrierPhotoInputRef.current) barrierPhotoInputRef.current.value = "";
+      const photoNote =
+        created.photoUploadStatus === "upload_failed"
+          ? trustCopy.reportPhotoUploadFailed
+          : created.photoUploadStatus === "preview_only"
+            ? trustCopy.reportPhotoLocalPreviewOnly
+            : null;
+
       if (created.persistedTo === "local_fallback") {
-        setCloudWarningMsg(trustCopy.reportCloudFallbackWarning);
+        setCloudWarningMsg(
+          photoNote
+            ? `${trustCopy.reportCloudFallbackWarning} ${photoNote}`
+            : trustCopy.reportCloudFallbackWarning
+        );
       } else if (created.persistedTo === "local_only") {
         setSuccessMsg(`${t.report.successBarrier} ${trustCopy.reportLocalOnlyNote}`);
+        if (photoNote) setCloudWarningMsg(photoNote);
       } else {
         setSuccessMsg(t.report.successBarrier);
+        if (photoNote) setCloudWarningMsg(photoNote);
       }
     } catch {
       setSubmitError(trustCopy.reportSubmitError);

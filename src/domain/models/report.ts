@@ -20,6 +20,15 @@ export interface BarrierReport {
   description: string;
   photoUrl?: string;
   photoDataUrl?: string;
+  /**
+   * Honest photo persistence status for Spark-plan / Storage-unavailable cases.
+   * Distinguishes local preview from a successful cloud upload.
+   */
+  photoUploadStatus?:
+    | "uploaded"
+    | "preview_only"
+    | "upload_failed"
+    | "none";
   reportedAt: string;
   status: "active" | "resolved";
   stillActiveCount?: number;

@@ -8,6 +8,8 @@ interface ScoreBadgeProps {
   label?: string;
   /** Marks fictional/demonstration ratings explicitly right next to the score */
   isExample?: boolean;
+  /** Marks user-submitted community ratings as unverified (not official) */
+  isCommunity?: boolean;
 }
 
 const STATUS_LABELS = {
@@ -17,6 +19,8 @@ const STATUS_LABELS = {
     barrier: "Barrieren vorhanden",
     outOf: "von 5",
     exampleLabel: "Beispielbewertung – nicht verifiziert",
+    communityLabel: "Community-Bewertung – nicht geprüft",
+    scoreFallback: "Bewertung",
   },
   en: {
     good: "Good accessibility",
@@ -24,6 +28,8 @@ const STATUS_LABELS = {
     barrier: "Barriers present",
     outOf: "of 5",
     exampleLabel: "Example rating – unverified",
+    communityLabel: "Community rating – unverified",
+    scoreFallback: "Rating",
   },
   ar: {
     good: "وصول جيد",
@@ -31,6 +37,8 @@ const STATUS_LABELS = {
     barrier: "توجد عوائق",
     outOf: "من 5",
     exampleLabel: "تقييم تجريبي – غير موثّق",
+    communityLabel: "تقييم مجتمعي – غير مفحوص",
+    scoreFallback: "التقييم",
   },
   uk: {
     good: "Добра доступність",
@@ -38,10 +46,17 @@ const STATUS_LABELS = {
     barrier: "Є перешкоди",
     outOf: "з 5",
     exampleLabel: "Приклад оцінки – не перевірено",
+    communityLabel: "Оцінка спільноти – не перевірено",
+    scoreFallback: "Оцінка",
   },
 } as const;
 
-export function ScoreBadge({ score, label, isExample = false }: ScoreBadgeProps) {
+export function ScoreBadge({
+  score,
+  label,
+  isExample = false,
+  isCommunity = false,
+}: ScoreBadgeProps) {
   const { locale } = useLocale();
   const copy = STATUS_LABELS[locale];
 
@@ -65,17 +80,22 @@ export function ScoreBadge({ score, label, isExample = false }: ScoreBadgeProps)
           };
 
   const Icon = tier.Icon;
-  const exampleNote = isExample ? ` (${copy.exampleLabel})` : "";
+  const provenanceLabel = isExample
+    ? copy.exampleLabel
+    : isCommunity
+      ? copy.communityLabel
+      : null;
+  const provenanceNote = provenanceLabel ? ` (${provenanceLabel})` : "";
 
   return (
     <span
-      aria-label={`${label ?? "Score"}${exampleNote}: ${score} ${copy.outOf} (${tier.ariaStatus})`}
-      className={`inline-flex flex-wrap items-center gap-1.5 rounded-full border-2 px-3 py-1 text-xs font-extrabold sm:text-sm ${tier.bg}`}
+      aria-label={`${label ?? copy.scoreFallback}${provenanceNote}: ${score} ${copy.outOf} (${tier.ariaStatus})`}
+      className={`inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-xl border-2 px-3 py-1 text-xs font-extrabold leading-snug sm:text-sm ${tier.bg}`}
     >
       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span>
+      <span className="break-words">
         {score}/5
-        {isExample ? ` · ${copy.exampleLabel}` : ""}
+        {provenanceLabel ? ` · ${provenanceLabel}` : ""}
       </span>
     </span>
   );

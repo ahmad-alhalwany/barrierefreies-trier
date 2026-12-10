@@ -61,6 +61,9 @@ describe("buildTurnByTurnInstructions", () => {
     totalDistanceMeters: 440,
     estimatedMinutes: 7,
     smoothPercentage: 100,
+    unknownSurfacePercentage: 0,
+    unknownInclinePercentage: 0,
+    hasSignificantDataGaps: false,
     avoidedBarriers: [],
     graphSource: "osm",
   };

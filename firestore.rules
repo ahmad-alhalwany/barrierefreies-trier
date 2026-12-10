@@ -280,7 +280,7 @@ service cloud.firestore {
                'isCommunityAdded'
              ]) &&
              isStringInRange(data.name, 2, 120) &&
-             data.category in ['Behörde', 'Gesundheit', 'Kultur', 'ÖPNV', 'Bildung'] &&
+             data.category in ['Behörde', 'Gesundheit', 'Kultur', 'ÖPNV', 'Bildung', 'Alltag & Handel'] &&
              isStringInRange(data.address, 3, 180) &&
              isValidTrierCoordinates(data.coordinates) &&
              data.hasWheelchairRamp is bool &&

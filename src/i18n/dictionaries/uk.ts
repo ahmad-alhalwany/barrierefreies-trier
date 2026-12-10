@@ -86,6 +86,12 @@ export const uk: Dictionary = {
     viewMap: "Карта",
     viewList: "Список",
     viewSplit: "Карта і список",
+    viewModeGroupLabel: "Режим перегляду",
+    viewModeMapHint:
+      "Карту приховано в режимі списку. Перейти до карти:",
+    viewModeListHint:
+      "Список місць приховано в цьому режимі. Перейти до списку:",
+    mapRegionLabel: "Інтерактивна карта OpenStreetMap міста Трір",
     filtersLabel: "Фільтри доступності",
     filterAll: "Усі",
     filterWheelchair: "Для крісел колісних",

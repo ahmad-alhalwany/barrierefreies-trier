@@ -23,6 +23,7 @@ import { useLocations } from "@/context/locations-context";
 import { speakText, stopSpeaking } from "@/data/services/speech-service";
 import { haversineMeters } from "@/domain/services/accessible-router";
 import { POWER_FEATURES_COPY } from "@/i18n/power-features-dict";
+import { TRUST_COPY } from "@/i18n/trust-dict";
 
 export default function LocationDetailPage({
   params,
@@ -32,6 +33,7 @@ export default function LocationDetailPage({
   const { id } = use(params);
   const { locale, t } = useLocale();
   const powerCopy = POWER_FEATURES_COPY[locale];
+  const trustCopy = TRUST_COPY[locale];
   const { getLocationById } = useLocations();
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [transitStatus, setTransitStatus] =
@@ -164,11 +166,14 @@ export default function LocationDetailPage({
           : `${ep.stepCount}`
         : unknown;
 
+  const isDemoProfile = !isOsm && !location.isCommunityAdded;
   const doorWidthValue =
     osmMeta !== undefined
       ? osmMeta.doorWidth ?? unknown
       : ep
-        ? `${ep.doorWidthCm} cm`
+        ? isDemoProfile
+          ? `${ep.doorWidthCm} cm (${trustCopy.exampleMeasurementLabel})`
+          : `${ep.doorWidthCm} cm`
         : unknown;
 
   const rampValue =
@@ -202,11 +207,7 @@ export default function LocationDetailPage({
         : t.detail.no;
 
   const euroKeyValue =
-    osmMeta !== undefined
-      ? osmMeta.euroKey ?? unknown
-      : location.id === "porta-nigra"
-        ? t.detail.yes
-        : unknown;
+    osmMeta !== undefined ? osmMeta.euroKey ?? unknown : unknown;
 
   const parkingValue = nearbyParking
     ? `${nearbyParking.name} (~${nearbyParking.distanceMeters} m)`
@@ -358,8 +359,8 @@ export default function LocationDetailPage({
 
       {/* Location Header Card */}
       <section className="rounded-2xl border-2 border-[#0F2942] bg-white p-4 shadow-sm sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
+        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="w-full min-w-0 sm:flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-block rounded-lg bg-teal-50 px-3 py-1 text-xs font-extrabold uppercase text-[#008080]">
                 {t.categories[location.category]}
@@ -385,6 +386,7 @@ export default function LocationDetailPage({
             score={location.accessibilityScore}
             label={t.home.scoreLabel}
             isExample={!isOsm && !location.isCommunityAdded}
+            isCommunity={Boolean(location.isCommunityAdded)}
           />
         </div>
 

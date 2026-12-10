@@ -146,6 +146,7 @@ export function RoutePlannerPanel({
   );
   const [osmFilterQuery, setOsmFilterQuery] = useState("");
   const [endpointStatus, setEndpointStatus] = useState<string | null>(null);
+  const [routeError, setRouteError] = useState<string | null>(null);
   const [addressSearchTarget, setAddressSearchTarget] = useState<
     "from" | "to" | null
   >(null);
@@ -435,6 +436,9 @@ export function RoutePlannerPanel({
       },
       osmGraph
     );
+    setRouteError(
+      computed ? null : `${copy.noRouteTitle}: ${copy.noRouteBody}`
+    );
     onRouteChange(computed);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allLookup, osmGraph]);
@@ -531,6 +535,9 @@ export function RoutePlannerPanel({
       },
       osmGraph
     );
+    setRouteError(
+      next ? null : `${copy.noRouteTitle}: ${copy.noRouteBody}`
+    );
     onRouteChange(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -560,6 +567,12 @@ export function RoutePlannerPanel({
       },
       osmGraph
     );
+    if (!result) {
+      setRouteError(`${copy.noRouteTitle}: ${copy.noRouteBody}`);
+      onRouteChange(null);
+      return;
+    }
+    setRouteError(null);
     onRouteChange(result);
   };
 
@@ -665,9 +678,19 @@ export function RoutePlannerPanel({
               <Route className="h-5 w-5 shrink-0 text-[#008080]" aria-hidden="true" />
               <span>{copy.title}</span>
             </h2>
-            <span className="inline-flex items-center gap-1 rounded-lg border border-teal-700 bg-teal-50 px-2 py-0.5 text-[11px] font-extrabold text-teal-950">
+            <span
+              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-extrabold ${
+                activeRoute?.graphSource === "fallback"
+                  ? "border-amber-700 bg-amber-50 text-amber-950"
+                  : "border-teal-700 bg-teal-50 text-teal-950"
+              }`}
+            >
               <Globe className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span>{copy.osmGraphBadge}</span>
+              <span>
+                {activeRoute?.graphSource === "fallback"
+                  ? copy.fallbackGraphBadge
+                  : copy.osmGraphBadge}
+              </span>
             </span>
           </div>
           <p className="mt-0.5 text-xs text-slate-700">{copy.subtitle}</p>
@@ -679,6 +702,7 @@ export function RoutePlannerPanel({
             onClick={() => {
               stopSpeaking();
               setIsSpeaking(false);
+              setRouteError(null);
               onRouteChange(null);
             }}
             className="inline-flex min-h-11 items-center gap-1 rounded-xl border-2 border-slate-300 bg-slate-50 px-3 text-xs font-extrabold text-[#0F2942] hover:bg-slate-100"
@@ -1099,6 +1123,19 @@ export function RoutePlannerPanel({
 
       {/* Accessible Route Result Summary & Structured Turn-by-Turn Text List */}
       <div aria-live="polite" aria-atomic="false">
+        {routeError && !activeRoute && (
+          <div
+            role="alert"
+            className="mt-4 flex items-start gap-2 rounded-xl border-2 border-amber-800 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-950"
+          >
+            <AlertTriangle
+              className="mt-0.5 h-4 w-4 shrink-0 text-amber-800"
+              aria-hidden="true"
+            />
+            <span className="font-medium">{routeError}</span>
+          </div>
+        )}
+
         {activeRoute && (
           <div className="mt-4 space-y-3 rounded-xl border-2 border-[#008080] bg-teal-50/70 p-4">
             {/* Honest Route Reliability & Uncertainty Disclaimer */}
@@ -1120,6 +1157,42 @@ export function RoutePlannerPanel({
               </div>
             </div>
 
+            {activeRoute.graphSource === "fallback" && (
+              <div
+                role="status"
+                className="flex items-start gap-2 rounded-lg border border-orange-800 bg-orange-50 px-3 py-2 text-xs leading-relaxed text-orange-950"
+              >
+                <AlertTriangle
+                  className="mt-0.5 h-4 w-4 shrink-0 text-orange-800"
+                  aria-hidden="true"
+                />
+                <div>
+                  <span className="font-extrabold">
+                    {copy.fallbackGraphBadge}:{" "}
+                  </span>
+                  <span className="font-medium">{copy.fallbackGraphNotice}</span>
+                </div>
+              </div>
+            )}
+
+            {activeRoute.hasSignificantDataGaps && (
+              <div
+                role="status"
+                className="flex items-start gap-2 rounded-lg border border-orange-800 bg-orange-50 px-3 py-2 text-xs leading-relaxed text-orange-950"
+              >
+                <AlertTriangle
+                  className="mt-0.5 h-4 w-4 shrink-0 text-orange-800"
+                  aria-hidden="true"
+                />
+                <div>
+                  <span className="font-extrabold">
+                    {copy.dataGapsTitle}:{" "}
+                  </span>
+                  <span className="font-medium">{copy.dataGapsBody}</span>
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-2 text-xs font-extrabold">
                 <span className="rounded-lg bg-[#0F2942] px-2.5 py-1 text-white">
@@ -1134,6 +1207,12 @@ export function RoutePlannerPanel({
                 <span className="rounded-lg border border-emerald-700 bg-emerald-100 px-2.5 py-1 text-emerald-950">
                   {copy.smoothSurfaceLabel}: {activeRoute.smoothPercentage}%
                 </span>
+                {activeRoute.unknownSurfacePercentage > 0 && (
+                  <span className="rounded-lg border border-amber-700 bg-amber-100 px-2.5 py-1 text-amber-950">
+                    {copy.unknownSurfaceLabel}:{" "}
+                    {activeRoute.unknownSurfacePercentage}%
+                  </span>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">

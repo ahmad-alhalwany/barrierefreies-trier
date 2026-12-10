@@ -135,7 +135,12 @@ class HybridAccessibilityRepository implements AccessibilityRepository {
           id: doc.id,
         }));
         const mergedMap = new Map<string, TrierLocation>();
-        for (const loc of [...SEEDED_TRIER_LOCATIONS, ...cloudLocations]) {
+        // Prefer cloud docs; keep local-only submissions that never reached Firestore
+        for (const loc of [
+          ...SEEDED_TRIER_LOCATIONS,
+          ...localAdded,
+          ...cloudLocations,
+        ]) {
           mergedMap.set(loc.id, loc);
         }
         return Array.from(mergedMap.values());
@@ -202,7 +207,16 @@ class HybridAccessibilityRepository implements AccessibilityRepository {
           ...(doc.data() as Omit<BarrierReport, "id">),
           id: doc.id,
         }));
-        return applyOverrides([...cloudReports, ...SEEDED_BARRIER_REPORTS]);
+        // Keep local-only / fallback reports that were never published to cloud
+        const merged = new Map<string, BarrierReport>();
+        for (const rep of [
+          ...SEEDED_BARRIER_REPORTS,
+          ...localReports,
+          ...cloudReports,
+        ]) {
+          merged.set(rep.id, rep);
+        }
+        return applyOverrides(Array.from(merged.values()));
       } catch {
         // Fallback to local
       }
@@ -249,18 +263,28 @@ class HybridAccessibilityRepository implements AccessibilityRepository {
       try {
         const uid = await ensureAnonymousAuth();
         let uploadedPhotoUrl: string | undefined;
-        if (newReport.photoDataUrl && uid) {
-          const storage = getFirebaseStorage();
-          if (storage) {
-            try {
-              const storageRef = ref(
-                storage,
-                `barrier-reports/${uid}/${Date.now()}.jpg`
-              );
-              await uploadString(storageRef, newReport.photoDataUrl, "data_url");
-              uploadedPhotoUrl = await getDownloadURL(storageRef);
-            } catch {
-              // Storage bucket may not be enabled yet; continue without photoUrl
+        let photoUploadStatus: BarrierReport["photoUploadStatus"] = "none";
+        if (newReport.photoDataUrl) {
+          photoUploadStatus = "upload_failed";
+          if (uid) {
+            const storage = getFirebaseStorage();
+            if (storage) {
+              try {
+                const storageRef = ref(
+                  storage,
+                  `barrier-reports/${uid}/${Date.now()}.jpg`
+                );
+                await uploadString(
+                  storageRef,
+                  newReport.photoDataUrl,
+                  "data_url"
+                );
+                uploadedPhotoUrl = await getDownloadURL(storageRef);
+                photoUploadStatus = "uploaded";
+              } catch {
+                // Spark plan / Storage not enabled: keep text report, flag photo failure
+                photoUploadStatus = "upload_failed";
+              }
             }
           }
         }
@@ -283,6 +307,12 @@ class HybridAccessibilityRepository implements AccessibilityRepository {
           ...newReport,
           id: docRef.id,
           photoUrl: uploadedPhotoUrl,
+          photoUploadStatus,
+          // Drop inline preview once cloud text save succeeded without upload
+          photoDataUrl:
+            photoUploadStatus === "uploaded"
+              ? undefined
+              : newReport.photoDataUrl,
           persistedTo: "cloud",
         };
       } catch {
@@ -292,6 +322,7 @@ class HybridAccessibilityRepository implements AccessibilityRepository {
 
     const persisted: BarrierReport = {
       ...newReport,
+      photoUploadStatus: newReport.photoDataUrl ? "preview_only" : "none",
       persistedTo: cloudFailed ? "local_fallback" : "local_only",
     };
     const existing = safeReadLocal<BarrierReport[]>(LOCAL_REPORTS_KEY, []);

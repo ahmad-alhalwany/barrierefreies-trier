@@ -73,6 +73,15 @@ export default function DatenschutzPage() {
               Nutzer-ID ohne Registrierung) beim Absenden neuer Einträge. Ohne
               Firebase-Konfiguration verbleiben Eingaben lokal im Browser.
             </p>
+            <p className="mt-2">
+              Optionale Fotos zu Hindernismeldungen werden nur dann dauerhaft in{" "}
+              <strong>Firebase Cloud Storage</strong> gespeichert, wenn der
+              Upload technisch gelingt. Auf dem kostenlosen Spark-Plan oder bei
+              fehlender Storage-Konfiguration bleibt ein Foto lediglich als{" "}
+              <strong>lokale Vorschau im Browser</strong>; der Textbericht kann
+              dennoch in Firestore gespeichert werden. Die Oberfläche kennzeichnet
+              Upload-Erfolg und -Fehler getrennt.
+            </p>
           </div>
 
           <div>

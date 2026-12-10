@@ -18,6 +18,7 @@ import type { WikimediaPhotoResponse } from "@/app/api/wikimedia-photo/route";
 import { useLocale } from "@/context/locale-context";
 import type { EntranceHotspot, TrierLocation } from "@/domain/models/location";
 import { REAL_PHOTO_COPY } from "@/i18n/real-photo-dict";
+import { TRUST_COPY } from "@/i18n/trust-dict";
 
 const Building3DCanvas = dynamic(
   () => import("./building-3d-canvas").then((mod) => mod.Building3DCanvas),
@@ -56,7 +57,10 @@ interface EntrancePreviewProps {
 export function EntrancePreview({ location }: EntrancePreviewProps) {
   const { locale, t } = useLocale();
   const photoCopy = REAL_PHOTO_COPY[locale];
+  const trustCopy = TRUST_COPY[locale];
   const { entrancePreview } = location;
+  const isDemoProfile =
+    location.dataSource !== "osm" && !location.isCommunityAdded;
 
   const [activeTab, setActiveTab] = useState<"real" | "3d" | "gallery">("real");
   const [threeDMode, setThreeDMode] = useState<"osm3d" | "schematic">("osm3d");
@@ -192,7 +196,15 @@ export function EntrancePreview({ location }: EntrancePreviewProps) {
         </div>
       </div>
 
-      {/* Key Geometric Specs */}
+      {/* Key Geometric Specs — demo profiles show explicit unverified measurement labels */}
+      {isDemoProfile && (
+        <p
+          role="note"
+          className="mt-4 rounded-lg border border-amber-700 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-950"
+        >
+          {trustCopy.exampleMeasurementLabel}
+        </p>
+      )}
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-slate-300 bg-slate-50 p-3">
           <div className="text-xs font-bold text-slate-600">
@@ -210,7 +222,9 @@ export function EntrancePreview({ location }: EntrancePreviewProps) {
             {t.detail.doorWidthLabel}
           </div>
           <div className="mt-1 text-base font-extrabold text-[#0F2942]">
-            {entrancePreview.doorWidthCm} cm
+            {isDemoProfile
+              ? `${entrancePreview.doorWidthCm} cm*`
+              : `${entrancePreview.doorWidthCm} cm`}
           </div>
         </div>
 
@@ -220,7 +234,9 @@ export function EntrancePreview({ location }: EntrancePreviewProps) {
           </div>
           <div className="mt-1 text-base font-extrabold text-[#0F2942]">
             {entrancePreview.rampSlopePercent !== undefined
-              ? `${entrancePreview.rampSlopePercent} %`
+              ? isDemoProfile
+                ? `${entrancePreview.rampSlopePercent} %*`
+                : `${entrancePreview.rampSlopePercent} %`
               : "—"}
           </div>
         </div>
@@ -256,11 +272,16 @@ export function EntrancePreview({ location }: EntrancePreviewProps) {
           {entrancePreview.stepCount === 0
             ? t.detail.stepFree
             : entrancePreview.stepCount}
-          ; {t.detail.doorWidthLabel}: {entrancePreview.doorWidthCm} cm;{" "}
+          ; {t.detail.doorWidthLabel}: {entrancePreview.doorWidthCm} cm
+          {isDemoProfile ? ` (${trustCopy.exampleMeasurementLabel})` : ""};{" "}
           {t.detail.autoDoorLabel}:{" "}
           {entrancePreview.automaticDoor ? t.detail.yes : t.detail.no}
           {entrancePreview.rampSlopePercent !== undefined
-            ? `; ${t.detail.slopeLabel}: ${entrancePreview.rampSlopePercent} %`
+            ? `; ${t.detail.slopeLabel}: ${entrancePreview.rampSlopePercent} %${
+                isDemoProfile
+                  ? ` (${trustCopy.exampleMeasurementLabel})`
+                  : ""
+              }`
             : ""}
           ; {t.home.pavementLabel}: {location.pavementType}.
         </p>

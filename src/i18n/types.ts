@@ -56,6 +56,10 @@ export interface Dictionary {
     viewMap: string;
     viewList: string;
     viewSplit: string;
+    viewModeGroupLabel: string;
+    viewModeMapHint: string;
+    viewModeListHint: string;
+    mapRegionLabel: string;
     filtersLabel: string;
     filterAll: string;
     filterWheelchair: string;

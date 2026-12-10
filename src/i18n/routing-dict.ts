@@ -29,6 +29,9 @@ export interface RoutingCopy {
   distanceLabel: string;
   durationLabel: string;
   smoothSurfaceLabel: string;
+  unknownSurfaceLabel: string;
+  dataGapsTitle: string;
+  dataGapsBody: string;
   detourSuccess: string;
   stepsHeading: string;
   smoothTag: string;
@@ -40,6 +43,10 @@ export interface RoutingCopy {
   howCalculatedTitle: string;
   howCalculatedBody: string;
   osmGraphBadge: string;
+  fallbackGraphBadge: string;
+  fallbackGraphNotice: string;
+  noRouteTitle: string;
+  noRouteBody: string;
   audioPanelTitle: string;
   playGuidance: string;
   pauseGuidance: string;
@@ -59,7 +66,7 @@ export const ROUTING_COPY: Record<Locale, RoutingCopy> = {
   de: {
     title: "Barrierefreie Route planen (A → B)",
     subtitle:
-      "Berechnet den Weg anhand echter OpenStreetMap-Straßenbeläge – angepasst an Ihr Mobilitätsprofil.",
+      "Vorschlag auf Basis verfügbarer OpenStreetMap-Daten und Ihres Mobilitätsprofils — keine Garantie für Barrierefreiheit vor Ort.",
     profileLabel: "Mobilitätsprofil",
     profiles: {
       manual_wheelchair: "Rollstuhl (manuell)",
@@ -79,13 +86,17 @@ export const ROUTING_COPY: Record<Locale, RoutingCopy> = {
     avoidCobblestones: "Kopfsteinpflaster",
     avoidBarriers: "Baustellen / Hindernisse",
     avoidSteepSlopes: "Steile Steigungen",
-    calculateBtn: "Barrierefreie Route berechnen",
+    calculateBtn: "Route berechnen (Vorschlag)",
     clearBtn: "Route schließen",
     readRouteBtn: "Route vorlesen",
     stopReadBtn: "Stopp",
     distanceLabel: "Entfernung",
     durationLabel: "Dauer",
-    smoothSurfaceLabel: "Glatter Belag",
+    smoothSurfaceLabel: "Bekannt glatter Belag",
+    unknownSurfaceLabel: "Belag unbekannt",
+    dataGapsTitle: "Unvollständige Kartendaten",
+    dataGapsBody:
+      "Für einen größeren Teil dieser Strecke fehlen in OpenStreetMap Angaben zu Belag und/oder Steigung. Fehlende Daten werden nicht als barrierefrei gewertet. Bitte die Route vor Ort prüfen — sie ist nur ein Vorschlag.",
     detourSuccess: "Aktive Hindernisse im Korridor umgangen",
     stepsHeading: "Wegbeschreibung als Textliste (Abschnitte)",
     smoothTag: "Glatt / befestigt",
@@ -96,8 +107,14 @@ export const ROUTING_COPY: Record<Locale, RoutingCopy> = {
     minUnit: "Min.",
     howCalculatedTitle: "Wie wird die Route berechnet?",
     howCalculatedBody:
-      "Grundlage sind echte OpenStreetMap-Straßendaten (ODbL): Treppen (highway=steps) und wheelchair=no sind gesperrt. Kopfsteinpflaster, Schotter oder Gras (surface=sett/cobblestone/gravel/grass), schlechte Oberfläche (smoothness=bad+), hohe Bordsteine (> 3 cm / kerb=raised), schmale Wege (< 90 cm), Steigungen über dem Profillimit (~6 % Rollstuhl, ~10 % E-Rollstuhl) sowie aktive Hindernismeldungen erhalten hohe Strafgewichte.",
+      "Grundlage sind echte OpenStreetMap-Straßendaten (ODbL): Treppen (highway=steps) und wheelchair=no sind gesperrt. Kopfsteinpflaster, Schotter oder Gras, schlechte Oberfläche, hohe Bordsteine, schmale Wege, Steigungen über dem Profillimit sowie aktive Hindernismeldungen erhalten hohe Strafgewichte. Fehlende Tags (Belag, Steigung, Breite) gelten nicht als barrierefrei — die App erfindet keine Werte.",
     osmGraphBadge: "OpenStreetMap-Straßennetz (ODbL)",
+    fallbackGraphBadge: "Vereinfachtes Ersatznetz",
+    fallbackGraphNotice:
+      "Das detaillierte OpenStreetMap-Straßennetz lieferte keine passende Route. Angezeigt wird ein vereinfachtes Ersatznetz — unvollständiger und nur als grober Vorschlag zu verstehen.",
+    noRouteTitle: "Keine Route gefunden",
+    noRouteBody:
+      "Zwischen Start und Ziel konnte unter den gewählten Einschränkungen keine Route berechnet werden. Das bedeutet nicht, dass kein Weg existiert — nur, dass mit den verfügbaren Kartendaten und Filtern kein Vorschlag möglich ist.",
     audioPanelTitle: "Schritt-für-Schritt-Sprachführung & Haptik",
     playGuidance: "Abschnitt vorlesen",
     pauseGuidance: "Pause",
@@ -115,7 +132,7 @@ export const ROUTING_COPY: Record<Locale, RoutingCopy> = {
   ar: {
     title: "توجيه مسار ميسّر بين نقطتين (A → B)",
     subtitle:
-      "يحسب المسار بالاعتماد على بيانات أسطح الشوارع الحقيقية من OpenStreetMap وحسب ملف التنقل المختار.",
+      "اقتراح مبني على بيانات OpenStreetMap المتوفرة وملف تنقّلك — دون ضمان لإمكانية الوصول في الموقع.",
     profileLabel: "ملف التنقل",
     profiles: {
       manual_wheelchair: "كرسي متحرك يدوي",
@@ -135,13 +152,17 @@ export const ROUTING_COPY: Record<Locale, RoutingCopy> = {
     avoidCobblestones: "الحصى المرصوف",
     avoidBarriers: "الأشغال والعوائق النشطة",
     avoidSteepSlopes: "المنحدرات الشديدة",
-    calculateBtn: "حساب المسار الميسّر",
+    calculateBtn: "حساب المسار (اقتراح)",
     clearBtn: "إغلاق المسار",
     readRouteBtn: "قراءة المسار صوتياً",
     stopReadBtn: "إيقاف",
     distanceLabel: "المسافة",
     durationLabel: "المدة التقديرية",
-    smoothSurfaceLabel: "نسبة الطريق الأملس",
+    smoothSurfaceLabel: "سطح أملس معروف",
+    unknownSurfaceLabel: "السطح غير معروف",
+    dataGapsTitle: "بيانات خريطة غير مكتملة",
+    dataGapsBody:
+      "جزء كبير من هذا المسار يفتقد في OpenStreetMap معلومات السطح و/أو الميل. البيانات الناقصة لا تُعتبر ميسّرة. يرجى التحقق ميدانياً — المسار مجرد اقتراح.",
     detourSuccess: "تم الالتفاف وتجنّب العوائق النشطة بنجاح",
     stepsHeading: "قائمة خطوات المسار النصية",
     smoothTag: "أملس / ممهد",
@@ -152,8 +173,14 @@ export const ROUTING_COPY: Record<Locale, RoutingCopy> = {
     minUnit: "دقيقة",
     howCalculatedTitle: "كيف يتم حساب المسار؟",
     howCalculatedBody:
-      "يعتمد المخطط على بيانات OpenStreetMap (ترخيص ODbL): يُمنع المرور عبر الدرج (highway=steps) أو wheelchair=no. وتُضاف أوزان جزائية عالية للحصى والعشب والأسطح السيئة وحواف الأرصفة المرتفعة (> 3 سم) والممرات الضيقة (< 90 سم) والميول فوق حد الملف (~6% لليدوي، ~10% للكهربائي) وبلاغات العوائق النشطة.",
+      "يعتمد المخطط على بيانات OpenStreetMap (ترخيص ODbL): يُمنع المرور عبر الدرج أو wheelchair=no. وتُضاف أوزان جزائية للأسطح السيئة والحواف المرتفعة والممرات الضيقة والميول فوق حد الملف وبلاغات العوائق. الوسوم الناقصة (سطح، ميل، عرض) لا تُفسَّر كميسّرة — ولا تخترع التطبيق قيماً.",
     osmGraphBadge: "شبكة شوارع OpenStreetMap (ODbL)",
+    fallbackGraphBadge: "شبكة بديلة مبسّطة",
+    fallbackGraphNotice:
+      "لم تُرجع شبكة OpenStreetMap التفصيلية مساراً مناسباً. يُعرض شبكة بديلة مبسّطة — أقل اكتمالاً ومجرد اقتراح تقريبي.",
+    noRouteTitle: "لم يُعثر على مسار",
+    noRouteBody:
+      "تعذّر حساب مسار بين البداية والوجهة ضمن القيود المختارة. هذا لا يعني عدم وجود طريق — بل أن البيانات والمرشّحات المتاحة لا تسمح باقتراح حالياً.",
     audioPanelTitle: "الإرشاد الصوتي خطوة بخطوة والاهتزاز",
     playGuidance: "قراءة الخطوة",
     pauseGuidance: "إيقاف مؤقت",
@@ -171,7 +198,7 @@ export const ROUTING_COPY: Record<Locale, RoutingCopy> = {
   en: {
     title: "Barrier-Free Route Planner (A → B)",
     subtitle:
-      "Calculates routes using real OpenStreetMap surface tags adapted to your mobility profile.",
+      "Suggestion based on available OpenStreetMap data and your mobility profile — not a guarantee of on-site accessibility.",
     profileLabel: "Mobility profile",
     profiles: {
       manual_wheelchair: "Manual wheelchair",
@@ -191,13 +218,17 @@ export const ROUTING_COPY: Record<Locale, RoutingCopy> = {
     avoidCobblestones: "Cobblestones",
     avoidBarriers: "Construction / barriers",
     avoidSteepSlopes: "Steep slopes",
-    calculateBtn: "Calculate Accessible Route",
+    calculateBtn: "Calculate route (suggestion)",
     clearBtn: "Clear route",
     readRouteBtn: "Read route aloud",
     stopReadBtn: "Stop",
     distanceLabel: "Distance",
     durationLabel: "Estimated time",
-    smoothSurfaceLabel: "Smooth pavement",
+    smoothSurfaceLabel: "Confirmed smooth surface",
+    unknownSurfaceLabel: "Surface unknown",
+    dataGapsTitle: "Incomplete map data",
+    dataGapsBody:
+      "A substantial part of this path is missing OpenStreetMap surface and/or incline tags. Missing data is not treated as accessible. Please verify on site — this route is only a suggestion.",
     detourSuccess: "Routed around active barriers in corridor",
     stepsHeading: "Accessible Turn-by-Turn Route List",
     smoothTag: "Smooth / Paved",
@@ -208,8 +239,14 @@ export const ROUTING_COPY: Record<Locale, RoutingCopy> = {
     minUnit: "min",
     howCalculatedTitle: "How is the route calculated?",
     howCalculatedBody:
-      "Powered by real OpenStreetMap highway tags (ODbL): stairs (highway=steps) and wheelchair=no are forbidden. Cobblestones, gravel, grass, poor smoothness (bad+), raised kerbs (> 3 cm), narrow paths (< 90 cm), inclines above the profile limit (~6% manual, ~10% e-wheelchair), and active barrier reports receive high penalties.",
+      "Powered by real OpenStreetMap highway tags (ODbL): stairs and wheelchair=no are forbidden. Rough surfaces, raised kerbs, narrow paths, steep inclines, and active barrier reports receive high penalties. Missing tags (surface, incline, width) are not assumed accessible — the app does not invent values.",
     osmGraphBadge: "OpenStreetMap street graph (ODbL)",
+    fallbackGraphBadge: "Simplified fallback graph",
+    fallbackGraphNotice:
+      "The detailed OpenStreetMap street graph returned no suitable route. A simplified fallback graph is shown — less complete and only a rough suggestion.",
+    noRouteTitle: "No route found",
+    noRouteBody:
+      "No route could be calculated between start and destination with the selected constraints. That does not mean no path exists — only that available map data and filters cannot produce a suggestion right now.",
     audioPanelTitle: "Turn-by-Turn Audio Guidance & Haptics",
     playGuidance: "Speak step",
     pauseGuidance: "Pause",
@@ -227,7 +264,7 @@ export const ROUTING_COPY: Record<Locale, RoutingCopy> = {
   uk: {
     title: "Безбар'єрний маршрут (A → B)",
     subtitle:
-      "Розраховує маршрут за реальними тегами покриття OpenStreetMap відповідно до профілю мобільності.",
+      "Пропозиція на основі наявних даних OpenStreetMap і вашого профілю мобільності — без гарантії доступності на місці.",
     profileLabel: "Профіль мобільності",
     profiles: {
       manual_wheelchair: "Крісло колісне (механічне)",
@@ -247,13 +284,17 @@ export const ROUTING_COPY: Record<Locale, RoutingCopy> = {
     avoidCobblestones: "Бруківка",
     avoidBarriers: "Ремонт / перешкоди",
     avoidSteepSlopes: "Круті схили",
-    calculateBtn: "Побудувати маршрут",
+    calculateBtn: "Побудувати маршрут (пропозиція)",
     clearBtn: "Очистити маршрут",
     readRouteBtn: "Озвучити маршрут",
     stopReadBtn: "Стоп",
     distanceLabel: "Відстань",
     durationLabel: "Орієнтовний час",
-    smoothSurfaceLabel: "Рівне покриття",
+    smoothSurfaceLabel: "Підтверджено рівне покриття",
+    unknownSurfaceLabel: "Покриття невідоме",
+    dataGapsTitle: "Неповні дані карти",
+    dataGapsBody:
+      "Для значної частини цього шляху в OpenStreetMap відсутні теги покриття та/або ухилу. Відсутні дані не вважаються доступними. Перевірте маршрут на місці — це лише пропозиція.",
     detourSuccess: "Активні перешкоди успішно обійдено",
     stepsHeading: "Текстовий список ділянок маршруту",
     smoothTag: "Рівне покриття",
@@ -264,8 +305,14 @@ export const ROUTING_COPY: Record<Locale, RoutingCopy> = {
     minUnit: "хв",
     howCalculatedTitle: "Як розраховується маршрут?",
     howCalculatedBody:
-      "На основі реальних даних OpenStreetMap (ODbL): сходи (highway=steps) та wheelchair=no заборонені. Бруківка, гравій, трава, погана рівність (smoothness=bad+), високі бордюри (> 3 см), вузькі проходи (< 90 см), ухили вище ліміту профілю (~6 % механічне, ~10 % електрокрісло) та активні перешкоди отримують високі штрафи.",
+      "На основі реальних даних OpenStreetMap (ODbL): сходи та wheelchair=no заборонені. Нерівне покриття, високі бордюри, вузькі проходи, круті ухили та активні перешкоди отримують штрафи. Відсутні теги (покриття, ухил, ширина) не вважаються доступними — додаток не вигадує значення.",
     osmGraphBadge: "Вулична мережа OpenStreetMap (ODbL)",
+    fallbackGraphBadge: "Спрощена резервна мережа",
+    fallbackGraphNotice:
+      "Детальна мережа OpenStreetMap не дала відповідного маршруту. Показано спрощену резервну мережу — менш повну й лише як грубу пропозицію.",
+    noRouteTitle: "Маршрут не знайдено",
+    noRouteBody:
+      "За обраних обмежень маршрут між початком і призначенням не вдалося розрахувати. Це не означає, що шляху немає — лише що наявні дані карти та фільтри зараз не дають пропозиції.",
     audioPanelTitle: "Покроковий голосовий супровід і вібрація",
     playGuidance: "Озвучити крок",
     pauseGuidance: "Пауза",

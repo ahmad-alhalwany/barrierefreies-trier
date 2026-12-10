@@ -447,7 +447,7 @@ export default function TrierMap({
   return (
     <div
       role="region"
-      aria-label="Interaktive OpenStreetMap-Karte von Trier"
+      aria-label={t.home.mapRegionLabel}
       className="relative h-[380px] w-full overflow-hidden rounded-2xl border-2 border-[#0F2942] shadow-md sm:h-[460px] lg:h-[640px]"
     >
       <MapContainer

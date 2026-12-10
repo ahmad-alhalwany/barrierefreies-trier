@@ -31,13 +31,17 @@ export interface TrustCopy {
   realReportsHeading: string;
   realReportsEmpty: string;
   exampleReportsHeading: string;
+  exampleMeasurementLabel: string;
+  reportPhotoUploadFailed: string;
+  reportPhotoLocalPreviewOnly: string;
+  reportPhotoUploaded: string;
 }
 
 export const TRUST_COPY: Record<Locale, TrustCopy> = {
   de: {
     routeDisclaimerTitle: "Hinweis zur Verlässlichkeit der Route",
     routeDisclaimerBody:
-      "Diese Routenberechnung stützt sich auf OpenStreetMap-Daten (ODbL) und Community-Meldungen. Fehlende Angaben, kurzfristige Baustellen, parkende Fahrzeuge oder ungenaue Steigungsdaten können vor Ort abweichen – es besteht keine Garantie für vollständige Barrierefreiheit.",
+      "Diese Berechnung ist nur ein Vorschlag auf Basis verfügbarer OpenStreetMap-Daten (ODbL) und Community-Meldungen. Fehlende Tags (Belag, Steigung, Breite) werden nicht als barrierefrei gewertet. Kurzfristige Baustellen, parkende Fahrzeuge oder unkartierte Hindernisse können vor Ort abweichen — keine Garantie für Barrierefreiheit und nicht als alleinige Grundlage für reale Fahrten nutzen.",
     reportNonOfficialTitle: "Unabhängige Community-Meldung & Datenschutz",
     reportNonOfficialBody:
       "Ihr Eintrag wird auf der Community-Karte veröffentlicht, ersetzt aber keine offizielle Meldung bei der Stadt Trier und bedeutet nicht, dass eine Behörde das Hindernis kennt oder behebt. Bitte geben Sie keine personenbezogenen Daten (z. B. Namen, Telefonnummern, Kfz-Kennzeichen) an.",
@@ -69,7 +73,7 @@ export const TRUST_COPY: Record<Locale, TrustCopy> = {
     aboutA11yStatementLink: "Zur Erklärung zur Barrierefreiheit",
     reportPhotoLabel: "Foto des Hindernisses (optional)",
     reportPhotoHint:
-      "JPEG, PNG oder WebP, max. 4 MB. Bitte fotografieren Sie keine Gesichter oder Kfz-Kennzeichen.",
+      "JPEG, PNG oder WebP, max. 4 MB. Bitte fotografieren Sie keine Gesichter oder Kfz-Kennzeichen. Cloud-Upload nur wenn Storage verfügbar; sonst lokale Vorschau + Textmeldung.",
     reportPhotoRemove: "Foto entfernen",
     reportPhotoAlt: "Foto zum gemeldeten Hindernis",
     reportDuplicateError:
@@ -84,11 +88,17 @@ export const TRUST_COPY: Record<Locale, TrustCopy> = {
     realReportsEmpty:
       "Noch keine eigenen Community-Meldungen vorhanden. Reichen Sie oben die erste Meldung ein.",
     exampleReportsHeading: "Beispielmeldungen (Demo – nicht vor Ort geprüft)",
+    exampleMeasurementLabel: "Beispielmaß – nicht vor Ort gemessen",
+    reportPhotoUploadFailed:
+      "Der Textbericht wurde gespeichert, das Foto konnte jedoch nicht in die Cloud hochgeladen werden (Speicher ggf. nicht verfügbar). Es blieb nur als lokale Vorschau in diesem Browser.",
+    reportPhotoLocalPreviewOnly:
+      "Foto nur als lokale Vorschau gespeichert — kein Cloud-Upload.",
+    reportPhotoUploaded: "Foto wurde mit der Meldung in die Cloud hochgeladen.",
   },
   en: {
     routeDisclaimerTitle: "Route reliability notice",
     routeDisclaimerBody:
-      "This route is calculated from OpenStreetMap data (ODbL) and community reports. Missing tags, temporary roadworks, parked vehicles, or unmapped slopes may differ on site — this is not a guarantee of full accessibility.",
+      "This calculation is only a suggestion based on available OpenStreetMap data (ODbL) and community reports. Missing tags (surface, incline, width) are not treated as accessible. Temporary roadworks, parked vehicles, or unmapped barriers may differ on site — not a guarantee of accessibility and not a sole basis for real travel.",
     reportNonOfficialTitle: "Independent community report & privacy",
     reportNonOfficialBody:
       "Your submission appears on the Barrierefreies Trier community map, but it does not replace an official report to the City of Trier and does not mean an authority has received or resolved it. Please do not include personal data (names, phone numbers, license plates).",
@@ -120,7 +130,7 @@ export const TRUST_COPY: Record<Locale, TrustCopy> = {
     aboutA11yStatementLink: "Read Accessibility Statement",
     reportPhotoLabel: "Photo of the barrier (optional)",
     reportPhotoHint:
-      "JPEG, PNG, or WebP, max 4 MB. Please avoid capturing faces or license plates.",
+      "JPEG, PNG, or WebP, max 4 MB. Please avoid capturing faces or license plates. Cloud upload only if Storage is available; otherwise local preview + text report.",
     reportPhotoRemove: "Remove photo",
     reportPhotoAlt: "Photo of the reported barrier",
     reportDuplicateError:
@@ -135,11 +145,17 @@ export const TRUST_COPY: Record<Locale, TrustCopy> = {
     realReportsEmpty:
       "No user-submitted community reports yet. Submit the first report above.",
     exampleReportsHeading: "Example reports (Demo — not verified on site)",
+    exampleMeasurementLabel: "Example measurement — not measured on site",
+    reportPhotoUploadFailed:
+      "The text report was saved, but the photo could not be uploaded to the cloud (storage may be unavailable). It remains a local preview in this browser only.",
+    reportPhotoLocalPreviewOnly:
+      "Photo saved as a local preview only — no cloud upload.",
+    reportPhotoUploaded: "Photo was uploaded to the cloud with the report.",
   },
   ar: {
     routeDisclaimerTitle: "ملاحظة حول موثوقية المسار",
     routeDisclaimerBody:
-      "يعتمد حساب المسار على بيانات OpenStreetMap (ترخيص ODbL) وبلاغات المجتمع. قد تختلف الظروف الميدانية بسبب نقص بعض البيانات أو أعمال طريق طارئة أو سيارات متوقفة – لذا لا يمثّل المسار ضماناً مطلقاً للوصول الكامل.",
+      "هذا الحساب مجرّد اقتراح استناداً إلى بيانات OpenStreetMap المتوفرة (ODbL) وبلاغات المجتمع. الوسوم الناقصة (السطح، الميل، العرض) لا تُعدّ ميسّرة. قد تختلف الأعمال المؤقتة أو السيارات المتوقفة أو العوائق غير المُعيَّنة — دون ضمان لإمكانية الوصول، ولا يُعتمد عليه وحده للتنقّل الفعلي.",
     reportNonOfficialTitle: "بلاغ مجتمعي مستقل وحماية الخصوصية",
     reportNonOfficialBody:
       "يظهر بلاغك على خريطة المجتمع في «ترير بلا عوائق»، لكنه لا يُغني عن البلاغ الرسمي لدى بلدية ترير ولا يعني أن جهة رسمية استلمت المشكلة أو عالجتها. يرجى عدم إدخال بيانات شخصية (أسماء، أرقام هواتف، لوحات سيارات).",
@@ -170,7 +186,7 @@ export const TRUST_COPY: Record<Locale, TrustCopy> = {
     aboutA11yStatementLink: "الانتقال إلى بيان إمكانية الوصول",
     reportPhotoLabel: "صورة للعائق (اختياري)",
     reportPhotoHint:
-      "صيغة JPEG أو PNG أو WebP بحد أقصى 4 ميغابايت. يرجى عدم تصوير وجوه الأشخاص أو لوحات السيارات.",
+      "صيغة JPEG أو PNG أو WebP بحد أقصى 4 ميغابايت. يرجى عدم تصوير وجوه أو لوحات. الرفع السحابي فقط إن توفّر التخزين؛ وإلا معاينة محلية مع البلاغ النصي.",
     reportPhotoRemove: "إزالة الصورة",
     reportPhotoAlt: "صورة العائق المُبلَّغ عنه",
     reportDuplicateError:
@@ -185,11 +201,17 @@ export const TRUST_COPY: Record<Locale, TrustCopy> = {
     realReportsEmpty:
       "لا توجد بلاغات مجتمعية مُرسَلة بعد. يمكنك إرسال أول بلاغ من النموذج أعلاه.",
     exampleReportsHeading: "بلاغات تجريبية (أمثلة – لم يتم التحقق منها ميدانياً)",
+    exampleMeasurementLabel: "قياس تجريبي – لم يُقَس ميدانياً",
+    reportPhotoUploadFailed:
+      "تم حفظ البلاغ النصي، لكن تعذّر رفع الصورة إلى السحابة (قد يكون التخزين غير متاح). بقيت معاينة محلية في هذا المتصفح فقط.",
+    reportPhotoLocalPreviewOnly:
+      "الصورة محفوظة كمعاينة محلية فقط — بلا رفع سحابي.",
+    reportPhotoUploaded: "تم رفع الصورة مع البلاغ إلى السحابة.",
   },
   uk: {
     routeDisclaimerTitle: "Примітка щодо надійності маршруту",
     routeDisclaimerBody:
-      "Маршрут розраховано на основі даних OpenStreetMap (ODbL) та повідомлень спільноти. Відсутні теги, тимчасові дорожні роботи, припарковані авто або неточні ухили можуть відрізнятися на місці — це не гарантує повної безбар'єрності.",
+      "Цей розрахунок — лише пропозиція на основі наявних даних OpenStreetMap (ODbL) та повідомлень спільноти. Відсутні теги (покриття, ухил, ширина) не вважаються доступними. Тимчасові ремонти, припарковані авто або невідображені перешкоди можуть відрізнятися на місці — без гарантії доступності й не як єдина підстава для реальної поїздки.",
     reportNonOfficialTitle: "Незалежне повідомлення спільноти та приватність",
     reportNonOfficialBody:
       "Ваш запис публікується на карті спільноти, але не замінює офіційне звернення до міста Трір і не означає, що установа вже отримала або усунула проблему. Будь ласка, не вказуйте персональні дані (імена, телефони, номерні знаки).",
@@ -220,7 +242,7 @@ export const TRUST_COPY: Record<Locale, TrustCopy> = {
     aboutA11yStatementLink: "Переглянути заяву про доступність",
     reportPhotoLabel: "Фото перешкоди (необов'язково)",
     reportPhotoHint:
-      "JPEG, PNG або WebP, макс. 4 МБ. Будь ласка, не фотографуйте обличчя чи номерні знаки.",
+      "JPEG, PNG або WebP, макс. 4 МБ. Не фотографуйте обличчя чи номерні знаки. Хмарне завантаження лише якщо Storage доступне; інакше локальний перегляд + текстове повідомлення.",
     reportPhotoRemove: "Видалити фото",
     reportPhotoAlt: "Фото повідомленої перешкоди",
     reportDuplicateError:
@@ -235,5 +257,11 @@ export const TRUST_COPY: Record<Locale, TrustCopy> = {
     realReportsEmpty:
       "Повідомлень від користувачів ще немає. Надішліть перше повідомлення вище.",
     exampleReportsHeading: "Приклади повідомлень (Демо – не перевірено на місці)",
+    exampleMeasurementLabel: "Приклад виміру – не виміряно на місці",
+    reportPhotoUploadFailed:
+      "Текстове повідомлення збережено, але фото не вдалося завантажити в хмару (сховище може бути недоступне). Залишився лише локальний попередній перегляд у цьому браузері.",
+    reportPhotoLocalPreviewOnly:
+      "Фото збережено лише як локальний попередній перегляд — без хмарного завантаження.",
+    reportPhotoUploaded: "Фото завантажено в хмару разом із повідомленням.",
   },
 };

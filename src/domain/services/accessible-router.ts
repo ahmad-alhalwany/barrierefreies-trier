@@ -112,7 +112,17 @@ export interface ComputedRoute {
   steps: RouteStep[];
   totalDistanceMeters: number;
   estimatedMinutes: number;
+  /**
+   * Share of route length with a confirmed non-rough OSM surface tag.
+   * Segments without surface data are excluded (not counted as smooth).
+   */
   smoothPercentage: number;
+  /** Share of route length with no OSM surface tag (unknown pavement). */
+  unknownSurfacePercentage: number;
+  /** Share of route length with no OSM incline tag (unknown slope). */
+  unknownInclinePercentage: number;
+  /** True when a meaningful share of the path lacks accessibility tags. */
+  hasSignificantDataGaps: boolean;
   avoidedBarriers: string[];
   graphSource: "osm" | "fallback";
 }
@@ -121,8 +131,16 @@ export interface EdgeWeightEvaluation {
   cost: number;
   impassable: boolean;
   isRoughSurface: boolean;
+  /** True only when OSM surface/smoothness tags confirm a non-rough surface */
+  isConfirmedSmooth: boolean;
   slopePercent: number;
   inclineWarning: boolean;
+  /** Incline tag was absent — unknown must not be treated as flat/accessible */
+  inclineUnknown: boolean;
+  /** Surface tag was absent */
+  surfaceUnknown: boolean;
+  /** Width tag was absent */
+  widthUnknown: boolean;
 }
 
 const HIGH_PENALTY_SURFACES = new Set([
@@ -152,22 +170,30 @@ const BAD_SMOOTHNESS_MULTIPLIERS: Record<string, number> = {
   very_horrible: 6.5,
 };
 
-export function parseInclinePercent(incline?: string | number): number {
-  if (incline === undefined || incline === null) return 0;
+/**
+ * Parses an OSM incline value when present.
+ * Returns null when the tag is missing/unparseable — callers must not treat
+ * null as 0% (flat); unknown slope is not confirmed accessibility.
+ */
+export function parseInclinePercent(
+  incline?: string | number | null
+): number | null {
+  if (incline === undefined || incline === null) return null;
   if (typeof incline === "number") {
-    return Number.isFinite(incline) ? Math.abs(incline) : 0;
+    return Number.isFinite(incline) ? Math.abs(incline) : null;
   }
   const normalized = incline.trim().toLowerCase();
-  if (!normalized || normalized === "no" || normalized === "0" || normalized === "0%") {
+  if (!normalized) return null;
+  if (normalized === "no" || normalized === "0" || normalized === "0%") {
     return 0;
   }
   if (normalized === "up" || normalized === "down") return 7;
   if (normalized === "steep") return 12;
 
   const match = normalized.match(/-?\d+(\.\d+)?/);
-  if (!match) return 0;
+  if (!match) return null;
   const val = Number.parseFloat(match[0]);
-  return Number.isFinite(val) ? Math.abs(val) : 0;
+  return Number.isFinite(val) ? Math.abs(val) : null;
 }
 
 export function parseWidthMeters(width?: string | number): number | null {
@@ -229,8 +255,13 @@ export function computeEdgeAccessibilityWeight(
   const smoothness = tags.smoothness?.toLowerCase();
   const kerb = tags.kerb?.toLowerCase();
   const wheelchair = tags.wheelchair?.toLowerCase();
-  const slopePercent = parseInclinePercent(tags.incline);
-  const inclineWarning = slopePercent > limits.maxInclinePercent;
+  const parsedIncline = parseInclinePercent(tags.incline);
+  const inclineUnknown = parsedIncline === null;
+  const slopePercent = parsedIncline ?? 0;
+  const inclineWarning =
+    !inclineUnknown && slopePercent > limits.maxInclinePercent;
+  const surfaceUnknown = !surface;
+  const widthUnknown = parseWidthMeters(tags.width) === null;
 
   const hasStepsTag =
     typeof tags.steps === "number"
@@ -254,8 +285,12 @@ export function computeEdgeAccessibilityWeight(
       cost: Number.POSITIVE_INFINITY,
       impassable: true,
       isRoughSurface: true,
+      isConfirmedSmooth: false,
       slopePercent,
       inclineWarning,
+      inclineUnknown,
+      surfaceUnknown,
+      widthUnknown,
     };
   }
 
@@ -300,6 +335,8 @@ export function computeEdgeAccessibilityWeight(
   }
 
   // Incline above profile maxInclinePercent (~6% manual, ~10% e-wheelchair, ~8% rollator)
+  // Missing incline tags are NOT treated as 0%/flat — they are tracked as unknown for the UI
+  // and excluded from "confirmed accessible" metrics (no invented values).
   if (inclineWarning && avoidSteepSlopes) {
     const excess = slopePercent - limits.maxInclinePercent;
     const slopeMultiplier = Math.max(1.9, 1 + excess * 0.5);
@@ -317,12 +354,21 @@ export function computeEdgeAccessibilityWeight(
     cost *= 1.35;
   }
 
+  const isConfirmedSmooth =
+    Boolean(surface) &&
+    !isRoughSurface &&
+    !(smoothness && smoothness in BAD_SMOOTHNESS_MULTIPLIERS);
+
   return {
     cost,
     impassable: false,
     isRoughSurface,
+    isConfirmedSmooth,
     slopePercent,
     inclineWarning,
+    inclineUnknown,
+    surfaceUnknown,
+    widthUnknown,
   };
 }
 
@@ -479,8 +525,11 @@ export function runAccessibleDijkstra(
     distance: number;
     cost: number;
     isRoughSurface: boolean;
+    isConfirmedSmooth: boolean;
     slopePercent: number;
     inclineWarning: boolean;
+    inclineUnknown: boolean;
+    surfaceUnknown: boolean;
   }
 
   const adj = new Map<string, AdjEntry[]>();
@@ -548,8 +597,11 @@ export function runAccessibleDijkstra(
       distance: dist,
       cost: totalCost,
       isRoughSurface: evalRes.isRoughSurface,
+      isConfirmedSmooth: evalRes.isConfirmedSmooth,
       slopePercent: evalRes.slopePercent,
       inclineWarning: evalRes.inclineWarning,
+      inclineUnknown: evalRes.inclineUnknown,
+      surfaceUnknown: evalRes.surfaceUnknown,
     });
 
     adj.get(edge.to)!.push({
@@ -559,8 +611,11 @@ export function runAccessibleDijkstra(
       distance: dist,
       cost: totalCost,
       isRoughSurface: evalRes.isRoughSurface,
+      isConfirmedSmooth: evalRes.isConfirmedSmooth,
       slopePercent: evalRes.slopePercent,
       inclineWarning: evalRes.inclineWarning,
+      inclineUnknown: evalRes.inclineUnknown,
+      surfaceUnknown: evalRes.surfaceUnknown,
     });
   }
 
@@ -629,12 +684,21 @@ export function runAccessibleDijkstra(
   const mergedSteps: RouteStep[] = [];
   let totalDistanceMeters = 0;
   let smoothMeters = 0;
+  let unknownSurfaceMeters = 0;
+  let unknownInclineMeters = 0;
 
   for (const seg of chosenSegments) {
     const d = seg.entry.distance;
     totalDistanceMeters += d;
-    if (!seg.entry.isRoughSurface) {
+    // Only count confirmed smooth surfaces — missing tags are not "smooth"
+    if (seg.entry.isConfirmedSmooth) {
       smoothMeters += d;
+    }
+    if (seg.entry.surfaceUnknown) {
+      unknownSurfaceMeters += d;
+    }
+    if (seg.entry.inclineUnknown) {
+      unknownInclineMeters += d;
     }
 
     const isCrossing = seg.entry.edge.tags.highway === "crossing";
@@ -685,7 +749,19 @@ export function runAccessibleDijkstra(
   const smoothPercentage =
     totalDistanceMeters > 0
       ? Math.round((smoothMeters / totalDistanceMeters) * 100)
-      : 100;
+      : 0;
+  const unknownSurfacePercentage =
+    totalDistanceMeters > 0
+      ? Math.round((unknownSurfaceMeters / totalDistanceMeters) * 100)
+      : 0;
+  const unknownInclinePercentage =
+    totalDistanceMeters > 0
+      ? Math.round((unknownInclineMeters / totalDistanceMeters) * 100)
+      : 0;
+  // Significant gaps: ≥25% of the path lacks a surface tag.
+  // Incline tags are rarely mapped in OSM sidewalks, so unknown incline alone
+  // must not trigger an alarm on every route — it is still exposed as a metric.
+  const hasSignificantDataGaps = unknownSurfacePercentage >= 25;
 
   const avoidedBarriers = options.avoidActiveBarriers
     ? activeReps
@@ -721,6 +797,9 @@ export function runAccessibleDijkstra(
       Math.round(totalDistanceMeters / speedMetersPerMin)
     ),
     smoothPercentage,
+    unknownSurfacePercentage,
+    unknownInclinePercentage,
+    hasSignificantDataGaps,
     avoidedBarriers,
     graphSource: meta?.graphSource ?? "osm",
   };

@@ -9,7 +9,7 @@ export function SkipLinks() {
   const isHome = pathname === "/";
 
   return (
-    <nav aria-label="Skip links" className="skip-links-nav">
+    <nav aria-label={t.app.skipToContent} className="skip-links-nav">
       <a href="#main-content" className="skip-link">
         {t.app.skipToContent}
       </a>

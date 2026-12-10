@@ -86,6 +86,12 @@ export const de: Dictionary = {
     viewMap: "Karte",
     viewList: "Liste",
     viewSplit: "Karte & Liste",
+    viewModeGroupLabel: "Ansichtsmodus",
+    viewModeMapHint:
+      "Die Karte ist in der Listenansicht ausgeblendet. Zur Kartenansicht wechseln:",
+    viewModeListHint:
+      "Die Ortsliste ist in dieser Ansicht ausgeblendet. Zur Listenansicht wechseln:",
+    mapRegionLabel: "Interaktive OpenStreetMap-Karte von Trier",
     filtersLabel: "Barrierefreiheits-Filter",
     filterAll: "Alle",
     filterWheelchair: "Rollstuhlgerecht",

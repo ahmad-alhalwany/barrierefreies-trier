@@ -86,6 +86,12 @@ export const ar: Dictionary = {
     viewMap: "الخريطة",
     viewList: "القائمة",
     viewSplit: "الخريطة والقائمة",
+    viewModeGroupLabel: "وضع العرض",
+    viewModeMapHint:
+      "الخريطة مخفية في وضع القائمة. التبديل إلى عرض الخريطة:",
+    viewModeListHint:
+      "قائمة الأماكن مخفية في هذا الوضع. التبديل إلى عرض القائمة:",
+    mapRegionLabel: "خريطة OpenStreetMap التفاعلية لمدينة ترير",
     filtersLabel: "مرشحات إمكانية الوصول",
     filterAll: "الكل",
     filterWheelchair: "مناسب للكراسي المتحركة",

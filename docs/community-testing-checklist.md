@@ -7,19 +7,31 @@ Dieser kurze Praxisleitfaden unterstützt 20–30-minütige Testgespräche mit e
 
 ---
 
+## Vor dem Test: Einwilligung & Datenschutz
+- [ ] **Einwilligung:** Die teilnehmende Person wurde informiert, dass die Teilnahme freiwillig ist und jederzeit abgebrochen werden kann.
+- [ ] **Keine Pflicht-Registrierung:** Es werden keine Konten angelegt und keine Ausweisdaten verlangt.
+- [ ] **Datenschutz:** Feedback wird anonym oder nur mit ausdrücklicher Zustimmung mit Namen notiert. Keine Fotos/Videos ohne separate, klare Zustimmung.
+- [ ] **Rollenklärung:** Die beobachtende Person erklärt, dass sie *zuschaut und notiert*, die App aber nicht „vorführt“ oder für die Person bedient.
+- [ ] **Sicherheit:** Automatisch berechnete Routen und Beispieldaten sind **nicht** als alleinige Grundlage für reale Fahrten zu nutzen. Tests finden idealerweise an einem sicheren Ort (Tisch, Rollstuhl-Arbeitsplatz, Café) statt — nicht mitten im Straßenverkehr.
+- [ ] **Offline/PWA:** Ohne Netz funktionieren Karte, Routing und OSM-Abfragen nicht; AAC und lokal gespeicherte Einstellungen können offline weiterlaufen. Install-Icons sind PNG vorhanden — Installierbarkeit kurz prüfen, ohne „voll offline“ zu versprechen.
+
+---
+
 ## Grundregeln für jedes Testgespräch
 - **Keine Prüfungsatmosphäre:** Nicht der Mensch wird getestet, sondern die Website.
 - **Laut denken lassen:** Bitten Sie die Person zu sagen, was sie erwartet, bevor sie klickt.
+- **Nicht beeinflussen:** Keine Hinweise wie „klicken Sie hier“ oder „die Route ist sicher“. Nur beobachten und bei totalem Stillstand ggf. die nächste Aufgabe nennen.
 - **Keine Daten sammeln:** Es werden keine personenbezogenen Daten benötigt; Feedback kann anonym notiert oder per E-Mail an `ahmad.s.alhalwany@gmail.com` bzw. über GitHub Issues eingereicht werden.
+- **Probleme dokumentieren:** Notieren Sie Ort (URL), Sprache, Gerät, was erwartet wurde und was passierte — ohne Beschönigung.
 
 ---
 
 ## 1. Checkliste: Rollstuhlnutzer:in (Wheelchair User)
 - [ ] **Profil einstellen:** Findet die Person im Menü „Ansicht & Hilfe“ → „Meine Bedürfnisse“ das Profil *Rollstuhl* oder *E-Rollstuhl*?
 - [ ] **Orte filtern:** Ist sofort klar, welche Orte aus **OpenStreetMap** stammen und welche **Beispieldaten** (nicht vor Ort geprüft) sind?
-- [ ] **Detailansicht (`/ort/trier-hauptbahnhof` & `/ort/porta-nigra`):** Sind Angaben zu Stufen, Rampe, Türbreite, Aufzug, WC und fehlenden Werten („unbekannt“) klar unterscheidbar?
-- [ ] **Routenplaner (A → B):** Kann die Person eine Route (z. B. Porta Nigra → Hauptbahnhof) berechnen, Kopfsteinpflaster/Treppen ausschließen und den Hinweis zur Routenverlässlichkeit verstehen?
-- [ ] **Hindernis melden (`/melden`):** Ist klar, dass die Meldung *nicht* automatisch an die Stadt Trier geht? Funktioniert das Absenden am Smartphone mit einer Hand?
+- [ ] **Detailansicht (`/ort/trier-hauptbahnhof` & `/ort/porta-nigra`):** Sind Angaben zu Stufen, Rampe, Türbreite, Aufzug, WC und fehlenden Werten („unbekannt“) klar unterscheidbar? Ist „Beispielmaß – nicht vor Ort gemessen“ bei Demo-Profilen erkennbar?
+- [ ] **Routenplaner (A → B):** Kann die Person eine Route (z. B. Porta Nigra → Hauptbahnhof) berechnen, Kopfsteinpflaster/Treppen ausschließen und den Hinweis zur Routenverlässlichkeit / unvollständigen Kartendaten verstehen?
+- [ ] **Hindernis melden (`/melden`):** Ist klar, dass die Meldung *nicht* automatisch an die Stadt Trier geht? Funktioniert das Absenden am Smartphone mit einer Hand? Bei Foto: ist klar, ob Upload oder nur lokale Vorschau?
 - [ ] **Offene Frage:** *Welche Information fehlt Ihnen vor einem Besuch in der Trierer Innenstadt am meisten?*
 
 ---
@@ -44,12 +56,19 @@ Dieser kurze Praxisleitfaden unterstützt 20–30-minütige Testgespräche mit e
 
 ---
 
-## 4. Checkliste: Person ohne Erfahrung mit digitalen Karten (Unfamiliar with Digital Maps)
+## 4. Checkliste: Person mit anderer Mobilitätseinschränkung / ohne Karten-Erfahrung
 - [ ] **Navigation ohne Zoom-Stress:** Kann die Person auch ohne die interaktive Karte (nur über Suche + Ortsliste) einen Ort wie das Rathaus Trier finden?
-- [ ] **Verständnis der Symbole:** Versteht die Person ohne Erklärung die Bedeutung von `✓`, `~`, `✗`, `!` und `Beispiel: 5/5`?
+- [ ] **Verständnis der Symbole:** Versteht die Person ohne Erklärung die Bedeutung von `✓`, `~`, `✗`, `!` und `Beispielbewertung – nicht verifiziert`?
 - [ ] **Adresssuche im Routenplaner:** Gelingt es, Start oder Ziel über die Textsuche (Nominatim) einzugeben, statt auf die Karte zu tippen?
 - [ ] **Fehler- und Ladezustände:** Weiß die Person bei einer leeren Suche oder fehlenden Eingabe im Meldeformular genau, was als Nächstes zu tun ist?
 - [ ] **Zurück-Orientierung:** Findet die Person von einer Detailseite (`/ort/...`) oder Unterseite (`/melden`, `/sehhilfe`) problemlos zurück zur Startseite?
+
+---
+
+## Nach dem Test
+- [ ] Danke sagen und erklären, dass Feedback die App verbessert.
+- [ ] Notizen zeitnah in ein Issue oder eine anonyme Zusammenfassung übertragen.
+- [ ] **Keine erfundenen Erfolge:** Nur dokumentieren, was wirklich beobachtet wurde.
 
 ---
 

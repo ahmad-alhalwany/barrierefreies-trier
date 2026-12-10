@@ -86,6 +86,12 @@ export const en: Dictionary = {
     viewMap: "Map",
     viewList: "List",
     viewSplit: "Split View",
+    viewModeGroupLabel: "View mode",
+    viewModeMapHint:
+      "The map is hidden in list view. Switch to map view:",
+    viewModeListHint:
+      "The place list is hidden in this view. Switch to list view:",
+    mapRegionLabel: "Interactive OpenStreetMap map of Trier",
     filtersLabel: "Accessibility filters",
     filterAll: "All",
     filterWheelchair: "Wheelchair",
