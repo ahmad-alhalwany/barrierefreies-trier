@@ -676,9 +676,11 @@ export default function TrierCity3D({
             : "#b91c1c";
       const isSelected = loc.id === selectedLocationId;
 
+      const demoPrefix =
+        loc.dataSource !== "osm" && !loc.isCommunityAdded ? "Demo: " : "";
       const el = document.createElement("button");
       el.type = "button";
-      el.title = `${loc.name} (${loc.accessibilityScore}/5 • ${pct}%)`;
+      el.title = `${loc.name} (${demoPrefix}${loc.accessibilityScore}/5 • Demo ${pct}%)`;
       el.style.cssText = `
         width: ${isSelected ? "42px" : "36px"};
         height: ${isSelected ? "42px" : "36px"};
@@ -702,7 +704,7 @@ export default function TrierCity3D({
           <div style="font-weight:800;font-size:13px;">${loc.name}</div>
           <div style="font-size:11px;color:#475569;margin-top:2px;">${loc.address}</div>
           <div style="margin-top:6px;font-size:11px;font-weight:700;">
-            ${t.home.scoreLabel}: ${loc.accessibilityScore}/5 • ${crowdLabelText(pct)} (${pct}%)
+            ${t.home.scoreLabel}: ${demoPrefix}${loc.accessibilityScore}/5 • ${crowdLabelText(pct)} (${pct}% Demo)
           </div>
           <div style="margin-top:4px;font-size:11px;">
             ${loc.hasWheelchairRamp ? "✓" : "✗"} ${t.home.ramp} ·
@@ -1202,7 +1204,9 @@ export default function TrierCity3D({
               <span className="font-extrabold text-[#0F2942]">
                 {idx + 1}. {loc.name} ({loc.address}):
               </span>{" "}
-              {t.home.scoreLabel} {loc.accessibilityScore}/5 · {t.home.pavementLabel}:{" "}
+              {t.home.scoreLabel}{" "}
+              {loc.dataSource !== "osm" && !loc.isCommunityAdded ? "Demo: " : ""}
+              {loc.accessibilityScore}/5 · {t.home.pavementLabel}:{" "}
               {loc.pavementType} · {t.home.ramp}:{" "}
               {loc.hasWheelchairRamp ? t.home.available : t.home.notAvailable}.{" "}
               {loc.communityNotes}

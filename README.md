@@ -111,9 +111,9 @@ We build **Barrierefreies Trier** with **WCAG 2.2 Level AA** and **BITV 2.0** as
 
 ## 🧪 How We Test
 
-- **Unit Tests (`Vitest`):** `npm test` verifies Overpass-to-Place mapping, router profiles and edge-weight limits, Dijkstra routing avoiding steps/cobblestone, turn-by-turn text generation, vibration-pattern mapping, needs defaults, and AAC local storage CRUD.
-- **Automated Accessibility Audits (`Playwright` + `axe-core`):** `npm run test:a11y` checks the main pages (`/` in DE and AR RTL, `/ort/porta-nigra`, `/sehhilfe` vision/captions/AAC tabs, `/melden`, `/notfall`, `/barrierefreiheit`) for zero critical or serious WCAG 2.2 AA violations.
-- **Manual Testing Checklist:** See [`docs/accessibility-testing.md`](docs/accessibility-testing.md) for our structured manual checklist covering keyboard-only navigation, NVDA (Windows), VoiceOver (iOS), TalkBack (Android), 200% zoom/320 px reflow, high contrast, and reduced motion.
+- **Unit Tests (`Vitest`):** `npm test` runs 27 unit tests covering Overpass-to-Place mapping, router profiles and edge-weight limits, Dijkstra routing avoiding steps/cobblestone, turn-by-turn text generation, vibration-pattern mapping, needs defaults, AAC local storage CRUD, and API rate limiting.
+- **Automated Accessibility & E2E Audits (`Playwright` + `axe-core`):** `npm run test:a11y` runs 13 automated checks across `/` (DE and AR RTL + Route result + Display & Aid menu), `/ort/porta-nigra`, `/sehhilfe` (vision/captions/AAC tabs), `/melden` (including empty-submit validation alert), `/notfall`, `/barrierefreiheit`, `/ueber`, `/impressum`, and `/datenschutz` for zero critical or serious WCAG 2.2 AA violations.
+- **Manual & Community Testing Checklists:** See [`docs/accessibility-testing.md`](docs/accessibility-testing.md) (keyboard-only, NVDA, VoiceOver, TalkBack, 200% zoom, high contrast, reduced motion) and [`docs/community-testing-checklist.md`](docs/community-testing-checklist.md) (wheelchair, blind/low-vision, elderly, and non-map-savvy testers).
 
 ---
 

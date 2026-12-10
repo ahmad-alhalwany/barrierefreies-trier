@@ -16,28 +16,32 @@ const STATUS_LABELS = {
     limited: "Eingeschränkt zugänglich",
     barrier: "Barrieren vorhanden",
     outOf: "von 5",
-    examplePrefix: "Beispiel",
+    examplePrefix: "Demo",
+    unverifiedSuffix: "ungeprüft",
   },
   en: {
     good: "Good accessibility",
     limited: "Limited accessibility",
     barrier: "Barriers present",
     outOf: "of 5",
-    examplePrefix: "Example",
+    examplePrefix: "Demo",
+    unverifiedSuffix: "unverified",
   },
   ar: {
     good: "وصول جيد",
     limited: "وصول محدود",
     barrier: "توجد عوائق",
     outOf: "من 5",
-    examplePrefix: "مثال",
+    examplePrefix: "تجريبي",
+    unverifiedSuffix: "غير مفحوص",
   },
   uk: {
     good: "Добра доступність",
     limited: "Обмежена доступність",
     barrier: "Є перешкоди",
     outOf: "з 5",
-    examplePrefix: "Приклад",
+    examplePrefix: "Демо",
+    unverifiedSuffix: "не перевірено",
   },
 } as const;
 
@@ -65,7 +69,9 @@ export function ScoreBadge({ score, label, isExample = false }: ScoreBadgeProps)
           };
 
   const Icon = tier.Icon;
-  const exampleNote = isExample ? ` (${copy.examplePrefix})` : "";
+  const exampleNote = isExample
+    ? ` (${copy.examplePrefix}, ${copy.unverifiedSuffix})`
+    : "";
 
   return (
     <span
@@ -76,6 +82,7 @@ export function ScoreBadge({ score, label, isExample = false }: ScoreBadgeProps)
       <span>
         {isExample ? `${copy.examplePrefix}: ` : ""}
         {score}/5
+        {isExample ? ` (${copy.unverifiedSuffix})` : ""}
       </span>
     </span>
   );

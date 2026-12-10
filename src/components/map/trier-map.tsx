@@ -689,7 +689,10 @@ export default function TrierMap({
                 <div className="min-w-[215px] space-y-2 text-[#0F2942]">
                   <div className="flex flex-wrap items-center gap-1 text-[11px] font-bold">
                     <span className="uppercase text-[#008080]">
-                      {t.categories[loc.category]} • {loc.accessibilityScore}/5
+                      {t.categories[loc.category]} •{" "}
+                      {loc.dataSource === "detail_profile" && !loc.isCommunityAdded
+                        ? `Demo: ${loc.accessibilityScore}/5`
+                        : `${loc.accessibilityScore}/5`}
                     </span>
                     {loc.dataSource === "detail_profile" && (
                       <>
