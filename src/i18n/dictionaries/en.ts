@@ -257,7 +257,7 @@ export const en: Dictionary = {
     missionTitle: "Our Mission",
     missionBody:
       "Trier is celebrated for more than 2,000 years of history—yet historic cobblestones, narrow alleys, and stepped entrances create everyday barriers for wheelchair users, people with visual impairments, and older adults. Barrierefreies Trier brings together accessibility information, interactive entrance previews, and AI visual assistance completely free of charge.",
-    accessibilityTitle: "Built along WCAG 2.1 AA guidelines",
+    accessibilityTitle: "Built along WCAG 2.2 AA & BITV 2.0 guidelines",
     accessibilityPoints: [
       "High-contrast civic palette (Deep Navy, Accessible Teal, Warm Amber) plus an optional Extra-High-Contrast mode.",
       "Large touch targets (minimum 48 × 48 px) and scalable typography controls.",

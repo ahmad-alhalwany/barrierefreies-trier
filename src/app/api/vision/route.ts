@@ -1,5 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+// Max ~4 MB binary image (~5.5 MB base64)
+const MAX_IMAGE_BASE64_LENGTH = 5_600_000;
+const MAX_FOLLOW_UP_LENGTH = 300;
+const MAX_PREVIOUS_SUMMARY_LENGTH = 1000;
 
 export type VisionAnalysisMode = "sign" | "document" | "surroundings";
 
@@ -237,7 +248,20 @@ const MODE_INSTRUCTIONS: Record<VisionAnalysisMode, string> = {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as {
+    // Per-IP burst protection (12 requests / 60s per warm instance)
+    const ip = getClientIp(request);
+    const rate = checkRateLimit(`vision:${ip}`, 12, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Too many requests. Please wait a moment and try again." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSec) },
+        }
+      );
+    }
+
+    let body: {
       imageBase64?: string;
       mimeType?: string;
       demoPreset?: "sign" | "notice" | "obstacle";
@@ -246,6 +270,14 @@ export async function POST(request: NextRequest) {
       previousSummary?: string;
       locale?: SupportedLocale;
     };
+    try {
+      body = (await request.json()) as typeof body;
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid JSON request body" },
+        { status: 400 }
+      );
+    }
 
     const locale: SupportedLocale =
       body.locale && body.locale in DEMO_SCENES ? body.locale : "de";
@@ -254,17 +286,24 @@ export async function POST(request: NextRequest) {
         ? body.analysisMode
         : "sign";
 
+    const cleanFollowUp = (body.followUpQuestion ?? "")
+      .trim()
+      .slice(0, MAX_FOLLOW_UP_LENGTH);
+    const cleanPreviousSummary = (body.previousSummary ?? "")
+      .trim()
+      .slice(0, MAX_PREVIOUS_SUMMARY_LENGTH);
+
     if (body.demoPreset && DEMO_SCENES[locale][body.demoPreset]) {
       const base = DEMO_SCENES[locale][body.demoPreset];
-      if (body.followUpQuestion?.trim()) {
+      if (cleanFollowUp) {
         const demoReply =
           locale === "de"
-            ? `Demo-Antwort auf Ihre Rückfrage („${body.followUpQuestion.trim()}“): ${base.navigationTip}`
+            ? `Demo-Antwort auf Ihre Rückfrage („${cleanFollowUp}“): ${base.navigationTip}`
             : locale === "ar"
-              ? `إجابة تجريبية على سؤالك («${body.followUpQuestion.trim()}»): ${base.navigationTip}`
+              ? `إجابة تجريبية على سؤالك («${cleanFollowUp}»): ${base.navigationTip}`
               : locale === "uk"
-                ? `Демо-відповідь на запитання («${body.followUpQuestion.trim()}»): ${base.navigationTip}`
-                : `Demo follow-up answer (“${body.followUpQuestion.trim()}”): ${base.navigationTip}`;
+                ? `Демо-відповідь на запитання («${cleanFollowUp}»): ${base.navigationTip}`
+                : `Demo follow-up answer (“${cleanFollowUp}”): ${base.navigationTip}`;
         return NextResponse.json<VisionAnalysisResponse>({
           mode: "demo",
           ...base,
@@ -278,21 +317,40 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    if (!body.imageBase64 && !body.followUpQuestion?.trim()) {
+    if (!body.imageBase64 && !cleanFollowUp) {
       return NextResponse.json(
         { error: "No image or question provided" },
         { status: 400 }
       );
     }
 
+    const mimeType = (body.mimeType || "image/jpeg").toLowerCase();
+    if (body.imageBase64 && !ALLOWED_IMAGE_MIME_TYPES.has(mimeType)) {
+      return NextResponse.json(
+        { error: "Unsupported image format. Please use JPEG, PNG, or WebP." },
+        { status: 415 }
+      );
+    }
+
+    const base64Clean = body.imageBase64
+      ? body.imageBase64.replace(/^data:[^;]+;base64,/, "")
+      : "";
+
+    if (base64Clean.length > MAX_IMAGE_BASE64_LENGTH) {
+      return NextResponse.json(
+        { error: "Image is too large (maximum 4 MB)." },
+        { status: 413 }
+      );
+    }
+
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       const fallback = DEMO_SCENES[locale].fallback;
-      if (body.followUpQuestion?.trim()) {
+      if (cleanFollowUp) {
         const demoReply =
           locale === "de"
-            ? `Demo-Antwort (kein GEMINI_API_KEY): ${body.previousSummary ?? fallback.navigationTip}`
-            : `Demo follow-up (no GEMINI_API_KEY): ${body.previousSummary ?? fallback.navigationTip}`;
+            ? `Demo-Antwort (kein GEMINI_API_KEY): ${cleanPreviousSummary || fallback.navigationTip}`
+            : `Demo follow-up (no GEMINI_API_KEY): ${cleanPreviousSummary || fallback.navigationTip}`;
         return NextResponse.json<VisionAnalysisResponse>({
           mode: "demo",
           ...fallback,
@@ -308,26 +366,25 @@ export async function POST(request: NextRequest) {
 
     const ai = new GoogleGenAI({ apiKey });
     const targetLang = LANGUAGE_NAME[locale];
-    const isFollowUp = Boolean(body.followUpQuestion?.trim());
+    const isFollowUp = Boolean(cleanFollowUp);
+    const safetyRule =
+      "CRITICAL HONESTY & SAFETY RULE: Never guess or invent text, measurements, or opening hours that are not clearly visible. If something is blurry, cut off, or uncertain, explicitly state that it cannot be determined reliably. Never promise that a path or street crossing is guaranteed safe.";
     const prompt = isFollowUp
       ? `You are "KI-Sehhilfe" for "Barrierefreies Trier". Answer the user's follow-up question about the previously analyzed image in clear, concise ${targetLang}.
-Previous context: ${body.previousSummary ?? ""}
-User question: ${body.followUpQuestion?.trim()}
+${safetyRule}
+Previous context: ${cleanPreviousSummary}
+User question: ${cleanFollowUp}
 Reply EXCLUSIVELY as valid JSON: {"extractedText":"","obstacleSummary":"","navigationTip":"","spokenText":"Your clear direct answer in ${targetLang}","followUpAnswer":"Your clear direct answer in ${targetLang}"}`
       : `You are "KI-Sehhilfe" for the volunteer accessibility app "Barrierefreies Trier", assisting blind, visually impaired, and mobility-impaired people in Trier, Germany.
 Analysis mode: ${analysisMode}. ${MODE_INSTRUCTIONS[analysisMode]}
+${safetyRule}
 Analyze the uploaded image and reply EXCLUSIVELY as a valid JSON object with these 4 fields written in clear, natural ${targetLang}:
 {
-  "extractedText": "Exact text read from signs, German notices, or documents (translated/explained in ${targetLang} if needed)",
-  "obstacleSummary": "Clear description of steps, curbs, cobblestones, ramps, construction barriers, or doorways",
-  "navigationTip": "Short practical guidance for safe navigation",
+  "extractedText": "Exact text read from signs, German notices, or documents (or explicitly state if no text is clearly readable)",
+  "obstacleSummary": "Clear description of visible steps, curbs, cobblestones, ramps, construction barriers, or doorways (state uncertainty if obscured)",
+  "navigationTip": "Short practical guidance reminding the user to verify on site",
   "spokenText": "A natural 2-4 sentence summary in ${targetLang} ready to be spoken aloud via text-to-speech"
 }`;
-
-    const mimeType = body.mimeType || "image/jpeg";
-    const base64Clean = body.imageBase64
-      ? body.imageBase64.replace(/^data:[^;]+;base64,/, "")
-      : "";
 
     let rawText = "";
     const aiAny = ai as unknown as {

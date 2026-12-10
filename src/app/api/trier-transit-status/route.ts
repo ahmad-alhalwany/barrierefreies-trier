@@ -22,7 +22,7 @@ const OFFICIAL_LINKS = {
 };
 
 /**
- * Fetches live elevator status for Trier Hauptbahnhof (DB Station 6259)
+ * Fetches live elevator status for Trier Hauptbahnhof (DB Station 6264)
  * when DB_FASTA_CLIENT_ID and DB_FASTA_API_KEY are configured.
  * Never fabricates live elevator status when keys are absent.
  */
@@ -42,7 +42,7 @@ export async function GET() {
 
   try {
     const res = await fetch(
-      "https://apis.deutschebahn.com/db-api-marketplace/apis/fasta/v2/stations/6259",
+      "https://apis.deutschebahn.com/db-api-marketplace/apis/fasta/v2/stations/6264",
       {
         headers: {
           "DB-Client-Id": clientId,

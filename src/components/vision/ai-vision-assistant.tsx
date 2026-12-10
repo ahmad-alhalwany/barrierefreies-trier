@@ -22,9 +22,18 @@ import type {
 } from "@/app/api/vision/route";
 import { useLocale } from "@/context/locale-context";
 import { speakText, stopSpeaking } from "@/data/services/speech-service";
+import { TRUST_COPY } from "@/i18n/trust-dict";
+
+const ALLOWED_UPLOAD_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB
 
 export function AiVisionAssistant() {
   const { locale, t } = useLocale();
+  const trustCopy = TRUST_COPY[locale];
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [analysisMode, setAnalysisMode] = useState<VisionAnalysisMode>("sign");
@@ -83,6 +92,18 @@ export function AiVisionAssistant() {
       });
 
       if (!response.ok) {
+        if (response.status === 429) {
+          setError(trustCopy.visionRateLimited);
+          return;
+        }
+        if (response.status === 413) {
+          setError(trustCopy.visionFileTooLarge);
+          return;
+        }
+        if (response.status === 415) {
+          setError(trustCopy.visionUnsupportedFormat);
+          return;
+        }
         throw new Error("API error");
       }
 
@@ -107,6 +128,18 @@ export function AiVisionAssistant() {
     setFollowUpAnswer(null);
     setError(null);
     setConsentGranted(false);
+
+    if (file.type && !ALLOWED_UPLOAD_MIME_TYPES.has(file.type.toLowerCase())) {
+      setError(trustCopy.visionUnsupportedFormat);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setError(trustCopy.visionFileTooLarge);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
 
     const reader = new FileReader();
     reader.onload = () => {
@@ -203,10 +236,15 @@ export function AiVisionAssistant() {
       {/* Safety Notice Banner (always visible) */}
       <div
         role="note"
-        className="flex items-start gap-3 rounded-2xl border-2 border-amber-700 bg-amber-50 p-4 text-sm font-extrabold text-amber-950"
+        className="space-y-1.5 rounded-2xl border-2 border-amber-700 bg-amber-50 p-4 text-sm text-amber-950"
       >
-        <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-        <span>{t.vision.safetyNotice}</span>
+        <div className="flex items-start gap-3 font-extrabold">
+          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <span>{t.vision.safetyNotice}</span>
+        </div>
+        <p className="ps-8 text-xs font-semibold leading-relaxed text-amber-950/90">
+          {trustCopy.visionCapabilitiesNote}
+        </p>
       </div>
 
       {/* Ultra-High-Contrast Capture Panel */}
@@ -369,7 +407,7 @@ export function AiVisionAssistant() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={previewUrl}
-                alt="Hochgeladenes Bild zur Barrierefreiheits-Analyse"
+                alt={trustCopy.visionUploadedAlt}
                 className="max-h-72 w-full object-contain"
               />
             </div>

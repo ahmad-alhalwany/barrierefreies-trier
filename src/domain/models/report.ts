@@ -18,6 +18,7 @@ export interface BarrierReport {
   locationId?: string;
   coordinates: Coordinates;
   description: string;
+  photoUrl?: string;
   photoDataUrl?: string;
   reportedAt: string;
   status: "active" | "resolved";

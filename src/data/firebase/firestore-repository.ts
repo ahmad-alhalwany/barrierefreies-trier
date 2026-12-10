@@ -8,9 +8,11 @@ import {
   query,
   updateDoc,
 } from "firebase/firestore";
+import { getDownloadURL, ref, uploadString } from "firebase/storage";
 import {
   ensureAnonymousAuth,
   getFirebaseDb,
+  getFirebaseStorage,
   isFirebaseConfigured,
 } from "@/data/firebase/config";
 import {
@@ -158,7 +160,8 @@ class HybridAccessibilityRepository implements AccessibilityRepository {
     if (db) {
       try {
         const uid = await ensureAnonymousAuth();
-        const { id: _unused, ...payload } = newLocation;
+        const payload = { ...newLocation };
+        delete (payload as Partial<TrierLocation>).id;
         const docRef = await addDoc(collection(db, "locations"), {
           ...payload,
           createdBy: uid ?? "anonymous",
@@ -238,12 +241,42 @@ class HybridAccessibilityRepository implements AccessibilityRepository {
     if (db) {
       try {
         const uid = await ensureAnonymousAuth();
-        const { id: _unused, photoDataUrl: _inlinePhoto, ...payload } = newReport;
-        const docRef = await addDoc(collection(db, "barrierReports"), {
-          ...payload,
+        let uploadedPhotoUrl: string | undefined;
+        if (newReport.photoDataUrl && uid) {
+          const storage = getFirebaseStorage();
+          if (storage) {
+            try {
+              const storageRef = ref(
+                storage,
+                `barrier-reports/${uid}/${Date.now()}.jpg`
+              );
+              await uploadString(storageRef, newReport.photoDataUrl, "data_url");
+              uploadedPhotoUrl = await getDownloadURL(storageRef);
+            } catch {
+              // Storage bucket may not be enabled yet; continue without photoUrl
+            }
+          }
+        }
+        const payload: Record<string, unknown> = {
+          title: newReport.title,
+          barrierType: newReport.barrierType,
+          severity: newReport.severity,
+          locationName: newReport.locationName,
+          coordinates: newReport.coordinates,
+          description: newReport.description,
+          status: newReport.status,
+          reportedAt: newReport.reportedAt,
           createdBy: uid ?? "anonymous",
-        });
-        return { ...newReport, id: docRef.id };
+        };
+        if (newReport.locationId) payload.locationId = newReport.locationId;
+        if (uploadedPhotoUrl) payload.photoUrl = uploadedPhotoUrl;
+
+        const docRef = await addDoc(collection(db, "barrierReports"), payload);
+        return {
+          ...newReport,
+          id: docRef.id,
+          photoUrl: uploadedPhotoUrl,
+        };
       } catch {
         // Fallback to local
       }

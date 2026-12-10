@@ -57,6 +57,7 @@ import { DEAF_SUPPORT_COPY } from "@/i18n/deaf-dict";
 import { POWER_FEATURES_COPY } from "@/i18n/power-features-dict";
 import { ROUTE_PICKER_COPY } from "@/i18n/route-picker-dict";
 import { ROUTING_COPY } from "@/i18n/routing-dict";
+import { TRUST_COPY } from "@/i18n/trust-dict";
 
 interface RoutePlannerPanelProps {
   locations: TrierLocation[];
@@ -124,6 +125,7 @@ export function RoutePlannerPanel({
   const copy = ROUTING_COPY[locale];
   const pickerCopy = ROUTE_PICKER_COPY[locale];
   const powerCopy = POWER_FEATURES_COPY[locale];
+  const trustCopy = TRUST_COPY[locale];
 
   const [profile, setProfile] = useState<RouterProfileId>("manual_wheelchair");
   const [fromId, setFromId] = useState(locations[0]?.id ?? "porta-nigra");
@@ -1099,6 +1101,25 @@ export function RoutePlannerPanel({
       <div aria-live="polite" aria-atomic="false">
         {activeRoute && (
           <div className="mt-4 space-y-3 rounded-xl border-2 border-[#008080] bg-teal-50/70 p-4">
+            {/* Honest Route Reliability & Uncertainty Disclaimer */}
+            <div
+              role="note"
+              className="flex items-start gap-2 rounded-lg border border-amber-700 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-950"
+            >
+              <AlertTriangle
+                className="mt-0.5 h-4 w-4 shrink-0 text-amber-800"
+                aria-hidden="true"
+              />
+              <div>
+                <span className="font-extrabold">
+                  {trustCopy.routeDisclaimerTitle}:{" "}
+                </span>
+                <span className="font-medium">
+                  {trustCopy.routeDisclaimerBody}
+                </span>
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-2 text-xs font-extrabold">
                 <span className="rounded-lg bg-[#0F2942] px-2.5 py-1 text-white">

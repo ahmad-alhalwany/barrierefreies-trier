@@ -11,13 +11,15 @@ import {
 } from "lucide-react";
 import { useLocale } from "@/context/locale-context";
 import { DgsVideoSlot } from "@/components/layout/dgs-video-slot";
+import { TRUST_COPY } from "@/i18n/trust-dict";
 
 export default function UeberPage() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
+  const trustCopy = TRUST_COPY[locale];
 
   const stack = [
     "Next.js (App Router) & TypeScript",
-    "Tailwind CSS (built along WCAG 2.1 AA guidelines)",
+    "Tailwind CSS (orientiert an WCAG 2.2 AA / BITV 2.0)",
     "Leaflet + MapLibre GL + OpenStreetMap",
     "Firebase (Firestore, Anonymous Auth)",
     "Gemini Vision API + Web Speech API",
@@ -37,6 +39,25 @@ export default function UeberPage() {
         <p className="mt-2 max-w-3xl text-base text-slate-100">
           {t.about.subheading}
         </p>
+      </section>
+
+      {/* Explicit Civic Independence Disclaimer */}
+      <section
+        role="note"
+        className="rounded-2xl border-2 border-amber-700 bg-amber-50 p-5 text-amber-950 shadow-sm"
+      >
+        <h2 className="text-lg font-extrabold">
+          {trustCopy.aboutIndependenceTitle}
+        </h2>
+        <p className="mt-1.5 text-sm leading-relaxed">
+          {trustCopy.aboutIndependenceBody}
+        </p>
+        <Link
+          href="/barrierefreiheit"
+          className="mt-3 inline-flex min-h-11 items-center rounded-xl border-2 border-amber-900 bg-white px-4 text-xs font-extrabold text-amber-950 hover:bg-amber-100"
+        >
+          {trustCopy.aboutA11yStatementLink}
+        </Link>
       </section>
 
       <div className="grid gap-6 md:grid-cols-2">

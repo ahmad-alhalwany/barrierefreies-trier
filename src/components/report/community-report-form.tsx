@@ -4,11 +4,13 @@ import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
+  Camera,
   CheckCircle2,
   Crosshair,
   ExternalLink,
   MapPinPlus,
   Send,
+  X,
 } from "lucide-react";
 import { useAccessibility } from "@/context/accessibility-context";
 import { useLocale } from "@/context/locale-context";
@@ -21,7 +23,28 @@ import {
 import type { BarrierSeverity, BarrierType } from "@/domain/models/report";
 import { PLAIN_LANGUAGE_COPY } from "@/i18n/plain-language-dict";
 import { POWER_FEATURES_COPY } from "@/i18n/power-features-dict";
+import { TRUST_COPY } from "@/i18n/trust-dict";
 import { UndoToastBanner } from "@/components/layout/undo-toast-banner";
+
+const TRIER_BOUNDS = {
+  minLat: 49.65,
+  maxLat: 49.85,
+  minLng: 6.5,
+  maxLng: 6.8,
+} as const;
+
+const SUBMIT_COOLDOWN_MS = 15_000;
+
+function isWithinTrierBounds(lat: number, lng: number): boolean {
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= TRIER_BOUNDS.minLat &&
+    lat <= TRIER_BOUNDS.maxLat &&
+    lng >= TRIER_BOUNDS.minLng &&
+    lng <= TRIER_BOUNDS.maxLng
+  );
+}
 
 const CATEGORIES: LocationCategory[] = [
   "Behörde",
@@ -43,6 +66,10 @@ export function CommunityReportForm() {
   const { plainLanguage } = useAccessibility();
   const plainCopy = PLAIN_LANGUAGE_COPY[locale];
   const powerCopy = POWER_FEATURES_COPY[locale];
+  const trustCopy = TRUST_COPY[locale];
+  const lastSubmitAtRef = React.useRef<number>(0);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [geoNotice, setGeoNotice] = useState<string | null>(null);
   const [barrierUndo, setBarrierUndo] = useState<{
     id: string;
     action: "resolved" | "reopened";
@@ -72,6 +99,10 @@ export function CommunityReportForm() {
   const [severity, setSeverity] = useState<BarrierSeverity>("warning");
   const [locationName, setLocationName] = useState(initialLocName);
   const [description, setDescription] = useState("");
+  const [barrierPhotoDataUrl, setBarrierPhotoDataUrl] = useState<string | null>(
+    null
+  );
+  const barrierPhotoInputRef = React.useRef<HTMLInputElement>(null);
   const [lat, setLat] = useState(initialLat);
   const [lng, setLng] = useState(initialLng);
 
@@ -93,26 +124,71 @@ export function CommunityReportForm() {
   const [communityNotes, setCommunityNotes] = useState("");
 
   const handleUseGeolocation = () => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    setGeoNotice(null);
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGeoNotice(trustCopy.reportGeoDenied);
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setLat(Number(pos.coords.latitude.toFixed(5)));
-        setLng(Number(pos.coords.longitude.toFixed(5)));
+        const nextLat = Number(pos.coords.latitude.toFixed(5));
+        const nextLng = Number(pos.coords.longitude.toFixed(5));
+        if (!isWithinTrierBounds(nextLat, nextLng)) {
+          setGeoNotice(trustCopy.reportGeoOutsideTrier);
+          return;
+        }
+        setLat(nextLat);
+        setLng(nextLng);
       },
       () => {
-        // Keep Trier default coordinates if permission denied
+        setGeoNotice(trustCopy.reportGeoDenied);
       }
     );
   };
 
+  const handleBarrierPhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setSubmitError(null);
+
+    const allowed = new Set(["image/jpeg", "image/png", "image/webp"]);
+    if (file.type && !allowed.has(file.type.toLowerCase())) {
+      setSubmitError(trustCopy.visionUnsupportedFormat);
+      if (barrierPhotoInputRef.current) barrierPhotoInputRef.current.value = "";
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setSubmitError(trustCopy.visionFileTooLarge);
+      if (barrierPhotoInputRef.current) barrierPhotoInputRef.current.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setBarrierPhotoDataUrl(String(reader.result));
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleBarrierSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError(null);
     const errors: Record<string, string> = {};
-    if (!barrierTitle.trim()) errors.barrierTitle = t.report.errorTitleRequired;
-    if (!locationName.trim())
-      errors.locationName = t.report.errorLocationRequired;
-    if (!description.trim())
-      errors.description = t.report.errorDescriptionRequired;
+    const titleTrim = barrierTitle.trim();
+    const locTrim = locationName.trim();
+    const descTrim = description.trim();
+
+    if (!titleTrim) errors.barrierTitle = t.report.errorTitleRequired;
+    else if (titleTrim.length < 3) errors.barrierTitle = trustCopy.reportMinTitleError;
+    if (!locTrim) errors.locationName = t.report.errorLocationRequired;
+    else if (locTrim.length < 2) errors.locationName = trustCopy.reportMinTitleError;
+    if (!descTrim) errors.description = t.report.errorDescriptionRequired;
+    else if (descTrim.length < 5) errors.description = trustCopy.reportMinDescError;
+
+    if (!isWithinTrierBounds(lat, lng)) {
+      setSubmitError(trustCopy.reportOutOfTrierError);
+      return;
+    }
 
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
@@ -126,21 +202,33 @@ export function CommunityReportForm() {
       return;
     }
 
+    const now = Date.now();
+    if (now - lastSubmitAtRef.current < SUBMIT_COOLDOWN_MS) {
+      setSubmitError(trustCopy.reportCooldownError);
+      return;
+    }
+
     setFormErrors({});
     setSubmitting(true);
     setSuccessMsg(null);
     try {
       await addBarrierReport({
-        title: barrierTitle.trim(),
+        title: titleTrim.slice(0, 140),
         barrierType,
         severity,
-        locationName: locationName.trim(),
+        locationName: locTrim.slice(0, 160),
         coordinates: { lat, lng },
-        description: description.trim(),
+        description: descTrim.slice(0, 1200),
+        photoDataUrl: barrierPhotoDataUrl ?? undefined,
       });
+      lastSubmitAtRef.current = Date.now();
       setBarrierTitle("");
       setDescription("");
+      setBarrierPhotoDataUrl(null);
+      if (barrierPhotoInputRef.current) barrierPhotoInputRef.current.value = "";
       setSuccessMsg(t.report.successBarrier);
+    } catch {
+      setSubmitError(trustCopy.reportSubmitError);
     } finally {
       setSubmitting(false);
     }
@@ -148,9 +236,20 @@ export function CommunityReportForm() {
 
   const handlePlaceSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError(null);
     const errors: Record<string, string> = {};
-    if (!placeName.trim()) errors.placeName = t.report.errorPlaceNameRequired;
-    if (!address.trim()) errors.address = t.report.errorAddressRequired;
+    const nameTrim = placeName.trim();
+    const addrTrim = address.trim();
+
+    if (!nameTrim) errors.placeName = t.report.errorPlaceNameRequired;
+    else if (nameTrim.length < 2) errors.placeName = trustCopy.reportMinTitleError;
+    if (!addrTrim) errors.address = t.report.errorAddressRequired;
+    else if (addrTrim.length < 3) errors.address = trustCopy.reportMinTitleError;
+
+    if (!isWithinTrierBounds(lat, lng)) {
+      setSubmitError(trustCopy.reportOutOfTrierError);
+      return;
+    }
 
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
@@ -160,14 +259,20 @@ export function CommunityReportForm() {
       return;
     }
 
+    const now = Date.now();
+    if (now - lastSubmitAtRef.current < SUBMIT_COOLDOWN_MS) {
+      setSubmitError(trustCopy.reportCooldownError);
+      return;
+    }
+
     setFormErrors({});
     setSubmitting(true);
     setSuccessMsg(null);
     try {
       await addLocation({
-        name: placeName.trim(),
+        name: nameTrim.slice(0, 120),
         category,
-        address: address.trim(),
+        address: addrTrim.slice(0, 180),
         coordinates: { lat, lng },
         hasWheelchairRamp: hasRamp,
         hasElevator,
@@ -176,15 +281,18 @@ export function CommunityReportForm() {
         hasAudioSignals: hasAudio,
         pavementType,
         accessibilityScore: score,
-        communityNotes: communityNotes.trim(),
+        communityNotes: communityNotes.trim().slice(0, 1000),
         stepCount,
         doorWidthCm,
         automaticDoor: autoDoor,
       });
+      lastSubmitAtRef.current = Date.now();
       setPlaceName("");
       setAddress("");
       setCommunityNotes("");
       setSuccessMsg(t.report.successPlace);
+    } catch {
+      setSubmitError(trustCopy.reportSubmitError);
     } finally {
       setSubmitting(false);
     }
@@ -244,6 +352,36 @@ export function CommunityReportForm() {
             <span>{t.report.tabNewPlace}</span>
           </button>
         </div>
+
+        {/* Honest Non-Official & Privacy Notice */}
+        <div
+          role="note"
+          className="mt-4 rounded-xl border-2 border-amber-700 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-950"
+        >
+          <p className="font-extrabold">{trustCopy.reportNonOfficialTitle}</p>
+          <p className="mt-1 font-medium">{trustCopy.reportNonOfficialBody}</p>
+        </div>
+
+        {geoNotice && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-3 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-[#0F2942]"
+          >
+            {geoNotice}
+          </div>
+        )}
+
+        {submitError && (
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="mt-5 flex items-start gap-3 rounded-xl border-2 border-red-700 bg-red-50 p-4 text-sm font-bold text-red-950"
+          >
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>{submitError}</span>
+          </div>
+        )}
 
         {successMsg && (
           <div
@@ -474,6 +612,52 @@ export function CommunityReportForm() {
                   className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm"
                 />
               </div>
+            </div>
+
+            {/* Optional Barrier Photo Upload */}
+            <div className="rounded-xl border border-slate-300 bg-slate-50 p-4">
+              <label
+                htmlFor="barrier-photo"
+                className="flex items-center gap-2 text-sm font-extrabold text-[#0F2942]"
+              >
+                <Camera className="h-4 w-4 text-[#008080]" aria-hidden="true" />
+                <span>{trustCopy.reportPhotoLabel}</span>
+              </label>
+              <p className="mt-1 text-xs text-slate-700">
+                {trustCopy.reportPhotoHint}
+              </p>
+              <input
+                ref={barrierPhotoInputRef}
+                id="barrier-photo"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                capture="environment"
+                onChange={handleBarrierPhotoChange}
+                className="mt-2.5 block min-h-11 w-full cursor-pointer rounded-lg border border-slate-300 bg-white p-2 text-xs text-[#0F2942] file:me-3 file:rounded-lg file:border-0 file:bg-[#0F2942] file:px-3 file:py-2 file:text-xs file:font-extrabold file:text-white hover:file:bg-[#008080]"
+              />
+              {barrierPhotoDataUrl && (
+                <div className="mt-3 space-y-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={barrierPhotoDataUrl}
+                    alt={trustCopy.reportPhotoAlt}
+                    className="max-h-48 w-full rounded-lg border border-slate-300 object-contain bg-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBarrierPhotoDataUrl(null);
+                      if (barrierPhotoInputRef.current) {
+                        barrierPhotoInputRef.current.value = "";
+                      }
+                    }}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-red-700 bg-red-50 px-3 text-xs font-extrabold text-red-900 hover:bg-red-100"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                    <span>{trustCopy.reportPhotoRemove}</span>
+                  </button>
+                </div>
+              )}
             </div>
 
             <button
@@ -746,6 +930,52 @@ export function CommunityReportForm() {
               />
             </div>
 
+            {/* Optional Barrier Photo Upload */}
+            <div className="rounded-xl border border-slate-300 bg-slate-50 p-4">
+              <label
+                htmlFor="barrier-photo"
+                className="flex items-center gap-2 text-sm font-extrabold text-[#0F2942]"
+              >
+                <Camera className="h-4 w-4 text-[#008080]" aria-hidden="true" />
+                <span>{trustCopy.reportPhotoLabel}</span>
+              </label>
+              <p className="mt-1 text-xs text-slate-700">
+                {trustCopy.reportPhotoHint}
+              </p>
+              <input
+                ref={barrierPhotoInputRef}
+                id="barrier-photo"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                capture="environment"
+                onChange={handleBarrierPhotoChange}
+                className="mt-2.5 block min-h-11 w-full cursor-pointer rounded-lg border border-slate-300 bg-white p-2 text-xs text-[#0F2942] file:me-3 file:rounded-lg file:border-0 file:bg-[#0F2942] file:px-3 file:py-2 file:text-xs file:font-extrabold file:text-white hover:file:bg-[#008080]"
+              />
+              {barrierPhotoDataUrl && (
+                <div className="mt-3 space-y-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={barrierPhotoDataUrl}
+                    alt={trustCopy.reportPhotoAlt}
+                    className="max-h-48 w-full rounded-lg border border-slate-300 object-contain bg-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBarrierPhotoDataUrl(null);
+                      if (barrierPhotoInputRef.current) {
+                        barrierPhotoInputRef.current.value = "";
+                      }
+                    }}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-red-700 bg-red-50 px-3 text-xs font-extrabold text-red-900 hover:bg-red-100"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                    <span>{trustCopy.reportPhotoRemove}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
             <button
               type="submit"
               disabled={submitting}
@@ -809,6 +1039,16 @@ export function CommunityReportForm() {
                   {rep.locationName} • {t.report.barrierTypes[rep.barrierType]}
                 </p>
                 <p className="mt-2 text-sm text-slate-800">{rep.description}</p>
+                {(rep.photoUrl || rep.photoDataUrl) && (
+                  <div className="mt-3 overflow-hidden rounded-lg border border-slate-300 bg-white">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={rep.photoUrl || rep.photoDataUrl}
+                      alt={`${trustCopy.reportPhotoAlt}: ${rep.title}`}
+                      className="max-h-56 w-full object-contain"
+                    />
+                  </div>
+                )}
 
                 <div className="mt-3 flex flex-wrap gap-2">
                   {isResolved ? (

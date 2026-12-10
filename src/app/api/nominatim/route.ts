@@ -1,13 +1,32 @@
 import { NextResponse } from "next/server";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 let lastNominatimCallMs = 0;
 
 export async function GET(request: Request) {
+  const ip = getClientIp(request);
+  const rate = checkRateLimit(`nominatim:${ip}`, 20, 60_000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { results: [], error: "Too many search requests. Please wait a moment." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rate.retryAfterSec) },
+      }
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const q = (searchParams.get("q") ?? "").trim();
 
   if (q.length < 2) {
     return NextResponse.json({ results: [] }, { status: 200 });
+  }
+  if (q.length > 120) {
+    return NextResponse.json(
+      { results: [], error: "Search query too long (max 120 characters)." },
+      { status: 400 }
+    );
   }
 
   // Enforce Nominatim 1 request / second policy on the server

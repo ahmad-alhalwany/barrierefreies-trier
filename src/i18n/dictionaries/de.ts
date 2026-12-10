@@ -261,13 +261,13 @@ export const de: Dictionary = {
       "Eine ehrenamtliche Open-Source Civic-Tech-Initiative für alle Bürgerinnen und Bürger der Stadt Trier.",
     missionTitle: "Unsere Mission",
     missionBody:
-      "Trier fasziniert durch über 2.000 Jahre Geschichte – doch historisches Kopfsteinpflaster, schmale Altstadtgassen und unübersichtliche Zugänge stellen Menschen mit Rollstuhl, Rollator, Sehbehinderung sowie Seniorinnen und Senioren täglich vor Herausforderungen. „Barrierefreies Trier“ bündelt verlässliche Ortsdaten, 3D-Eingangsvorschauen und KI-gestützte Sehhilfe kostenlos und werbefrei.",
-    accessibilityTitle: "Orientiert an den WCAG 2.1 AA-Richtlinien",
+      "Trier fasziniert durch über 2.000 Jahre Geschichte – doch historisches Kopfsteinpflaster, schmale Altstadtgassen und unübersichtliche Zugänge stellen Menschen mit Rollstuhl, Rollator, Sehbehinderung sowie Seniorinnen und Senioren täglich vor Herausforderungen. „Barrierefreies Trier“ bündelt offene Ortsdaten (OpenStreetMap & Community), Eingangsvorschauen und KI-gestützte Sehhilfe kostenlos und werbefrei.",
+    accessibilityTitle: "Orientiert an den WCAG 2.2 AA- & BITV 2.0-Richtlinien",
     accessibilityPoints: [
       "Kontraststarke Farbpalette (Tiefes Marineblau, Barrierefreies Petrol, Warmes Bernstein) plus optionaler Hochkontrast-Modus.",
-      "Große Klick- und Tippflächen (mindestens 48 × 48 px) und skalierbare Schriftgrößen.",
+      "Große Klick- und Tippflächen (mindestens 44 × 44 px) und skalierbare Schriftgrößen bis 200 %.",
       "Vollständige Tastaturbedienbarkeit, Skip-Links und semantische ARIA-Struktur für Screenreader.",
-      "Mehrsprachige Oberfläche auf Deutsch (Standard), Arabisch (inkl. RTL) und Englisch.",
+      "Mehrsprachige Oberfläche auf Deutsch (Standard), Arabisch (inkl. RTL), Englisch und Ukrainisch.",
     ],
     openSourceTitle: "Open-Source & Ehrenamtlich",
     openSourceBody:

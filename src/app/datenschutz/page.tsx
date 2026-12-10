@@ -38,8 +38,11 @@ export default function DatenschutzPage() {
 
           <div>
             <h2 className="text-lg font-extrabold text-[#0F2942]">
-              3. Lokale Speicherung im Browser (localStorage & Browser-APIs)
+              3. Cookies, lokale Speicherung & Browser-APIs
             </h2>
+            <p className="mt-2">
+              Diese Anwendung setzt <strong>keine Werbe-, Analyse- oder Tracking-Cookies</strong>.
+            </p>
             <ul className="mt-2 list-disc space-y-1.5 pl-5">
               <li>
                 <strong>localStorage:</strong> Speichert Spracheinstellung,
@@ -84,8 +87,14 @@ export default function DatenschutzPage() {
               serverseitig ein API-Schlüssel konfiguriert ist, wird das Bild
               über den Server-Endpunkt <code>/api/vision</code> an die{" "}
               <strong>Google Gemini API</strong> übermittelt, um sichtbaren Text
-              und Hindernisse auszuwerten. Bei Nutzung der Beispiel-Szenen oder
-              ohne API-Schlüssel erfolgt keine Übermittlung an Gemini.
+              und Hindernisse auszuwerten.{" "}
+              <strong>
+                Hochgeladene Fotos werden von dieser Anwendung nicht dauerhaft
+                gespeichert
+              </strong>
+              , sondern nur für die unmittelbare Anfrage verarbeitet und danach
+              verworfen. Bei Nutzung der Beispiel-Szenen oder ohne
+              API-Schlüssel erfolgt keine Übermittlung an Gemini.
             </p>
           </div>
 
@@ -117,6 +126,21 @@ export default function DatenschutzPage() {
                 <strong>Open-Meteo:</strong> Serverseitiger Abruf über{" "}
                 <code>/api/trier-live</code> für aktuelle Wetterdaten der festen
                 Trier-Koordinaten (ohne Weitergabe von Nutzer-Standorten).
+              </li>
+              <li>
+                <strong>Wikimedia Commons / Wikipedia:</strong> Serverseitiger
+                Abruf von Vorschaubild-Metadaten über{" "}
+                <code>/api/wikimedia-photo</code>; beim Anzeigen echter
+                Gebäudefotos lädt Ihr Browser die Bilddatei von{" "}
+                <code>thumb.wikimedia.org</code>.
+              </li>
+              <li>
+                <strong>Deutsche Bahn FaSta / VRT (optional):</strong> Sofern
+                serverseitig API-Zugangsdaten hinterlegt sind, ruft{" "}
+                <code>/api/trier-transit-status</code> den Aufzugsstatus am
+                Trierer Hauptbahnhof ab. Externe Links zu Google Street View
+                oder Mapillary 360° werden erst nach Ihrem aktiven Klick in
+                einem neuen Tab geöffnet.
               </li>
             </ul>
           </div>
