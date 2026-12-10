@@ -16,7 +16,7 @@ Historisches Kopfsteinpflaster, denkmalgeschützte Eingänge und temporäre Baus
    - OpenStreetMap via **Leaflet** & **MapLibre 3D** (zentriert auf Trier: `49.7596° N, 6.6441° E`).
    - Über 1.370 echte OpenStreetMap-Orte (`wheelchair=*`, ODbL) plus **12 Beispiel-Detailprofile** (*Porta Nigra*, *Rathaus Trier*, *Ausländerbehörde Trier*, *Trier Hauptbahnhof*, *Universität Trier*, *Klinikum Mutterhaus*, *Dom*, *Konstantinbasilika*, *Hauptmarkt*, *Kaiserthermen*, *Kurfürstliches Palais*, *Römerbrücke* — offen als Beispieldaten gekennzeichnet, nicht vor Ort geprüft).
    - Barrierearme Filter-Chips (orientiert an WCAG 2.2 AA & BITV 2.0): **Alle**, **Rollstuhlgerecht**, **Aufzug**, **Barrierefreies WC**, **Automatische Tür**, **Blindenfreundlich** + Volltextsuche.
-   - Bewertungs-Badges mit Symbol, Text und klarer Kennzeichnung für Beispieldaten (`Beispiel: 5/5`) sowie Bodenbelags-Hinweise (z. B. *Glatt / Asphalt* vs. *Kopfsteinpflaster*).
+   - Bewertungs-Badges mit Symbol, Text und klarer Kennzeichnung direkt neben der Zahl (`5/5 · Beispielbewertung – nicht verifiziert` bzw. `Community-Bewertung – nicht geprüft`) sowie Bodenbelags-Hinweise (z. B. *Glatt / Asphalt* vs. *Kopfsteinpflaster*).
 2. **Ortsdetails, Echte Fotos & 3D-Ansicht (`/ort/[id]`):**
    - Klare Checkliste mit Symbol + Status + Screenreader-Text (`vorhanden` / `nicht vorhanden` / `unbekannt`) und transparenter Quellenangabe (`OpenStreetMap` vs. `Beispieldaten`).
    - Echte Wikimedia-Commons-Fotos + 360°-Links (Google Street View / Mapillary), echtes OpenStreetMap-3D-Gebäude (`MapLibre GL`) sowie schematisches 3D-Eingangsmodell mit Textalternative.
@@ -27,7 +27,7 @@ Historisches Kopfsteinpflaster, denkmalgeschützte Eingänge und temporäre Baus
    - Live-Untertitel mit Gesprächsmodus, AAC-Kommunikationstafel (offline-fähig) und Notfall-Info-Seite (`/notfall`, 112 / 110 / nora).
 4. **Community-Meldungen (`/melden`):**
    - Neuen barrierefreien Ort in Trier anlegen oder temporäres Hindernis (Baustelle, defekter Aufzug, blockierter Gehweg) inkl. optionalem Foto melden.
-   - Synchronisiert mit **Firebase Firestore** (mit ehrlicher Statusanzeige bei Cloud-Ausfall / lokalem Fallback, Duplikat-Schutz und 15s Cooldown).
+   - Synchronisiert mit **Firebase Firestore** (ehrliche Statusanzeige bei Cloud-Ausfall / lokalem Fallback, Duplikat-Schutz und 15s Cooldown). Ein Foto wird nur bei erfolgreichem Cloud-Storage-Upload dauerhaft gespeichert; auf dem Spark-Plan bleibt es sonst eine lokale Vorschau, während der Textbericht gespeichert werden kann.
 5. **Barrierefreiheit & Mehrsprachigkeit (orientiert an WCAG 2.2 AA & BITV 2.0):**
    - Standardsprache **Deutsch (`de-DE`)**, umschaltbar auf **Arabisch (`ar`, inkl. vollem RTL-Layout)**, **Englisch (`en`)** und **Ukrainisch (`uk`)**.
    - Große Tippflächen (`>= 44×44 px`), Tastatur-Skip-Links, skalierbare Schriftgröße bis **200 %**, **Hochkontrast-Modus**, **Dunkelmodus**, **Einfache Sprache** und **Ruhiger Modus**.
@@ -46,7 +46,7 @@ Historisches Kopfsteinpflaster, denkmalgeschützte Eingänge und temporäre Baus
 barrierefreies-trier/
 ├── public/
 │   ├── manifest.webmanifest          # Installable PWA manifest
-│   ├── sw.js                         # Offline-capable service worker
+│   ├── sw.js                         # App-shell cache; maps/APIs need a network
 │   └── icons/                        # High-contrast PNG (192/512/180) & SVG icons
 ├── src/
 │   ├── domain/                       # Pure TypeScript domain models & repository interface
@@ -103,7 +103,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 We build **Barrierefreies Trier** with **WCAG 2.2 Level AA** and **BITV 2.0** as our target (current status: *partially conformant* — see `/barrierefreiheit` for an honest list of known limitations):
 
 - **Foundation & Personalization:** Semantic landmarks, skip links (`Zum Inhalt`, `Zur Karte`, `Zur Liste`), full keyboard navigation with visible dual-tone focus rings, `prefers-reduced-motion` and `forced-colors` support, text scaling up to `200%`, High Contrast & Dark modes, and the **"Meine Bedürfnisse"** profile panel (saved locally).
-- **Wheelchair, E-Wheelchair & Rollator:** Configurable router profiles (`manual_wheelchair`, `e_wheelchair`, `rollator`) driven by real OpenStreetMap surface, smoothness, incline, kerb, width, and steps tags, avoid-list toggles, structured text directions, honest place mobility tables (`unbekannt` when missing), and text alternatives + skip button for 3D entrances.
+- **Wheelchair, E-Wheelchair & Rollator:** Configurable router profiles (`manual_wheelchair`, `e_wheelchair`, `rollator`) using OpenStreetMap surface, smoothness, incline, kerb, width, and steps tags. Missing tags are not treated as accessible. Results are suggestions, with an explicit disclaimer, a fallback-graph notice, and a no-route message. Place tables show `unbekannt` when a value is absent, and 3D entrances have a text alternative plus a skip control.
 - **Blind & Low-Vision Users:** Equivalent text alternatives for maps (distance-sorted place list and step-by-step route text), turn-by-turn SpeechSynthesis guidance with optional clock-face directions and voice/speed/language pickers, optional `navigator.vibrate` haptic cues, OSM tactile/acoustic crossing layer, and **KI-Sehhilfe** (3 modes, explicit safety notice, explicit consent before sending a photo to Google, and follow-up questions).
 - **Deaf & Hard-of-Hearing Users:** Visual and optional haptic cues alongside audio cues, WebVTT captions & full text transcript for the 3D audio walking tour, upgraded **Live Captions** (4 font sizes, fullscreen, pause/clear, split-screen Conversation Mode with 180° reply rotation, local-only transcript save/delete), an honest **DGS** video slot (not yet available, no fake content), and a concise **Emergency Info** page (`/notfall`: `112`, `110`, and the official German `nora` app).
 - **People with Speech Impairments (AAC):** Offline-capable AAC board with 6 categories (`Behörde`, `Arzt/Apotheke`, `Bus & Bahn`, `Einkaufen`, `Notfall`, `Smalltalk`), full-screen Show Card mode, Type-to-Speak with word suggestions, custom phrase add/edit/reorder/delete (local storage), and an editable Personal Emergency Card.
@@ -111,7 +111,7 @@ We build **Barrierefreies Trier** with **WCAG 2.2 Level AA** and **BITV 2.0** as
 
 ## 🧪 How We Test
 
-- **Unit Tests (`Vitest`):** `npm test` runs 27 unit tests covering Overpass-to-Place mapping, router profiles and edge-weight limits, Dijkstra routing avoiding steps/cobblestone, turn-by-turn text generation, vibration-pattern mapping, needs defaults, AAC local storage CRUD, and API rate limiting.
+- **Unit Tests (`Vitest`):** `npm test` runs 30 unit tests covering Overpass-to-Place mapping, router profiles and edge-weight limits, unknown-surface handling, Dijkstra routing avoiding steps/cobblestone, turn-by-turn text generation, vibration-pattern mapping, needs defaults, AAC local storage CRUD, and API rate limiting.
 - **Automated Accessibility & E2E Audits (`Playwright` + `axe-core`):** `npm run test:a11y` runs 13 automated checks across `/` (DE and AR RTL + Route result + Display & Aid menu), `/ort/porta-nigra`, `/sehhilfe` (vision/captions/AAC tabs), `/melden` (including empty-submit validation alert), `/notfall`, `/barrierefreiheit`, `/ueber`, `/impressum`, and `/datenschutz` for zero critical or serious WCAG 2.2 AA violations.
 - **Manual & Community Testing Checklists:** See [`docs/accessibility-testing.md`](docs/accessibility-testing.md) (keyboard-only, NVDA, VoiceOver, TalkBack, 200% zoom, high contrast, reduced motion) and [`docs/community-testing-checklist.md`](docs/community-testing-checklist.md) (wheelchair, blind/low-vision, elderly, and non-map-savvy testers).
 
