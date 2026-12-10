@@ -18,10 +18,14 @@ export default function ImpressumPage() {
         <div className="mt-6 space-y-5 text-base text-slate-800">
           <div>
             <h2 className="text-lg font-extrabold text-[#0F2942]">
-              Angaben gemäß § 5 DDG
+              Angaben zum Projektbetreiber
             </h2>
             <p className="mt-2 whitespace-pre-line">
-              {"Ahmad Alhalwany\nRöntgenstraße 19\n54292 Trier, Deutschland"}
+              {"Ahmad Alhalwany\nTrier, Deutschland"}
+            </p>
+            <p className="mt-2 text-sm text-slate-600">
+              Privates, nicht-kommerzielles, ehrenamtliches Open-Source-Projekt
+              ohne Gewinnerzielungsabsicht. Kontakt bitte per E-Mail.
             </p>
           </div>
 
@@ -43,7 +47,7 @@ export default function ImpressumPage() {
               Verantwortlich für den Inhalt
             </h2>
             <p className="mt-2 whitespace-pre-line">
-              {"Ahmad Alhalwany\nRöntgenstraße 19\n54292 Trier, Deutschland"}
+              {"Ahmad Alhalwany\nE-Mail: ahmad.s.alhalwany@gmail.com"}
             </p>
           </div>
         </div>

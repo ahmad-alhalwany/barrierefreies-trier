@@ -970,52 +970,6 @@ export function CommunityReportForm() {
               />
             </div>
 
-            {/* Optional Barrier Photo Upload */}
-            <div className="rounded-xl border border-slate-300 bg-slate-50 p-4">
-              <label
-                htmlFor="barrier-photo"
-                className="flex items-center gap-2 text-sm font-extrabold text-[#0F2942]"
-              >
-                <Camera className="h-4 w-4 text-[#008080]" aria-hidden="true" />
-                <span>{trustCopy.reportPhotoLabel}</span>
-              </label>
-              <p className="mt-1 text-xs text-slate-700">
-                {trustCopy.reportPhotoHint}
-              </p>
-              <input
-                ref={barrierPhotoInputRef}
-                id="barrier-photo"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                capture="environment"
-                onChange={handleBarrierPhotoChange}
-                className="mt-2.5 block min-h-11 w-full cursor-pointer rounded-lg border border-slate-300 bg-white p-2 text-xs text-[#0F2942] file:me-3 file:rounded-lg file:border-0 file:bg-[#0F2942] file:px-3 file:py-2 file:text-xs file:font-extrabold file:text-white hover:file:bg-[#008080]"
-              />
-              {barrierPhotoDataUrl && (
-                <div className="mt-3 space-y-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={barrierPhotoDataUrl}
-                    alt={trustCopy.reportPhotoAlt}
-                    className="max-h-48 w-full rounded-lg border border-slate-300 object-contain bg-white"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBarrierPhotoDataUrl(null);
-                      if (barrierPhotoInputRef.current) {
-                        barrierPhotoInputRef.current.value = "";
-                      }
-                    }}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-red-700 bg-red-50 px-3 text-xs font-extrabold text-red-900 hover:bg-red-100"
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                    <span>{trustCopy.reportPhotoRemove}</span>
-                  </button>
-                </div>
-              )}
-            </div>
-
             <button
               type="submit"
               disabled={submitting}
@@ -1028,141 +982,175 @@ export function CommunityReportForm() {
         )}
       </section>
 
-      {/* Community Barrier Feed */}
-      <section className="rounded-2xl border-2 border-slate-300 bg-white p-4 shadow-sm sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-extrabold text-[#0F2942]">
-            {t.report.recentReportsTitle} ({barrierReports.length})
-          </h2>
-          <span className="max-w-full rounded-lg border border-amber-500 bg-amber-50 px-2.5 py-1 text-xs font-bold leading-snug text-amber-950">
-            {t.home.demoDataNotice}
-          </span>
-        </div>
-        <div className="mt-4 space-y-3">
-          {barrierReports.map((rep) => {
-            const isResolved = rep.status === "resolved";
-            return (
-              <article
-                key={rep.id}
-                className={`rounded-xl border-2 p-4 ${
-                  isResolved
-                    ? "border-emerald-300 bg-emerald-50/50 opacity-85"
-                    : "border-slate-200 bg-slate-50"
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-base font-extrabold text-[#0F2942]">
-                    {rep.title}
-                  </h3>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {rep.isExample && (
-                      <span className="rounded-full border border-slate-400 bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-800">
-                        {t.report.exampleTag}
-                      </span>
-                    )}
-                    <span
-                      className={`rounded-full px-3 py-0.5 text-xs font-extrabold ${
-                        isResolved
-                          ? "bg-emerald-100 text-emerald-950"
-                          : rep.severity === "critical"
-                            ? "bg-red-100 text-red-950"
-                            : "bg-amber-100 text-amber-950"
-                      }`}
-                    >
-                      {isResolved
-                        ? t.report.resolvedBadge
-                        : t.report.severities[rep.severity]}
-                    </span>
-                  </div>
-                </div>
-                <p className="mt-1 text-xs font-bold text-[#008080]">
-                  {rep.locationName} • {t.report.barrierTypes[rep.barrierType]}
-                </p>
-                <p className="mt-2 text-sm text-slate-800">{rep.description}</p>
-                {(rep.photoUrl || rep.photoDataUrl) && (
-                  <div className="mt-3 overflow-hidden rounded-lg border border-slate-300 bg-white">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={rep.photoUrl || rep.photoDataUrl}
-                      alt={`${trustCopy.reportPhotoAlt}: ${rep.title}`}
-                      className="max-h-56 w-full object-contain"
-                    />
-                  </div>
-                )}
+      {/* Community Barrier Feed (Real Community Reports vs. Example Demo Reports clearly separated) */}
+      {(() => {
+        const realReports = barrierReports.filter((r) => !r.isExample);
+        const exampleReports = barrierReports.filter((r) => r.isExample);
 
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {isResolved ? (
+        const renderReportCard = (rep: (typeof barrierReports)[number]) => {
+          const isResolved = rep.status === "resolved";
+          return (
+            <article
+              key={rep.id}
+              className={`rounded-xl border-2 p-4 ${
+                isResolved
+                  ? "border-emerald-300 bg-emerald-50/50 opacity-85"
+                  : rep.isExample
+                    ? "border-dashed border-amber-500 bg-amber-50/35"
+                    : "border-slate-200 bg-slate-50"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-base font-extrabold text-[#0F2942]">
+                  {rep.title}
+                </h4>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {rep.isExample && (
+                    <span className="rounded-full border border-amber-700 bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-950">
+                      {t.report.exampleTag}
+                    </span>
+                  )}
+                  <span
+                    className={`rounded-full px-3 py-0.5 text-xs font-extrabold ${
+                      isResolved
+                        ? "bg-emerald-100 text-emerald-950"
+                        : rep.severity === "critical"
+                          ? "bg-red-100 text-red-950"
+                          : "bg-amber-100 text-amber-950"
+                    }`}
+                  >
+                    {isResolved
+                      ? t.report.resolvedBadge
+                      : t.report.severities[rep.severity]}
+                  </span>
+                </div>
+              </div>
+              <p className="mt-1 text-xs font-bold text-[#008080]">
+                {rep.locationName} • {t.report.barrierTypes[rep.barrierType]}
+              </p>
+              <p className="mt-2 text-sm text-slate-800">{rep.description}</p>
+              {(rep.photoUrl || rep.photoDataUrl) && (
+                <div className="mt-3 overflow-hidden rounded-lg border border-slate-300 bg-white">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={rep.photoUrl || rep.photoDataUrl}
+                    alt={`${trustCopy.reportPhotoAlt}: ${rep.title}`}
+                    className="max-h-56 w-full object-contain"
+                  />
+                </div>
+              )}
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                {isResolved ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void reopenBarrierReport(rep.id);
+                      setBarrierUndo({ id: rep.id, action: "reopened" });
+                    }}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border-2 border-[#0F2942] bg-white px-3 text-xs font-extrabold text-[#0F2942] hover:bg-slate-100"
+                  >
+                    <span>{t.report.reopenReport}</span>
+                  </button>
+                ) : (
+                  <>
                     <button
                       type="button"
                       onClick={() => {
-                        void reopenBarrierReport(rep.id);
-                        setBarrierUndo({ id: rep.id, action: "reopened" });
+                        void markBarrierResolved(rep.id);
+                        setBarrierUndo({ id: rep.id, action: "resolved" });
                       }}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border-2 border-[#0F2942] bg-white px-3 text-xs font-extrabold text-[#0F2942] hover:bg-slate-100"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border-2 border-emerald-700 bg-emerald-50 px-3 text-xs font-extrabold text-emerald-950 hover:bg-emerald-100"
                     >
-                      <span>{t.report.reopenReport}</span>
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      <span>{t.report.markResolved}</span>
                     </button>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void markBarrierResolved(rep.id);
-                          setBarrierUndo({ id: rep.id, action: "resolved" });
-                        }}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border-2 border-emerald-700 bg-emerald-50 px-3 text-xs font-extrabold text-emerald-950 hover:bg-emerald-100"
-                      >
-                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                        <span>{t.report.markResolved}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void confirmBarrierStillActive(rep.id)}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border-2 border-amber-700 bg-amber-50 px-3 text-xs font-extrabold text-amber-950 hover:bg-amber-100"
-                      >
-                        <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                        <span>
-                          {t.report.stillActive} ({rep.stillActiveCount ?? 1})
-                        </span>
-                      </button>
-                    </>
-                  )}
-                  <a
-                    href={`https://www.openstreetmap.org/note/new#map=18/${rep.coordinates.lat}/${rep.coordinates.lng}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border-2 border-[#008080] bg-teal-50 px-3 text-xs font-extrabold text-[#0F2942] hover:bg-teal-100"
-                  >
-                    <span>{powerCopy.osmNoteBtn}</span>
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  </a>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+                    <button
+                      type="button"
+                      onClick={() => void confirmBarrierStillActive(rep.id)}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border-2 border-amber-700 bg-amber-50 px-3 text-xs font-extrabold text-amber-950 hover:bg-amber-100"
+                    >
+                      <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                      <span>
+                        {t.report.stillActive} ({rep.stillActiveCount ?? 1})
+                      </span>
+                    </button>
+                  </>
+                )}
+                <a
+                  href={`https://www.openstreetmap.org/note/new#map=18/${rep.coordinates.lat}/${rep.coordinates.lng}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border-2 border-[#008080] bg-teal-50 px-3 text-xs font-extrabold text-[#0F2942] hover:bg-teal-100"
+                >
+                  <span>{powerCopy.osmNoteBtn}</span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </a>
+              </div>
+            </article>
+          );
+        };
 
-        {barrierUndo && (
-          <div className="mt-4">
-            <UndoToastBanner
-              message={
-                barrierUndo.action === "resolved"
-                  ? plainCopy.confirmedBarrierResolved
-                  : plainCopy.confirmedBarrierReopened
-              }
-              onUndo={() => {
-                if (barrierUndo.action === "resolved") {
-                  void reopenBarrierReport(barrierUndo.id);
-                } else {
-                  void markBarrierResolved(barrierUndo.id);
-                }
-                setBarrierUndo(null);
-              }}
-              onDismiss={() => setBarrierUndo(null)}
-            />
-          </div>
-        )}
-      </section>
+        return (
+          <section className="space-y-6 rounded-2xl border-2 border-slate-300 bg-white p-4 shadow-sm sm:p-6">
+            <h2 className="text-lg font-extrabold text-[#0F2942]">
+              {t.report.recentReportsTitle}
+            </h2>
+
+            {/* 1. Real User-Submitted Community Reports */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-extrabold text-[#008080]">
+                {trustCopy.realReportsHeading} ({realReports.length})
+              </h3>
+              {realReports.length === 0 ? (
+                <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                  {trustCopy.realReportsEmpty}
+                </p>
+              ) : (
+                <div className="space-y-3">{realReports.map(renderReportCard)}</div>
+              )}
+            </div>
+
+            {/* 2. Clearly Separated Demo / Example Reports */}
+            {exampleReports.length > 0 && (
+              <div className="space-y-3 border-t border-slate-200 pt-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-extrabold text-amber-950">
+                    {trustCopy.exampleReportsHeading} ({exampleReports.length})
+                  </h3>
+                  <span className="max-w-full rounded-lg border border-amber-500 bg-amber-50 px-2.5 py-1 text-xs font-bold leading-snug text-amber-950">
+                    {t.home.demoDataNotice}
+                  </span>
+                </div>
+                <div className="space-y-3">
+                  {exampleReports.map(renderReportCard)}
+                </div>
+              </div>
+            )}
+
+            {barrierUndo && (
+              <div className="mt-4">
+                <UndoToastBanner
+                  message={
+                    barrierUndo.action === "resolved"
+                      ? plainCopy.confirmedBarrierResolved
+                      : plainCopy.confirmedBarrierReopened
+                  }
+                  onUndo={() => {
+                    if (barrierUndo.action === "resolved") {
+                      void reopenBarrierReport(barrierUndo.id);
+                    } else {
+                      void markBarrierResolved(barrierUndo.id);
+                    }
+                    setBarrierUndo(null);
+                  }}
+                  onDismiss={() => setBarrierUndo(null)}
+                />
+              </div>
+            )}
+          </section>
+        );
+      })()}
     </div>
   );
 }

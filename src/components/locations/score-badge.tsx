@@ -16,32 +16,28 @@ const STATUS_LABELS = {
     limited: "Eingeschränkt zugänglich",
     barrier: "Barrieren vorhanden",
     outOf: "von 5",
-    examplePrefix: "Demo",
-    unverifiedSuffix: "ungeprüft",
+    exampleLabel: "Beispielbewertung – nicht verifiziert",
   },
   en: {
     good: "Good accessibility",
     limited: "Limited accessibility",
     barrier: "Barriers present",
     outOf: "of 5",
-    examplePrefix: "Demo",
-    unverifiedSuffix: "unverified",
+    exampleLabel: "Example rating – unverified",
   },
   ar: {
     good: "وصول جيد",
     limited: "وصول محدود",
     barrier: "توجد عوائق",
     outOf: "من 5",
-    examplePrefix: "تجريبي",
-    unverifiedSuffix: "غير مفحوص",
+    exampleLabel: "تقييم تجريبي – غير موثّق",
   },
   uk: {
     good: "Добра доступність",
     limited: "Обмежена доступність",
     barrier: "Є перешкоди",
     outOf: "з 5",
-    examplePrefix: "Демо",
-    unverifiedSuffix: "не перевірено",
+    exampleLabel: "Приклад оцінки – не перевірено",
   },
 } as const;
 
@@ -69,20 +65,17 @@ export function ScoreBadge({ score, label, isExample = false }: ScoreBadgeProps)
           };
 
   const Icon = tier.Icon;
-  const exampleNote = isExample
-    ? ` (${copy.examplePrefix}, ${copy.unverifiedSuffix})`
-    : "";
+  const exampleNote = isExample ? ` (${copy.exampleLabel})` : "";
 
   return (
     <span
       aria-label={`${label ?? "Score"}${exampleNote}: ${score} ${copy.outOf} (${tier.ariaStatus})`}
-      className={`inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-sm font-extrabold ${tier.bg}`}
+      className={`inline-flex flex-wrap items-center gap-1.5 rounded-full border-2 px-3 py-1 text-xs font-extrabold sm:text-sm ${tier.bg}`}
     >
       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span>
-        {isExample ? `${copy.examplePrefix}: ` : ""}
         {score}/5
-        {isExample ? ` (${copy.unverifiedSuffix})` : ""}
+        {isExample ? ` · ${copy.exampleLabel}` : ""}
       </span>
     </span>
   );

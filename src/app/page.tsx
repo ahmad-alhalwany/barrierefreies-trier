@@ -35,6 +35,7 @@ import {
 } from "@/domain/services/accessible-router";
 import { CITY_3D_COPY } from "@/i18n/city-3d-dict";
 import { PLAIN_LANGUAGE_COPY } from "@/i18n/plain-language-dict";
+import { TRUST_COPY } from "@/i18n/trust-dict";
 
 type ViewMode = "split" | "map" | "city3d" | "list";
 const INITIAL_LIST_LIMIT = 24;
@@ -44,6 +45,7 @@ export default function HomePage() {
   const { plainLanguage, calmMode } = useAccessibility();
   const city3dCopy = CITY_3D_COPY[locale];
   const plainCopy = PLAIN_LANGUAGE_COPY[locale];
+  const trustCopy = TRUST_COPY[locale];
   const {
     locations,
     osmPlaces,
@@ -445,9 +447,7 @@ export default function HomePage() {
           )}
           <span className="inline-flex max-w-full items-start gap-1.5 rounded-lg border border-amber-500 bg-amber-50 px-2.5 py-1.5 text-xs font-bold leading-snug text-amber-950 sm:items-center">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 sm:mt-0" aria-hidden="true" />
-            <span>
-              {t.osm.detailProfileBadge}: {t.home.demoDataNotice}
-            </span>
+            <span>{trustCopy.demoProfilesSummary}</span>
           </span>
         </div>
       </div>

@@ -18,9 +18,7 @@ export default function DatenschutzPage() {
               1. Verantwortliche Stelle
             </h2>
             <p className="mt-2 whitespace-pre-line">
-              {
-                "Ahmad Alhalwany\nRöntgenstraße 19\n54292 Trier, Deutschland\nE-Mail: ahmad.s.alhalwany@gmail.com"
-              }
+              {"Ahmad Alhalwany\nE-Mail: ahmad.s.alhalwany@gmail.com"}
             </p>
           </div>
 

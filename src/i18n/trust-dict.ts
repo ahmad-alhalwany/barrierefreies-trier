@@ -27,6 +27,10 @@ export interface TrustCopy {
   reportDuplicateError: string;
   reportCloudFallbackWarning: string;
   reportLocalOnlyNote: string;
+  demoProfilesSummary: string;
+  realReportsHeading: string;
+  realReportsEmpty: string;
+  exampleReportsHeading: string;
 }
 
 export const TRUST_COPY: Record<Locale, TrustCopy> = {
@@ -74,6 +78,12 @@ export const TRUST_COPY: Record<Locale, TrustCopy> = {
       "Die Cloud-Datenbank (Firebase) war momentan nicht erreichbar. Ihr Eintrag wurde nur lokal in diesem Browser zwischengespeichert und noch nicht öffentlich veröffentlicht.",
     reportLocalOnlyNote:
       "(Lokal im Browser gespeichert – keine Cloud-Datenbank konfiguriert.)",
+    demoProfilesSummary:
+      "12 beispielhafte Standortprofile – nicht vor Ort geprüft.",
+    realReportsHeading: "Eingereichte Community-Meldungen",
+    realReportsEmpty:
+      "Noch keine eigenen Community-Meldungen vorhanden. Reichen Sie oben die erste Meldung ein.",
+    exampleReportsHeading: "Beispielmeldungen (Demo – nicht vor Ort geprüft)",
   },
   en: {
     routeDisclaimerTitle: "Route reliability notice",
@@ -119,6 +129,12 @@ export const TRUST_COPY: Record<Locale, TrustCopy> = {
       "The cloud database (Firebase) could not be reached. Your entry was saved locally in this browser only and has not been published publicly.",
     reportLocalOnlyNote:
       "(Saved locally in this browser — no cloud database configured.)",
+    demoProfilesSummary:
+      "12 example location profiles — not verified on site.",
+    realReportsHeading: "Submitted community reports",
+    realReportsEmpty:
+      "No user-submitted community reports yet. Submit the first report above.",
+    exampleReportsHeading: "Example reports (Demo — not verified on site)",
   },
   ar: {
     routeDisclaimerTitle: "ملاحظة حول موثوقية المسار",
@@ -163,6 +179,12 @@ export const TRUST_COPY: Record<Locale, TrustCopy> = {
       "تعذّر الوصول إلى قاعدة البيانات السحابية (Firebase) حالياً. تم حفظ البلاغ محلياً في هذا المتصفح فقط ولم يُنشر للعامة بعد.",
     reportLocalOnlyNote:
       "(تم الحفظ محلياً في هذا المتصفح — قاعدة البيانات السحابية غير مفعّلة.)",
+    demoProfilesSummary:
+      "12 ملفاً تفصيلياً تجريبياً – لم يتم التحقق منها ميدانياً.",
+    realReportsHeading: "بلاغات المجتمع المُرسَلة",
+    realReportsEmpty:
+      "لا توجد بلاغات مجتمعية مُرسَلة بعد. يمكنك إرسال أول بلاغ من النموذج أعلاه.",
+    exampleReportsHeading: "بلاغات تجريبية (أمثلة – لم يتم التحقق منها ميدانياً)",
   },
   uk: {
     routeDisclaimerTitle: "Примітка щодо надійності маршруту",
@@ -207,5 +229,11 @@ export const TRUST_COPY: Record<Locale, TrustCopy> = {
       "Хмарна база даних (Firebase) зараз недоступна. Запис збережено лише локально в цьому браузері й ще не опубліковано публічно.",
     reportLocalOnlyNote:
       "(Збережено локально в цьому браузері — хмарна база даних не налаштована.)",
+    demoProfilesSummary:
+      "12 прикладів профілів локацій – не перевірено на місці.",
+    realReportsHeading: "Надіслані повідомлення спільноти",
+    realReportsEmpty:
+      "Повідомлень від користувачів ще немає. Надішліть перше повідомлення вище.",
+    exampleReportsHeading: "Приклади повідомлень (Демо – не перевірено на місці)",
   },
 };

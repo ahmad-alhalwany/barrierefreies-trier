@@ -52,6 +52,9 @@ export default function UeberPage() {
         <p className="mt-1.5 text-sm leading-relaxed">
           {trustCopy.aboutIndependenceBody}
         </p>
+        <p className="mt-2 text-xs font-extrabold text-amber-950">
+          {trustCopy.demoProfilesSummary}
+        </p>
         <Link
           href="/barrierefreiheit"
           className="mt-3 inline-flex min-h-11 items-center rounded-xl border-2 border-amber-900 bg-white px-4 text-xs font-extrabold text-amber-950 hover:bg-amber-100"
