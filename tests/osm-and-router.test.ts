@@ -2,7 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { mapOverpassElementToOrientation } from "@/data/osm/overpass-orientation";
-import { mapOverpassElementToLocation } from "@/data/osm/overpass-places";
+import {
+  buildTrierAccessiblePlacesQuery,
+  isUsefulNamedOsmPlace,
+  mapOverpassElementToLocation,
+} from "@/data/osm/overpass-places";
 import {
   computeEdgeAccessibilityWeight,
   ROUTER_PROFILE_LIMITS,
@@ -116,12 +120,14 @@ describe("Overpass -> TrierLocation mapping", () => {
       lat: 49.755,
       lon: 6.641,
       tags: {
+        name: "Bäckerei Test",
         wheelchair: "no",
         shop: "bakery",
       },
     });
 
     expect(mapped).not.toBeNull();
+    expect(mapped?.name).toBe("Bäckerei Test");
     expect(mapped?.accessibilityScore).toBe(1);
     expect(mapped?.osmMeta?.wheelchair).toBe("no");
     expect(mapped?.address).toBe("");
@@ -131,6 +137,54 @@ describe("Overpass -> TrierLocation mapping", () => {
     expect(mapped?.osmMeta?.doorWidth).toBeUndefined();
     expect(mapped?.osmMeta?.stepCount).toBeUndefined();
     expect(mapped?.osmMeta?.website).toBeUndefined();
+  });
+
+  it("skips nameless objects and clutter categories", () => {
+    expect(
+      mapOverpassElementToLocation({
+        type: "node",
+        id: 11,
+        lat: 49.755,
+        lon: 6.641,
+        tags: { wheelchair: "yes", amenity: "bench" },
+      })
+    ).toBeNull();
+
+    expect(
+      mapOverpassElementToLocation({
+        type: "node",
+        id: 12,
+        lat: 49.755,
+        lon: 6.641,
+        tags: { wheelchair: "yes", tourism: "artwork", name: "Statue" },
+      })
+    ).toBeNull();
+
+    expect(
+      mapOverpassElementToLocation({
+        type: "node",
+        id: 13,
+        lat: 49.755,
+        lon: 6.641,
+        tags: { wheelchair: "yes", shop: "bakery" },
+      })
+    ).toBeNull();
+
+    expect(
+      isUsefulNamedOsmPlace({
+        name: "Apotheke Porta",
+        amenity: "pharmacy",
+        wheelchair: "yes",
+      })
+    ).toBe(true);
+  });
+
+  it("builds Overpass query against Trier admin area, not a bbox", () => {
+    const q = buildTrierAccessiblePlacesQuery();
+    expect(q).toContain('area["name"="Trier"]');
+    expect(q).toContain('admin_level"="6"');
+    expect(q).toContain("(area.trier)");
+    expect(q).not.toMatch(/49\.720,6\.590/);
   });
 
   it("rejects elements without valid wheelchair tag or pure highway ways", () => {

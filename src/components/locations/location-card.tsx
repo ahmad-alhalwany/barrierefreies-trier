@@ -176,6 +176,7 @@ export function LocationCard({
                     href={osmMeta.website}
                     target="_blank"
                     rel="noopener noreferrer"
+                    tabIndex={-1}
                     className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-[#008080]"
                   >
                     <span>{t.osm.tagWebsite}</span>
@@ -193,28 +194,29 @@ export function LocationCard({
           </span>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onFocusOnMap && (
+              <button
+                type="button"
+                onClick={() => onFocusOnMap(location)}
+                aria-label={`${location.name} auf der Karte zentrieren`}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-[#0F2942] bg-white px-3 py-1.5 text-xs font-extrabold text-[#0F2942] transition hover:bg-slate-100"
+              >
+                <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{location.name}</span>
+              </button>
+            )}
             <a
               href={osmMeta.osmUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-[#0F2942] bg-white px-3 py-1.5 text-xs font-extrabold text-[#0F2942] transition hover:bg-slate-100"
+              tabIndex={onFocusOnMap ? -1 : undefined}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-slate-300 bg-white px-3 py-1.5 text-xs font-extrabold text-[#0F2942] transition hover:bg-slate-100"
             >
               <span>
                 {t.osm.viewOsmObject} ({osmMeta.osmType}/{osmMeta.osmId})
               </span>
               <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </a>
-
-            {onFocusOnMap && (
-              <button
-                type="button"
-                onClick={() => onFocusOnMap(location)}
-                aria-label={`${location.name} auf der Karte zentrieren`}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border-2 border-[#0F2942] bg-white px-2.5 text-[#0F2942] transition hover:bg-slate-100"
-              >
-                <MapPin className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
           </div>
         </div>
       </article>
@@ -323,6 +325,7 @@ export function LocationCard({
       <div className="mt-4 flex flex-wrap items-center gap-2.5">
         <Link
           href={`/ort/${location.id}`}
+          onClick={() => onFocusOnMap?.(location)}
           className="inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-[#0F2942] px-4 py-2.5 text-center text-sm font-bold leading-tight text-white transition hover:bg-[#008080]"
         >
           <span>{t.home.inspectDetails}</span>
@@ -332,6 +335,7 @@ export function LocationCard({
         {onFocusOnMap && (
           <button
             type="button"
+            tabIndex={-1}
             onClick={() => onFocusOnMap(location)}
             aria-label={`${location.name} auf der Karte zentrieren`}
             className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border-2 border-[#0F2942] bg-white px-3 text-[#0F2942] transition hover:bg-slate-100"

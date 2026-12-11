@@ -1,25 +1,28 @@
 import type { OrientationFeature } from "@/domain/models/location";
-import { TRIER_CITY_BBOX, type OverpassElement } from "./overpass-client";
+import {
+  isInsideTrierCityBbox,
+  TRIER_AREA_FILTER,
+  type OverpassElement,
+} from "./overpass-client";
 import { OSM_CACHE_TTL_MS } from "./overpass-places";
 
-const ORIENTATION_CACHE_KEY = "bt_osm_orientation_cache_v1";
+const ORIENTATION_CACHE_KEY = "bt_osm_orientation_cache_v2";
 
 interface CachedOrientationPayload {
   cachedAt: number;
   features: OrientationFeature[];
 }
 
-export function buildTrierOrientationQuery(
-  bbox: string = TRIER_CITY_BBOX
-): string {
+export function buildTrierOrientationQuery(): string {
   return `
-[out:json][timeout:20];
+[out:json][timeout:40];
+${TRIER_AREA_FILTER}
 (
-  node["highway"="crossing"]["tactile_paving"="yes"](${bbox});
-  way["highway"="crossing"]["tactile_paving"="yes"](${bbox});
-  node["tactile_paving"="yes"]["highway"](${bbox});
-  node["traffic_signals:sound"="yes"](${bbox});
-  node["traffic_signals:vibration"="yes"](${bbox});
+  node["highway"="crossing"]["tactile_paving"="yes"](area.trier);
+  way["highway"="crossing"]["tactile_paving"="yes"](area.trier);
+  node["tactile_paving"="yes"]["highway"](area.trier);
+  node["traffic_signals:sound"="yes"](area.trier);
+  node["traffic_signals:vibration"="yes"](area.trier);
 );
 out center;
 `.trim();
@@ -37,6 +40,10 @@ export function mapOverpassElementToOrientation(
     !Number.isFinite(lat) ||
     !Number.isFinite(lng)
   ) {
+    return null;
+  }
+
+  if (!isInsideTrierCityBbox(lat, lng)) {
     return null;
   }
 

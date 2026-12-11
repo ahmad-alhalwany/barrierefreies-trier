@@ -4,9 +4,13 @@ import type {
   TrierLocation,
   WheelchairStatus,
 } from "@/domain/models/location";
-import { TRIER_CITY_BBOX, type OverpassElement } from "./overpass-client";
+import {
+  isInsideTrierCityBbox,
+  TRIER_AREA_FILTER,
+  type OverpassElement,
+} from "./overpass-client";
 
-const OSM_PLACES_CACHE_KEY = "bt_osm_places_cache_v1";
+const OSM_PLACES_CACHE_KEY = "bt_osm_places_cache_v2";
 export const OSM_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 interface CachedOsmPlacesPayload {
@@ -21,14 +25,33 @@ export interface LoadOsmPlacesResult {
   hadError: boolean;
 }
 
-export function buildTrierAccessiblePlacesQuery(
-  bbox: string = TRIER_CITY_BBOX
-): string {
+/** Street furniture / clutter categories we never want as places. */
+const SKIP_AMENITY = new Set([
+  "bench",
+  "waste_basket",
+  "vending_machine",
+  "ashtray",
+  "waste_disposal",
+  "recycling",
+  "clock",
+  "post_box",
+  "telephone",
+  "parcel_locker",
+  "charging_station",
+  "atm",
+]);
+
+const SKIP_TOURISM = new Set(["artwork", "information"]);
+
+const SKIP_LEISURE = new Set(["picnic_table", "slipway"]);
+
+export function buildTrierAccessiblePlacesQuery(): string {
   return `
-[out:json][timeout:25];
+[out:json][timeout:60];
+${TRIER_AREA_FILTER}
 (
-  node["wheelchair"~"^(yes|limited|no)$"](${bbox});
-  way["wheelchair"~"^(yes|limited|no)$"](${bbox});
+  node["wheelchair"~"^(yes|limited|no)$"](area.trier);
+  way["wheelchair"~"^(yes|limited|no)$"](area.trier);
 );
 out center;
 `.trim();
@@ -73,9 +96,19 @@ const CULTURE_VALUES = new Set([
   "castle",
   "ruins",
   "attraction",
-  "artwork",
   "gallery",
   "viewpoint",
+]);
+
+const FOOD_AMENITIES = new Set([
+  "restaurant",
+  "cafe",
+  "fast_food",
+  "bar",
+  "pub",
+  "biergarten",
+  "ice_cream",
+  "food_court",
 ]);
 
 const TRANSIT_VALUES = new Set([
@@ -101,6 +134,51 @@ const EDUCATION_VALUES = new Set([
   "driving_school",
   "research_institute",
 ]);
+
+const USEFUL_AMENITIES = new Set([
+  ...HEALTH_VALUES,
+  ...CIVIC_VALUES,
+  ...EDUCATION_VALUES,
+  ...FOOD_AMENITIES,
+  ...TRANSIT_VALUES,
+  "toilets",
+  "pharmacy",
+  "bank",
+  "post_office",
+  "marketplace",
+  "shelter",
+]);
+
+/**
+ * Keep named, useful places only (public buildings, health, shops, food,
+ * culture, transport, toilets, parking). Drop street furniture & nameless POIs.
+ */
+export function isUsefulNamedOsmPlace(tags: Record<string, string>): boolean {
+  const name = (tags["name:de"] || tags.name || "").trim();
+  if (!name) return false;
+
+  if (tags.amenity && SKIP_AMENITY.has(tags.amenity)) return false;
+  if (tags.tourism && SKIP_TOURISM.has(tags.tourism)) return false;
+  if (tags.leisure && SKIP_LEISURE.has(tags.leisure)) return false;
+
+  if (tags.shop) return true;
+  if (tags.healthcare) return true;
+  if (tags.office === "government" || tags.office === "ngo") return true;
+  if (tags.public_transport) return true;
+  if (tags.highway === "bus_stop") return true;
+  if (tags.amenity && USEFUL_AMENITIES.has(tags.amenity)) return true;
+  if (tags.tourism && CULTURE_VALUES.has(tags.tourism)) return true;
+  if (tags.historic && CULTURE_VALUES.has(tags.historic)) return true;
+  if (tags.leisure === "sports_centre" || tags.leisure === "stadium") {
+    return true;
+  }
+  // Named building with wheelchair tag but no primary key → keep if civic-ish
+  if (tags.building && (tags["addr:street"] || tags["addr:housenumber"])) {
+    return true;
+  }
+
+  return false;
+}
 
 function detectCategory(tags: Record<string, string>): {
   category: LocationCategory;
@@ -247,28 +325,18 @@ export function mapOverpassElementToLocation(
     return null;
   }
 
-  // Exclude bare indoor corridors/rooms/entrances without place identity
-  if (
-    (tags.entrance || tags.indoor || tags.barrier) &&
-    !tags.name &&
-    !tags["name:de"] &&
-    !tags.amenity &&
-    !tags.shop &&
-    !tags.tourism &&
-    !tags.office &&
-    !tags.healthcare &&
-    !tags.public_transport
-  ) {
+  if (!isUsefulNamedOsmPlace(tags)) {
+    return null;
+  }
+
+  if (!isInsideTrierCityBbox(lat, lng)) {
     return null;
   }
 
   const { category, rawCategory } = detectCategory(tags);
 
-  const explicitName = (tags["name:de"] || tags.name || "").trim();
-  const fallbackLabel = rawCategory
-    ? `OSM (${rawCategory.split("=")[1]?.replace(/_/g, " ") || rawCategory})`
-    : `OSM ${el.type}/${el.id}`;
-  const name = explicitName || fallbackLabel;
+  const name = (tags["name:de"] || tags.name || "").trim();
+  if (!name) return null;
 
   const wheelchairDescription =
     tags["wheelchair:description:de"]?.trim() ||
@@ -362,13 +430,7 @@ export function mapOverpassResponseToLocations(
     result.push(loc);
   }
 
-  // Sort named places first for friendlier list browsing
-  result.sort((a, b) => {
-    const aUnnamed = a.name.startsWith("OSM ") || a.name.startsWith("OSM (");
-    const bUnnamed = b.name.startsWith("OSM ") || b.name.startsWith("OSM (");
-    if (aUnnamed !== bUnnamed) return aUnnamed ? 1 : -1;
-    return a.name.localeCompare(b.name, "de");
-  });
+  result.sort((a, b) => a.name.localeCompare(b.name, "de"));
 
   return result;
 }

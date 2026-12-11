@@ -42,7 +42,12 @@ test.describe("Automated WCAG 2.2 AA Accessibility Checks (axe-core)", () => {
 
   test("Route result on Home page has 0 critical/serious violations", async ({ page }) => {
     await page.goto("/");
-    await page.waitForSelector("#route-from");
+    await page
+      .locator("summary")
+      .filter({ hasText: /Route planen|Route Planner|مسار|маршрут/i })
+      .first()
+      .click();
+    await page.waitForSelector("#route-from", { state: "visible" });
     await page.getByRole("button", { name: /Route berechnen/i }).first().click();
     await page.waitForTimeout(500);
     await expectNoCriticalOrSeriousViolations(page, "Route result (DE)");

@@ -1,5 +1,19 @@
 export const TRIER_CITY_BBOX = "49.720,6.590,49.805,6.715";
 
+/**
+ * Official administrative boundary for kreisfreie Stadt Trier (admin_level=6).
+ * Prefer this over a bounding box so results stay inside the city polygon.
+ */
+export const TRIER_AREA_FILTER = `
+area["name"="Trier"]["boundary"="administrative"]["admin_level"="6"]->.trier;
+`.trim();
+
+/** Soft bbox used only as a post-filter safety net after area queries. */
+export function isInsideTrierCityBbox(lat: number, lng: number): boolean {
+  const [south, west, north, east] = TRIER_CITY_BBOX.split(",").map(Number);
+  return lat >= south && lat <= north && lng >= west && lng <= east;
+}
+
 export const OVERPASS_ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
   "https://overpass.openstreetmap.fr/api/interpreter",

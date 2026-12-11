@@ -92,6 +92,7 @@ export const en: Dictionary = {
     viewModeListHint:
       "The place list is hidden in this view. Switch to list view:",
     mapRegionLabel: "Interactive OpenStreetMap map of Trier",
+    skipMapToList: "Skip map / Go to list",
     filtersLabel: "Accessibility filters",
     filterAll: "All",
     filterWheelchair: "Wheelchair",
@@ -259,7 +260,7 @@ export const en: Dictionary = {
   about: {
     heading: "About “Barrierefreies Trier”",
     subheading:
-      "A volunteer, open-source civic tech initiative built for the citizens and visitors of Trier, Germany.",
+      "A private, volunteer demo project – not an official service of the City of Trier.",
     missionTitle: "Our Mission",
     missionBody:
       "Trier is celebrated for more than 2,000 years of history—yet historic cobblestones, narrow alleys, and stepped entrances create everyday barriers for wheelchair users, people with visual impairments, and older adults. Barrierefreies Trier brings together accessibility information, interactive entrance previews, and AI visual assistance completely free of charge.",

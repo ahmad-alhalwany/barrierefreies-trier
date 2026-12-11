@@ -35,10 +35,12 @@ import {
 } from "@/domain/services/accessible-router";
 import { CITY_3D_COPY } from "@/i18n/city-3d-dict";
 import { PLAIN_LANGUAGE_COPY } from "@/i18n/plain-language-dict";
+import { ROUTING_COPY } from "@/i18n/routing-dict";
 import { TRUST_COPY } from "@/i18n/trust-dict";
 
 type ViewMode = "split" | "map" | "city3d" | "list";
-const INITIAL_LIST_LIMIT = 24;
+const INITIAL_LIST_LIMIT = 8;
+const LIST_PAGE_SIZE = 30;
 
 export default function HomePage() {
   const { locale, t } = useLocale();
@@ -80,6 +82,13 @@ export default function HomePage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [visibleListLimit, setVisibleListLimit] = useState(INITIAL_LIST_LIMIT);
   const [sortByDistance, setSortByDistance] = useState(false);
+  const [routePlannerOpen, setRoutePlannerOpen] = useState(false);
+
+  useEffect(() => {
+    if (mapPickMode || activeRoute) {
+      setRoutePlannerOpen(true);
+    }
+  }, [mapPickMode, activeRoute]);
 
   useEffect(() => {
     setVisibleListLimit(INITIAL_LIST_LIMIT);
@@ -302,20 +311,31 @@ export default function HomePage() {
 
       {/* Active Temporary Barrier Alerts Strip */}
       {activeBarrierReports.length > 0 && (
-        <section
-          aria-labelledby="active-barriers-heading"
-          className="rounded-2xl border-2 border-amber-700 bg-amber-50 p-4 sm:p-5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2
-              id="active-barriers-heading"
-              className="flex items-center gap-2 text-base font-extrabold text-amber-950"
-            >
-              <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span>
-                {t.home.activeBarriersTitle} ({activeBarrierReports.length})
+        <details className="group rounded-2xl border-2 border-amber-700 bg-amber-50 open:shadow-sm">
+          <summary className="cursor-pointer list-none px-4 py-3 marker:content-none [&::-webkit-details-marker]:hidden">
+            <span className="inline-flex min-h-11 w-full flex-wrap items-center justify-between gap-2">
+              <span
+                id="active-barriers-heading"
+                className="inline-flex items-center gap-2 text-base font-extrabold text-amber-950"
+              >
+                <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span>
+                  {t.home.activeBarriersTitle} ({activeBarrierReports.length})
+                </span>
               </span>
-            </h2>
+              <span className="text-xs font-bold text-amber-900 group-open:hidden">
+                {locale === "ar"
+                  ? "فتح"
+                  : locale === "uk"
+                    ? "Відкрити"
+                    : locale === "en"
+                      ? "Open"
+                      : "Öffnen"}
+              </span>
+            </span>
+          </summary>
+          <div className="border-t border-amber-300 px-4 pb-4 pt-2 sm:px-5">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Link
               href="/melden"
               className="inline-flex min-h-11 items-center rounded-xl border-2 border-amber-800 bg-white px-3.5 text-xs font-extrabold text-amber-950 hover:bg-amber-100"
@@ -385,33 +405,58 @@ export default function HomePage() {
               </div>
             ))}
           </div>
-        </section>
+          </div>
+        </details>
       )}
 
-      {/* Barrier-Free A -> B Route Planner (Real OSM Street Surface Graph) */}
-      <RoutePlannerPanel
-        locations={locations}
-        osmPlaces={osmPlaces}
-        activeBarriers={activeBarrierReports}
-        activeRoute={activeRoute}
-        onRouteChange={setActiveRoute}
-        mapPickMode={mapPickMode}
-        onSetMapPickMode={(mode) => {
-          setMapPickMode(mode);
-          if (mode) {
-            if (viewMode === "list" || viewMode === "city3d") {
-              setViewMode("split");
-            }
-            setTimeout(() => {
-              document
-                .getElementById("map-section")
-                ?.scrollIntoView({ behavior: "smooth", block: "center" });
-            }, 60);
-          }
-        }}
-        pickedEndpoint={pickedEndpoint}
-        onConsumePickedEndpoint={() => setPickedEndpoint(null)}
-      />
+      {/* Route planner collapsed by default so Tab can reach the footer quickly */}
+      <details
+        className="group rounded-2xl border-2 border-[#0F2942] bg-white open:shadow-sm"
+        open={routePlannerOpen}
+        onToggle={(e) =>
+          setRoutePlannerOpen((e.target as HTMLDetailsElement).open)
+        }
+      >
+        <summary className="cursor-pointer list-none px-4 py-3 text-sm font-extrabold text-[#0F2942] marker:content-none [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex min-h-11 w-full items-center justify-between gap-3">
+            <span>{ROUTING_COPY[locale].title}</span>
+            <span className="text-xs font-bold text-slate-600 group-open:hidden">
+              {locale === "ar"
+                ? "فتح"
+                : locale === "uk"
+                  ? "Відкрити"
+                  : locale === "en"
+                    ? "Open"
+                    : "Öffnen"}
+            </span>
+          </span>
+        </summary>
+        <div className="border-t border-slate-200 px-1 pb-2 pt-1 sm:px-2">
+          <RoutePlannerPanel
+            locations={locations}
+            osmPlaces={osmPlaces}
+            activeBarriers={activeBarrierReports}
+            activeRoute={activeRoute}
+            onRouteChange={setActiveRoute}
+            mapPickMode={mapPickMode}
+            onSetMapPickMode={(mode) => {
+              setMapPickMode(mode);
+              if (mode) {
+                if (viewMode === "list" || viewMode === "city3d") {
+                  setViewMode("split");
+                }
+                setTimeout(() => {
+                  document
+                    .getElementById("map-section")
+                    ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                }, 60);
+              }
+            }}
+            pickedEndpoint={pickedEndpoint}
+            onConsumePickedEndpoint={() => setPickedEndpoint(null)}
+          />
+        </div>
+      </details>
 
       {/* Results Count + Sort by Distance + Honest Data Source Labels */}
       <div
@@ -511,6 +556,12 @@ export default function HomePage() {
                   : "min-w-0 focus:outline-none"
               }
             >
+              <a
+                href="#places-list"
+                className="mb-3 inline-flex min-h-11 items-center rounded-xl border-2 border-[#0F2942] bg-white px-4 text-sm font-extrabold text-[#0F2942] underline-offset-2 hover:bg-slate-100 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008080]"
+              >
+                {t.home.skipMapToList}
+              </a>
               <TrierMapWrapper
                 locations={filteredLocations}
                 barrierReports={activeBarrierReports}
@@ -595,12 +646,13 @@ export default function HomePage() {
                     <button
                       type="button"
                       onClick={() =>
-                        setVisibleListLimit((prev) => prev + 48)
+                        setVisibleListLimit((prev) => prev + LIST_PAGE_SIZE)
                       }
                       className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border-2 border-[#0F2942] bg-white px-5 py-2.5 text-sm font-extrabold text-[#0F2942] transition hover:bg-slate-100"
                     >
                       {t.osm.showMorePlaces} (+
-                      {Math.min(48, remainingListCount)} / {remainingListCount})
+                      {Math.min(LIST_PAGE_SIZE, remainingListCount)} /{" "}
+                      {remainingListCount})
                     </button>
                   )}
                 </>

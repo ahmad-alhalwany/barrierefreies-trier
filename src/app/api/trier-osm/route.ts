@@ -82,11 +82,12 @@ const FALLBACK_TRIER_OSM_POIS: OsmPoi[] = [
 export async function GET() {
   try {
     const query = `
-      [out:json][timeout:8];
+      [out:json][timeout:25];
+      area["name"="Trier"]["boundary"="administrative"]["admin_level"="6"]->.trier;
       (
-        node["amenity"="toilets"]["wheelchair"="yes"](49.738,6.620,49.772,6.695);
-        node["amenity"="parking"]["capacity:disabled"](49.738,6.620,49.772,6.695);
-        way["amenity"="parking"]["capacity:disabled"](49.738,6.620,49.772,6.695);
+        node["amenity"="toilets"]["wheelchair"="yes"](area.trier);
+        node["amenity"="parking"]["capacity:disabled"](area.trier);
+        way["amenity"="parking"]["capacity:disabled"](area.trier);
       );
       out center 40;
     `;

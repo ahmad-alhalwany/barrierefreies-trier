@@ -92,6 +92,7 @@ export const de: Dictionary = {
     viewModeListHint:
       "Die Ortsliste ist in dieser Ansicht ausgeblendet. Zur Listenansicht wechseln:",
     mapRegionLabel: "Interaktive OpenStreetMap-Karte von Trier",
+    skipMapToList: "Karte überspringen / Zur Liste",
     filtersLabel: "Barrierefreiheits-Filter",
     filterAll: "Alle",
     filterWheelchair: "Rollstuhlgerecht",
@@ -264,7 +265,7 @@ export const de: Dictionary = {
   about: {
     heading: "Über das Projekt „Barrierefreies Trier“",
     subheading:
-      "Eine ehrenamtliche Open-Source Civic-Tech-Initiative für alle Bürgerinnen und Bürger der Stadt Trier.",
+      "Ein privates, ehrenamtliches Demo-Projekt – kein offizieller Dienst der Stadt Trier.",
     missionTitle: "Unsere Mission",
     missionBody:
       "Trier fasziniert durch über 2.000 Jahre Geschichte – doch historisches Kopfsteinpflaster, schmale Altstadtgassen und unübersichtliche Zugänge stellen Menschen mit Rollstuhl, Rollator, Sehbehinderung sowie Seniorinnen und Senioren täglich vor Herausforderungen. „Barrierefreies Trier“ bündelt offene Ortsdaten (OpenStreetMap & Community), Eingangsvorschauen und KI-gestützte Sehhilfe kostenlos und werbefrei.",

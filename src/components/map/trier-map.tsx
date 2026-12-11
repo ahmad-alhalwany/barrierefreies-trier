@@ -1,9 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import L from "leaflet";
 import {
+  CircleMarker,
   MapContainer,
   Marker,
   Polyline,
@@ -14,6 +21,11 @@ import {
 } from "react-leaflet";
 import { Bath, Car, Compass, Crosshair, ExternalLink, Maximize2, X } from "lucide-react";
 import type { OsmPoi } from "@/app/api/trier-osm/route";
+import {
+  buildOsmClusters,
+  OSM_MARKER_MIN_ZOOM,
+  type MapViewport,
+} from "@/components/map/osm-place-clusters";
 import {
   TRIER_CENTER,
   type Coordinates,
@@ -81,48 +93,37 @@ function createScoreIcon(
   });
 }
 
-function createOsmPlaceIcon(
-  wheelchair: WheelchairStatus,
-  isSelected: boolean,
-  srLabel: string,
-  large: boolean
-): L.DivIcon {
-  const meta =
-    wheelchair === "yes"
-      ? { bg: "#0f766e", symbol: "✓" }
-      : wheelchair === "limited"
-        ? { bg: "#b45309", symbol: "~" }
-        : { bg: "#b91c1c", symbol: "✗" };
-
-  const size = large ? (isSelected ? 36 : 30) : isSelected ? 28 : 22;
-  const fontSize = large ? 15 : 12;
-  const ring = isSelected
-    ? "0 0 0 4px #0f2942"
-    : "0 1px 4px rgba(15,41,66,0.38)";
-
+function createClusterIcon(count: number, label: string, large: boolean): L.DivIcon {
+  const size = large ? 48 : 40;
+  const fontSize = count >= 100 ? 11 : count >= 10 ? 13 : 15;
   return L.divIcon({
-    className: "bt-osm-place-marker",
-    html: `<div style="
+    className: "bt-osm-cluster-marker",
+    html: `<div role="button" aria-label="${escapeHtml(label)}" style="
       width: ${size}px;
       height: ${size}px;
-      border-radius: 6px;
-      background: ${meta.bg};
-      color: #ffffff;
-      border: 2px solid #ffffff;
-      box-shadow: ${ring};
+      border-radius: 9999px;
+      background: #0f2942;
+      color: #fef08a;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(15,41,66,0.45);
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 900;
       font-size: ${fontSize}px;
       line-height: 1;
-    "><span aria-hidden="true">${meta.symbol}</span><span class="sr-only">${escapeHtml(
-      srLabel
-    )}</span></div>`,
+      cursor: pointer;
+    ">${count}</div>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     popupAnchor: [0, -size / 2],
   });
+}
+
+function wheelchairCircleColor(status: WheelchairStatus): string {
+  if (status === "yes") return "#0f766e";
+  if (status === "limited") return "#b45309";
+  return "#b91c1c";
 }
 
 function createOrientationIcon(
@@ -250,11 +251,15 @@ function MapViewportController({
     );
     const frame = window.requestAnimationFrame(() => {
       map.invalidateSize();
+      // Non-animated so we can clamp zoom synchronously (clusters only below z14)
       map.fitBounds(bounds, {
         padding: [36, 36],
         maxZoom: 15,
-        animate: !reducedMotion,
+        animate: false,
       });
+      if (map.getZoom() < OSM_MARKER_MIN_ZOOM) {
+        map.setZoom(OSM_MARKER_MIN_ZOOM, { animate: false });
+      }
     });
     return () => window.cancelAnimationFrame(frame);
   }, [map, locations, reducedMotion]);
@@ -313,6 +318,81 @@ function MapClickPicker({
   return null;
 }
 
+function MapViewportTracker({
+  onChange,
+}: {
+  onChange: (vp: MapViewport) => void;
+}) {
+  const map = useMap();
+
+  const emit = () => {
+    const b = map.getBounds();
+    onChange({
+      zoom: map.getZoom(),
+      south: b.getSouth(),
+      west: b.getWest(),
+      north: b.getNorth(),
+      east: b.getEast(),
+    });
+  };
+
+  useMapEvents({
+    moveend: emit,
+    zoomend: emit,
+  });
+
+  useEffect(() => {
+    const b = map.getBounds();
+    onChange({
+      zoom: map.getZoom(),
+      south: b.getSouth(),
+      west: b.getWest(),
+      north: b.getNorth(),
+      east: b.getEast(),
+    });
+  }, [map, onChange]);
+
+  return null;
+}
+
+function ZoomOnClusterClick({
+  lat,
+  lng,
+  children,
+  ariaLabel,
+  large,
+  count,
+}: {
+  lat: number;
+  lng: number;
+  children?: ReactNode;
+  ariaLabel: string;
+  large: boolean;
+  count: number;
+}) {
+  const map = useMap();
+  return (
+    <Marker
+      position={[lat, lng]}
+      zIndexOffset={300}
+      title={ariaLabel}
+      alt={ariaLabel}
+      icon={createClusterIcon(count, ariaLabel, large)}
+      eventHandlers={{
+        click: () => {
+          const nextZoom = Math.min(
+            Math.max(map.getZoom() + 2, OSM_MARKER_MIN_ZOOM),
+            18
+          );
+          map.setView([lat, lng], nextZoom, { animate: true });
+        },
+      }}
+    >
+      {children}
+    </Marker>
+  );
+}
+
 export default function TrierMap({
   locations,
   barrierReports,
@@ -335,10 +415,33 @@ export default function TrierMap({
   } = useAccessibility();
   const selectedLocation = locations.find((l) => l.id === selectedLocationId);
 
+  const [viewport, setViewport] = useState<MapViewport | null>(null);
   const [osmPois, setOsmPois] = useState<OsmPoi[]>([]);
   const [showToilets, setShowToilets] = useState(false);
   const [showParking, setShowParking] = useState(false);
   const [osmLoaded, setOsmLoaded] = useState(false);
+
+  const detailLocations = useMemo(
+    () => locations.filter((loc) => !loc.osmMeta),
+    [locations]
+  );
+  const osmLocations = useMemo(
+    () => locations.filter((loc) => Boolean(loc.osmMeta)),
+    [locations]
+  );
+  const { clusters: osmClusters, singles: osmSingles } = useMemo(
+    () => buildOsmClusters(osmLocations, viewport),
+    [osmLocations, viewport]
+  );
+
+  const selectedOsmOutsideView = useMemo(() => {
+    if (!selectedLocation?.osmMeta) return null;
+    if (osmSingles.some((l) => l.id === selectedLocation.id)) return null;
+    if (osmClusters.some((c) => c.members.some((m) => m.id === selectedLocation.id))) {
+      return null;
+    }
+    return selectedLocation;
+  }, [selectedLocation, osmSingles, osmClusters]);
 
   const [showOrientation, setShowOrientation] = useState(false);
   const [orientationLoaded, setOrientationLoaded] = useState(false);
@@ -444,6 +547,156 @@ export default function TrierMap({
   const wheelchairSymbol = (status: WheelchairStatus) =>
     status === "yes" ? "✓" : status === "limited" ? "~" : "✗";
 
+  const clusterLabel = (count: number) =>
+    locale === "ar"
+      ? `${count} أماكن في هذه المنطقة – تكبير`
+      : locale === "uk"
+        ? `${count} місць у цій зоні – збільшити`
+        : locale === "en"
+          ? `${count} places in this area – zoom in`
+          : `${count} Orte in diesem Bereich – vergrößern`;
+
+  const renderOsmPopup = (loc: TrierLocation) => {
+    const osmMeta = loc.osmMeta;
+    if (!osmMeta) return null;
+    const statusLabel = wheelchairText(osmMeta.wheelchair);
+    const rampVal = osmMeta.rampWheelchair ?? osmMeta.ramp;
+    return (
+      <Popup>
+        <div className="min-w-[220px] max-w-[270px] space-y-2 text-[#0F2942]">
+          <div className="flex flex-wrap items-center gap-1 text-[11px] font-bold">
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 uppercase text-[#0F2942]">
+              {t.categories[loc.category]}
+            </span>
+            {osmMeta.rawCategory && (
+              <span className="rounded border border-slate-300 px-1.5 py-0.5 font-mono text-[10px] text-slate-700">
+                {osmMeta.rawCategory}
+              </span>
+            )}
+            <span className="rounded bg-teal-50 px-1.5 py-0.5 text-teal-950">
+              {t.osm.osmSourceBadge}
+            </span>
+          </div>
+
+          <div className="text-sm font-extrabold leading-snug">{loc.name}</div>
+
+          {loc.address && (
+            <div className="text-xs text-slate-700">{loc.address}</div>
+          )}
+
+          <div
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-extrabold ${
+              osmMeta.wheelchair === "yes"
+                ? "border-emerald-700 bg-emerald-50 text-emerald-950"
+                : osmMeta.wheelchair === "limited"
+                  ? "border-amber-700 bg-amber-50 text-amber-950"
+                  : "border-red-700 bg-red-50 text-red-950"
+            }`}
+          >
+            <span aria-hidden="true">{wheelchairSymbol(osmMeta.wheelchair)}</span>
+            <span>
+              <span className="sr-only">{t.osm.wheelchairStatusLabel}: </span>
+              {statusLabel}
+            </span>
+          </div>
+
+          {osmMeta.wheelchairDescription && (
+            <div className="rounded-lg bg-slate-50 p-2 text-xs text-slate-800">
+              {osmMeta.wheelchairDescription}
+            </div>
+          )}
+
+          <div className="space-y-0.5 text-xs text-slate-800">
+            {osmMeta.toiletsWheelchair && (
+              <div>
+                <strong>{t.osm.tagToiletsWheelchair}:</strong>{" "}
+                {osmMeta.toiletsWheelchair}
+              </div>
+            )}
+            {osmMeta.entrance && (
+              <div>
+                <strong>{t.osm.tagEntrance}:</strong> {osmMeta.entrance}
+              </div>
+            )}
+            {osmMeta.stepCount !== undefined && (
+              <div>
+                <strong>{t.osm.tagSteps}:</strong> {osmMeta.stepCount}
+              </div>
+            )}
+            {osmMeta.doorWidth && (
+              <div>
+                <strong>{t.osm.tagDoorWidth}:</strong> {osmMeta.doorWidth}
+              </div>
+            )}
+            {rampVal && (
+              <div>
+                <strong>{t.osm.tagRamp}:</strong> {rampVal}
+              </div>
+            )}
+            {osmMeta.website && (
+              <div>
+                <a
+                  href={osmMeta.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-bold text-[#008080] underline"
+                >
+                  <span>{t.osm.tagWebsite}</span>
+                  <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                </a>
+              </div>
+            )}
+          </div>
+
+          <div className="border-t border-slate-200 pt-1.5 text-[11px] text-slate-600">
+            {onSelectRouteEndpoint && (
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onSelectRouteEndpoint("from", {
+                      name: loc.name,
+                      lat: loc.coordinates.lat,
+                      lng: loc.coordinates.lng,
+                    })
+                  }
+                  className="min-h-9 rounded-lg bg-[#008080] px-2.5 text-[11px] font-extrabold text-white hover:bg-[#0F2942]"
+                >
+                  {pickerCopy.setAsStart}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onSelectRouteEndpoint("to", {
+                      name: loc.name,
+                      lat: loc.coordinates.lat,
+                      lng: loc.coordinates.lng,
+                    })
+                  }
+                  className="min-h-9 rounded-lg bg-[#0F2942] px-2.5 text-[11px] font-extrabold text-white hover:bg-[#008080]"
+                >
+                  {pickerCopy.setAsDest}
+                </button>
+              </div>
+            )}
+            <div>{t.osm.sourceOdbl}</div>
+            <a
+              href={osmMeta.osmUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1 inline-flex items-center gap-1 font-extrabold text-[#0F2942] underline hover:text-[#008080]"
+            >
+              <span>
+                {t.osm.viewOsmObject} ({osmMeta.osmType}/{osmMeta.osmId})
+              </span>
+              <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      </Popup>
+    );
+  };
+
   return (
     <div
       role="region"
@@ -455,6 +708,8 @@ export default function TrierMap({
         zoom={14}
         scrollWheelZoom
         preferCanvas
+        keyboard={false}
+        zoomControl={false}
         className="h-full w-full"
       >
         <TileLayer
@@ -463,12 +718,13 @@ export default function TrierMap({
         />
 
         <MapViewportController
-          locations={locations}
+          locations={detailLocations.length > 0 ? detailLocations : locations}
           target={selectedLocation}
           routeCoordinates={routeCoordinates}
           userPosition={userPos}
           reducedMotion={prefersReducedMotion}
         />
+        <MapViewportTracker onChange={setViewport} />
         <MapClickPicker
           active={Boolean(mapPickMode)}
           onPick={(pt) => onMapPickPoint?.(pt)}
@@ -499,228 +755,105 @@ export default function TrierMap({
           </Marker>
         )}
 
-        {locations.map((loc) => {
-          const osmMeta = loc.osmMeta;
-          if (osmMeta) {
-            const statusLabel = wheelchairText(osmMeta.wheelchair);
-            const srLabel = `${loc.name} – ${t.osm.wheelchairStatusLabel}: ${statusLabel}`;
-            const rampVal = osmMeta.rampWheelchair ?? osmMeta.ramp;
+        {/* Detailed / community example places — keep keyboard-focusable */}
+        {detailLocations.map((loc) => (
+          <Marker
+            key={loc.id}
+            position={[loc.coordinates.lat, loc.coordinates.lng]}
+            zIndexOffset={350}
+            title={loc.name}
+            alt={loc.name}
+            icon={createScoreIcon(
+              loc.accessibilityScore,
+              loc.id === selectedLocationId,
+              largeMapElements
+            )}
+            eventHandlers={{
+              click: () => onSelectLocation?.(loc),
+            }}
+          >
+            <Popup>
+              <div className="min-w-[215px] space-y-2 text-[#0F2942]">
+                <div className="flex flex-wrap items-center gap-1 text-[11px] font-bold">
+                  <span className="uppercase text-[#008080]">
+                    {t.categories[loc.category]} •{" "}
+                    {loc.dataSource === "detail_profile" && !loc.isCommunityAdded
+                      ? `Demo: ${loc.accessibilityScore}/5`
+                      : `${loc.accessibilityScore}/5`}
+                  </span>
+                  {loc.dataSource === "detail_profile" && (
+                    <>
+                      <span className="rounded bg-[#0F2942] px-1.5 py-0.5 text-[10px] text-white">
+                        {t.osm.detailProfileBadge}
+                      </span>
+                      <span className="rounded border border-amber-500 bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-950">
+                        {t.osm.exampleSourceBadge}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <div className="text-base font-extrabold">{loc.name}</div>
+                <div className="text-xs text-slate-700">{loc.address}</div>
+                <div className="text-xs font-semibold text-slate-800">
+                  {t.home.pavementLabel}: {loc.pavementType}
+                </div>
+                <Link
+                  href={`/ort/${loc.id}`}
+                  className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-[#0F2942] px-3 py-2 text-xs font-bold !text-white no-underline hover:bg-[#008080]"
+                >
+                  {t.home.inspectDetails}
+                </Link>
+              </div>
+            </Popup>
+          </Marker>
+        ))}
+
+        {/* Accessible cluster buttons (focusable) below zoom ~14 */}
+        {osmClusters.map((cluster) => {
+          const label = clusterLabel(cluster.count);
+          return (
+            <ZoomOnClusterClick
+              key={cluster.id}
+              lat={cluster.lat}
+              lng={cluster.lng}
+              count={cluster.count}
+              ariaLabel={label}
+              large={largeMapElements}
+            >
+              <Popup>
+                <div className="text-xs font-extrabold text-[#0F2942]">
+                  {label}
+                </div>
+              </Popup>
+            </ZoomOnClusterClick>
+          );
+        })}
+
+        {/* OSM places as canvas CircleMarkers — not in Tab order */}
+        {[...osmSingles, ...(selectedOsmOutsideView ? [selectedOsmOutsideView] : [])].map(
+          (loc) => {
+            const status = loc.osmMeta?.wheelchair ?? "limited";
+            const isSelected = loc.id === selectedLocationId;
             return (
-              <Marker
+              <CircleMarker
                 key={loc.id}
-                position={[loc.coordinates.lat, loc.coordinates.lng]}
-                title={srLabel}
-                alt={srLabel}
-                icon={createOsmPlaceIcon(
-                  osmMeta.wheelchair,
-                  loc.id === selectedLocationId,
-                  srLabel,
-                  largeMapElements
-                )}
+                center={[loc.coordinates.lat, loc.coordinates.lng]}
+                radius={largeMapElements ? (isSelected ? 12 : 9) : isSelected ? 9 : 6}
+                pathOptions={{
+                  color: "#ffffff",
+                  weight: isSelected ? 3 : 2,
+                  fillColor: wheelchairCircleColor(status),
+                  fillOpacity: 0.92,
+                }}
                 eventHandlers={{
                   click: () => onSelectLocation?.(loc),
                 }}
               >
-                <Popup>
-                  <div className="min-w-[220px] max-w-[270px] space-y-2 text-[#0F2942]">
-                    <div className="flex flex-wrap items-center gap-1 text-[11px] font-bold">
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 uppercase text-[#0F2942]">
-                        {t.categories[loc.category]}
-                      </span>
-                      {osmMeta.rawCategory && (
-                        <span className="rounded border border-slate-300 px-1.5 py-0.5 font-mono text-[10px] text-slate-700">
-                          {osmMeta.rawCategory}
-                        </span>
-                      )}
-                      <span className="rounded bg-teal-50 px-1.5 py-0.5 text-teal-950">
-                        {t.osm.osmSourceBadge}
-                      </span>
-                    </div>
-
-                    <div className="text-sm font-extrabold leading-snug">
-                      {loc.name}
-                    </div>
-
-                    {loc.address && (
-                      <div className="text-xs text-slate-700">{loc.address}</div>
-                    )}
-
-                    <div
-                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-extrabold ${
-                        osmMeta.wheelchair === "yes"
-                          ? "border-emerald-700 bg-emerald-50 text-emerald-950"
-                          : osmMeta.wheelchair === "limited"
-                            ? "border-amber-700 bg-amber-50 text-amber-950"
-                            : "border-red-700 bg-red-50 text-red-950"
-                      }`}
-                    >
-                      <span aria-hidden="true">
-                        {wheelchairSymbol(osmMeta.wheelchair)}
-                      </span>
-                      <span>
-                        <span className="sr-only">
-                          {t.osm.wheelchairStatusLabel}:{" "}
-                        </span>
-                        {statusLabel}
-                      </span>
-                    </div>
-
-                    {osmMeta.wheelchairDescription && (
-                      <div className="rounded-lg bg-slate-50 p-2 text-xs text-slate-800">
-                        {osmMeta.wheelchairDescription}
-                      </div>
-                    )}
-
-                    <div className="space-y-0.5 text-xs text-slate-800">
-                      {osmMeta.toiletsWheelchair && (
-                        <div>
-                          <strong>{t.osm.tagToiletsWheelchair}:</strong>{" "}
-                          {osmMeta.toiletsWheelchair}
-                        </div>
-                      )}
-                      {osmMeta.entrance && (
-                        <div>
-                          <strong>{t.osm.tagEntrance}:</strong> {osmMeta.entrance}
-                        </div>
-                      )}
-                      {osmMeta.stepCount !== undefined && (
-                        <div>
-                          <strong>{t.osm.tagSteps}:</strong> {osmMeta.stepCount}
-                        </div>
-                      )}
-                      {osmMeta.doorWidth && (
-                        <div>
-                          <strong>{t.osm.tagDoorWidth}:</strong>{" "}
-                          {osmMeta.doorWidth}
-                        </div>
-                      )}
-                      {rampVal && (
-                        <div>
-                          <strong>{t.osm.tagRamp}:</strong> {rampVal}
-                        </div>
-                      )}
-                      {osmMeta.website && (
-                        <div>
-                          <a
-                            href={osmMeta.website}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-bold text-[#008080] underline"
-                          >
-                            <span>{t.osm.tagWebsite}</span>
-                            <ExternalLink
-                              className="h-3 w-3 shrink-0"
-                              aria-hidden="true"
-                            />
-                          </a>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="border-t border-slate-200 pt-1.5 text-[11px] text-slate-600">
-                      {onSelectRouteEndpoint && (
-                        <div className="mb-2 flex flex-wrap gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onSelectRouteEndpoint("from", {
-                                name: loc.name,
-                                lat: loc.coordinates.lat,
-                                lng: loc.coordinates.lng,
-                              })
-                            }
-                            className="min-h-9 rounded-lg bg-[#008080] px-2.5 text-[11px] font-extrabold text-white hover:bg-[#0F2942]"
-                          >
-                            {pickerCopy.setAsStart}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onSelectRouteEndpoint("to", {
-                                name: loc.name,
-                                lat: loc.coordinates.lat,
-                                lng: loc.coordinates.lng,
-                              })
-                            }
-                            className="min-h-9 rounded-lg bg-[#0F2942] px-2.5 text-[11px] font-extrabold text-white hover:bg-[#008080]"
-                          >
-                            {pickerCopy.setAsDest}
-                          </button>
-                        </div>
-                      )}
-                      <div>{t.osm.sourceOdbl}</div>
-                      <a
-                        href={osmMeta.osmUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-1 inline-flex items-center gap-1 font-extrabold text-[#0F2942] underline hover:text-[#008080]"
-                      >
-                        <span>
-                          {t.osm.viewOsmObject} ({osmMeta.osmType}/
-                          {osmMeta.osmId})
-                        </span>
-                        <ExternalLink
-                          className="h-3 w-3 shrink-0"
-                          aria-hidden="true"
-                        />
-                      </a>
-                    </div>
-                  </div>
-                </Popup>
-              </Marker>
+                {renderOsmPopup(loc)}
+              </CircleMarker>
             );
           }
-
-          return (
-            <Marker
-              key={loc.id}
-              position={[loc.coordinates.lat, loc.coordinates.lng]}
-              zIndexOffset={350}
-              icon={createScoreIcon(
-                loc.accessibilityScore,
-                loc.id === selectedLocationId,
-                largeMapElements
-              )}
-              eventHandlers={{
-                click: () => onSelectLocation?.(loc),
-              }}
-            >
-              <Popup>
-                <div className="min-w-[215px] space-y-2 text-[#0F2942]">
-                  <div className="flex flex-wrap items-center gap-1 text-[11px] font-bold">
-                    <span className="uppercase text-[#008080]">
-                      {t.categories[loc.category]} •{" "}
-                      {loc.dataSource === "detail_profile" && !loc.isCommunityAdded
-                        ? `Demo: ${loc.accessibilityScore}/5`
-                        : `${loc.accessibilityScore}/5`}
-                    </span>
-                    {loc.dataSource === "detail_profile" && (
-                      <>
-                        <span className="rounded bg-[#0F2942] px-1.5 py-0.5 text-[10px] text-white">
-                          {t.osm.detailProfileBadge}
-                        </span>
-                        <span className="rounded border border-amber-500 bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-950">
-                          {t.osm.exampleSourceBadge}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                  <div className="text-base font-extrabold">{loc.name}</div>
-                  <div className="text-xs text-slate-700">{loc.address}</div>
-                  <div className="text-xs font-semibold text-slate-800">
-                    {t.home.pavementLabel}: {loc.pavementType}
-                  </div>
-                  <Link
-                    href={`/ort/${loc.id}`}
-                    className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-[#0F2942] px-3 py-2 text-xs font-bold !text-white no-underline hover:bg-[#008080]"
-                  >
-                    {t.home.inspectDetails}
-                  </Link>
-                </div>
-              </Popup>
-            </Marker>
-          );
-        })}
+        )}
 
         {showOrientation &&
           orientationFeatures.map((feat) => {
@@ -733,8 +866,8 @@ export default function TrierMap({
               <Marker
                 key={feat.id}
                 position={[feat.lat, feat.lng]}
-                title={label}
-                alt={label}
+                keyboard={false}
+                interactive
                 zIndexOffset={220}
                 icon={createOrientationIcon(feat.kind, label)}
               >
@@ -809,6 +942,7 @@ export default function TrierMap({
           <Marker
             key={rep.id}
             position={[rep.coordinates.lat, rep.coordinates.lng]}
+            keyboard={false}
             zIndexOffset={400}
             icon={createBarrierIcon(rep.severity)}
           >
@@ -838,6 +972,7 @@ export default function TrierMap({
           <Marker
             key={poi.id}
             position={[poi.lat, poi.lng]}
+            keyboard={false}
             zIndexOffset={260}
             icon={createOsmIcon(poi.kind)}
           >
