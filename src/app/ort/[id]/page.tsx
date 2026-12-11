@@ -369,7 +369,7 @@ export default function LocationDetailPage({
                 {t.detail.sourceLabel}: {baseSourceLabel}
               </span>
             </div>
-            <h1 className="mt-2 break-words text-2xl font-extrabold text-[#0F2942] sm:text-3xl">
+            <h1 className="bt-wrap-words mt-2 text-2xl font-extrabold text-[#0F2942] sm:text-3xl">
               {location.name}
             </h1>
             {location.address && (

@@ -41,7 +41,9 @@ export function BottomNav() {
                 }`}
               >
                 <Icon className="h-5 w-5 shrink-0 sm:h-6 sm:w-6" aria-hidden="true" />
-                <span className="max-w-full truncate">{item.label}</span>
+                <span className="bt-bottom-nav-label max-w-full truncate">
+                  {item.label}
+                </span>
               </Link>
             </li>
           );

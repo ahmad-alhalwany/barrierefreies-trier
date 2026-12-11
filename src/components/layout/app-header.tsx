@@ -12,6 +12,7 @@ import {
   HeartHandshake,
   Info,
   MapPin,
+  Menu,
   Moon,
   PlusCircle,
   ShieldAlert,
@@ -48,8 +49,14 @@ export function AppHeader() {
 
   const [needsModalOpen, setNeedsModalOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [navMenuOpen, setNavMenuOpen] = useState(false);
   const toolsTriggerRef = useRef<HTMLButtonElement>(null);
   const toolsPanelRef = useRef<HTMLDivElement>(null);
+  const navMenuTriggerRef = useRef<HTMLButtonElement>(null);
+  const navMenuPanelRef = useRef<HTMLDivElement>(null);
+
+  /** Enlarged text makes the desktop nav wrap — collapse into a menu instead. */
+  const compactChrome = textScale !== "normal";
 
   const navItems = [
     { href: "/", label: t.nav.map, icon: MapPin },
@@ -85,6 +92,15 @@ export function AppHeader() {
           ? "Вигляд і доступність"
           : "Ansicht & Hilfe";
 
+  const mainMenuLabel =
+    locale === "ar"
+      ? "القائمة"
+      : locale === "en"
+        ? "Menu"
+        : locale === "uk"
+          ? "Меню"
+          : "Menü";
+
   // Close accessibility dropdown on Escape or outside click
   useEffect(() => {
     if (!toolsOpen) return;
@@ -113,6 +129,37 @@ export function AppHeader() {
     };
   }, [toolsOpen]);
 
+  useEffect(() => {
+    if (!navMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setNavMenuOpen(false);
+        navMenuTriggerRef.current?.focus();
+      }
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        navMenuPanelRef.current &&
+        !navMenuPanelRef.current.contains(target) &&
+        navMenuTriggerRef.current &&
+        !navMenuTriggerRef.current.contains(target)
+      ) {
+        setNavMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onPointerDown);
+    };
+  }, [navMenuOpen]);
+
+  useEffect(() => {
+    if (!compactChrome) setNavMenuOpen(false);
+  }, [compactChrome]);
+
   return (
     <>
       <header className="relative z-40 border-b-2 border-[#008080] bg-[#0F2942] text-white shadow-md md:sticky md:top-0">
@@ -139,10 +186,10 @@ export function AppHeader() {
             </div>
           </Link>
 
-          {/* Desktop Main Navigation */}
+          {/* Desktop Main Navigation — hidden when text is enlarged (avoids multi-line wrap) */}
           <nav
             aria-label={t.app.mainNavLabel}
-            className="hidden items-center gap-1 lg:flex"
+            className={`hidden items-center gap-1 ${compactChrome ? "" : "lg:flex"}`}
           >
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -182,12 +229,38 @@ export function AppHeader() {
             </Link>
           </nav>
 
-          {/* Right Controls: Compact Accessibility Popover + Language Switcher + Mobile 112 */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Right Controls: Menu (mobile / enlarged text) + A11y + Language + 112 */}
+          <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
+            <button
+              ref={navMenuTriggerRef}
+              type="button"
+              onClick={() => {
+                setNavMenuOpen((v) => !v);
+                setToolsOpen(false);
+              }}
+              aria-expanded={navMenuOpen}
+              aria-controls="main-nav-menu-panel"
+              aria-label={mainMenuLabel}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold transition ${
+                compactChrome ? "inline-flex" : "lg:hidden"
+              } ${
+                navMenuOpen
+                  ? "border-teal-300 bg-[#008080] text-white"
+                  : "border-white/30 bg-white/10 text-white hover:bg-white/20"
+              }`}
+            >
+              <Menu className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden min-[380px]:inline">{mainMenuLabel}</span>
+            </button>
+
             <button
               ref={toolsTriggerRef}
               type="button"
-              onClick={() => setToolsOpen((v) => !v)}
+              onClick={() => {
+                setToolsOpen((v) => !v);
+                setNavMenuOpen(false);
+              }}
+              aria-label={a11yMenuLabel}
               aria-expanded={toolsOpen}
               aria-controls="a11y-toolbar-panel"
               className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold transition sm:px-3 ${
@@ -197,7 +270,9 @@ export function AppHeader() {
               }`}
             >
               <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">{a11yMenuLabel}</span>
+              <span className={`hidden ${compactChrome ? "" : "sm:inline"}`}>
+                {a11yMenuLabel}
+              </span>
               {activeA11yCount > 0 && (
                 <span className="rounded-full bg-white/25 px-1.5 py-0.5 text-[10px] font-black">
                   {activeA11yCount}
@@ -211,11 +286,13 @@ export function AppHeader() {
               />
             </button>
 
-            {/* Compact Language Switcher */}
+            {/* Compact Language Switcher — hide when enlarged text (moves into a11y panel) */}
             <div
               role="group"
               aria-label={t.app.languageLabel}
-              className="hidden overflow-hidden rounded-xl border border-white/30 bg-white/10 sm:inline-flex"
+              className={`hidden overflow-hidden rounded-xl border border-white/30 bg-white/10 ${
+                compactChrome ? "" : "sm:inline-flex"
+              }`}
             >
               {SUPPORTED_LOCALES.map((item) => {
                 const active = locale === item.code;
@@ -241,13 +318,62 @@ export function AppHeader() {
             <Link
               href="/notfall"
               aria-current={pathname.startsWith("/notfall") ? "page" : undefined}
-              className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-red-400/80 bg-red-900/80 px-2.5 text-xs font-extrabold text-white hover:bg-red-700 lg:hidden"
+              className={`inline-flex min-h-11 items-center gap-1 rounded-xl border border-red-400/80 bg-red-900/80 px-2.5 text-xs font-extrabold text-white hover:bg-red-700 ${
+                compactChrome ? "" : "lg:hidden"
+              }`}
             >
               <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>112</span>
             </Link>
           </div>
         </div>
+
+        {/* Collapsible main navigation for mobile + enlarged text */}
+        {navMenuOpen && (
+          <div
+            ref={navMenuPanelRef}
+            id="main-nav-menu-panel"
+            className="border-t border-white/15 bg-[#091A2B]"
+          >
+            <nav
+              aria-label={t.app.mainNavLabel}
+              className="mx-auto flex max-w-7xl flex-col gap-1 px-3 py-3 sm:px-4"
+            >
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive =
+                  item.href === "/"
+                    ? pathname === "/" || pathname.startsWith("/ort/")
+                    : pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => setNavMenuOpen(false)}
+                    className={`inline-flex min-h-12 min-w-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold ${
+                      isActive
+                        ? "bg-[#008080] text-white"
+                        : "text-slate-100 hover:bg-white/15"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="bt-wrap-words min-w-0">{item.label}</span>
+                  </Link>
+                );
+              })}
+              <Link
+                href="/notfall"
+                aria-current={pathname.startsWith("/notfall") ? "page" : undefined}
+                onClick={() => setNavMenuOpen(false)}
+                className="inline-flex min-h-12 min-w-0 items-center gap-2 rounded-xl border border-red-400/70 bg-red-900/70 px-3 py-2 text-sm font-extrabold text-red-50 hover:bg-red-700"
+              >
+                <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="bt-wrap-words min-w-0">{emergencyLabel}</span>
+              </Link>
+            </nav>
+          </div>
+        )}
 
         {/* Clean Collapsible Accessibility & Display Popover Panel (Zero Obstruction when closed) */}
         {toolsOpen && (
@@ -379,11 +505,13 @@ export function AppHeader() {
                 </button>
               </div>
 
-              {/* Mobile Language Switcher inside panel (hidden on sm+ since it's in main bar) */}
+              {/* Language switcher in panel on mobile or when enlarged text collapses the bar */}
               <div
                 role="group"
                 aria-label={t.app.languageLabel}
-                className="inline-flex flex-wrap overflow-hidden rounded-xl border border-white/30 bg-white/10 sm:hidden"
+                className={`inline-flex flex-wrap overflow-hidden rounded-xl border border-white/30 bg-white/10 ${
+                  compactChrome ? "" : "sm:hidden"
+                }`}
               >
                 {SUPPORTED_LOCALES.map((item) => {
                   const active = locale === item.code;

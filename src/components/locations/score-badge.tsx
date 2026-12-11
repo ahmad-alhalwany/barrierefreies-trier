@@ -90,10 +90,10 @@ export function ScoreBadge({
   return (
     <span
       aria-label={`${label ?? copy.scoreFallback}${provenanceNote}: ${score} ${copy.outOf} (${tier.ariaStatus})`}
-      className={`inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-xl border-2 px-3 py-1 text-xs font-extrabold leading-snug sm:text-sm ${tier.bg}`}
+      className={`inline-flex w-full max-w-full items-start gap-1.5 rounded-xl border-2 px-3 py-1 text-xs font-extrabold leading-snug sm:w-auto sm:text-sm ${tier.bg}`}
     >
-      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span className="break-words">
+      <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="bt-wrap-words min-w-0">
         {score}/5
         {provenanceLabel ? ` · ${provenanceLabel}` : ""}
       </span>

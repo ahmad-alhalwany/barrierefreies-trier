@@ -44,7 +44,8 @@ const LIST_PAGE_SIZE = 30;
 
 export default function HomePage() {
   const { locale, t } = useLocale();
-  const { plainLanguage, calmMode } = useAccessibility();
+  const { plainLanguage, calmMode, textScale } = useAccessibility();
+  const stackHomeSplit = textScale !== "normal";
   const city3dCopy = CITY_3D_COPY[locale];
   const plainCopy = PLAIN_LANGUAGE_COPY[locale];
   const trustCopy = TRUST_COPY[locale];
@@ -542,7 +543,9 @@ export default function HomePage() {
         <div
           className={
             viewMode === "split"
-              ? "grid items-start gap-6 lg:grid-cols-12"
+              ? stackHomeSplit
+                ? "bt-home-split flex flex-col items-stretch gap-6"
+                : "bt-home-split grid items-start gap-6 lg:grid-cols-12"
               : "space-y-6"
           }
         >
@@ -552,7 +555,9 @@ export default function HomePage() {
               tabIndex={-1}
               className={
                 viewMode === "split"
-                  ? "min-w-0 focus:outline-none lg:col-span-7 lg:sticky lg:top-28"
+                  ? stackHomeSplit
+                    ? "min-w-0 w-full focus:outline-none"
+                    : "min-w-0 focus:outline-none lg:col-span-7 lg:sticky lg:top-28"
                   : "min-w-0 focus:outline-none"
               }
             >
@@ -598,8 +603,10 @@ export default function HomePage() {
               tabIndex={-1}
               className={
                 viewMode === "split"
-                  ? "min-w-0 space-y-4 focus:outline-none lg:col-span-5"
-                  : "space-y-4 focus:outline-none"
+                  ? stackHomeSplit
+                    ? "min-w-0 w-full space-y-4 focus:outline-none"
+                    : "min-w-0 space-y-4 focus:outline-none lg:col-span-5"
+                  : "min-w-0 space-y-4 focus:outline-none"
               }
             >
               {filteredLocations.length === 0 ? (
@@ -622,7 +629,7 @@ export default function HomePage() {
                 <>
                   <div
                     className={
-                      viewMode === "list"
+                      viewMode === "list" && !stackHomeSplit
                         ? "grid gap-4 md:grid-cols-2"
                         : "space-y-4"
                     }

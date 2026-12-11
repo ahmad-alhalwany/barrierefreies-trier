@@ -30,3 +30,9 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# generated demo recording (webm, mp4, stills)
+/scripts/demo-video/out/
+
+# generated text-reflow screenshots
+/scripts/reflow-screenshots/

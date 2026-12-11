@@ -74,8 +74,8 @@ export function LocationCard({
             : "border-slate-300 hover:border-[#0F2942]"
         }`}
       >
-        <div className="flex flex-wrap items-start justify-between gap-2.5">
-          <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-col items-stretch gap-2.5">
+          <div className="min-w-0 w-full">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-[#0F2942]">
                 {t.categories[location.category]}
@@ -96,24 +96,24 @@ export function LocationCard({
               )}
             </div>
 
-            <h3 className="mt-2 break-words text-lg font-extrabold leading-snug text-[#0F2942]">
+            <h3 className="bt-wrap-words mt-2 text-lg font-extrabold leading-snug text-[#0F2942]">
               {location.name}
             </h3>
 
             {location.address && (
-              <p className="mt-1 flex items-start gap-1.5 text-sm text-slate-700">
+              <p className="mt-1 flex min-w-0 items-start gap-1.5 text-sm text-slate-700">
                 <MapPin
                   className="mt-0.5 h-4 w-4 shrink-0 text-[#008080]"
                   aria-hidden="true"
                 />
-                <span className="break-words">{location.address}</span>
+                <span className="bt-wrap-words min-w-0">{location.address}</span>
               </p>
             )}
           </div>
 
           {/* Color-independent wheelchair status badge (icon + symbol + localized text + SR prefix) */}
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-xs font-extrabold ${wc.classes}`}
+            className={`inline-flex max-w-full items-center gap-1.5 self-start rounded-full border-2 px-3 py-1 text-xs font-extrabold ${wc.classes}`}
           >
             <WcIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span aria-hidden="true">{wc.symbol}</span>
@@ -235,8 +235,9 @@ export function LocationCard({
           : "border-slate-300 hover:border-[#0F2942]"
       }`}
     >
-      <div className="flex flex-col items-start gap-2.5 sm:flex-row sm:items-start sm:justify-between">
-        <div className="w-full min-w-0 sm:flex-1">
+      {/* Stack meta + title full-width; score below so titles never get letter-crushed */}
+      <div className="flex min-w-0 flex-col items-stretch gap-2.5">
+        <div className="min-w-0 w-full">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-[#0F2942]">
               {t.categories[location.category]}
@@ -257,23 +258,25 @@ export function LocationCard({
               </span>
             )}
           </div>
-          <h3 className="mt-2 break-words text-lg font-extrabold leading-snug text-[#0F2942]">
+          <h3 className="bt-wrap-words mt-2 text-lg font-extrabold leading-snug text-[#0F2942]">
             {location.name}
           </h3>
-          <p className="mt-1 flex items-start gap-1.5 text-sm text-slate-700">
+          <p className="mt-1 flex min-w-0 items-start gap-1.5 text-sm text-slate-700">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#008080]" aria-hidden="true" />
-            <span className="break-words">{location.address}</span>
+            <span className="bt-wrap-words min-w-0">{location.address}</span>
           </p>
         </div>
 
-        <ScoreBadge
-          score={location.accessibilityScore}
-          label={t.home.scoreLabel}
-          isExample={
-            location.dataSource !== "osm" && !location.isCommunityAdded
-          }
-          isCommunity={Boolean(location.isCommunityAdded)}
-        />
+        <div className="min-w-0 w-full max-w-full">
+          <ScoreBadge
+            score={location.accessibilityScore}
+            label={t.home.scoreLabel}
+            isExample={
+              location.dataSource !== "osm" && !location.isCommunityAdded
+            }
+            isCommunity={Boolean(location.isCommunityAdded)}
+          />
+        </div>
       </div>
 
       {/* Accessibility Feature Pills */}
@@ -313,7 +316,7 @@ export function LocationCard({
         }`}
       >
         <Footprints className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0" aria-hidden="true" />
-        <span className="break-words">
+        <span className="bt-wrap-words min-w-0">
           {t.home.pavementLabel}: {location.pavementType}
         </span>
       </div>

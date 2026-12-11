@@ -47,11 +47,92 @@ body {
   overflow-x: clip;
 }
 
+/* Constrain controls at large text — never letter-break headings via anywhere */
+html[data-text-scale="large"] main button,
+html[data-text-scale="large"] main a,
+html[data-text-scale="xlarge"] main button,
+html[data-text-scale="xlarge"] main a,
 html[data-text-scale="xxlarge"] main button,
 html[data-text-scale="xxlarge"] main a,
+html[data-text-scale="large"] header button,
+html[data-text-scale="xlarge"] header button,
 html[data-text-scale="xxlarge"] header button {
   max-width: 100%;
-  overflow-wrap: anywhere;
+}
+
+/* Titles wrap on word boundaries only (no mid-word / letter stacking) */
+h1,
+h2,
+h3,
+h4 {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+
+/* Long unbroken tokens may wrap; prefer soft hyphens over letter stacking */
+.bt-wrap-words {
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
+/* Enlarged text: keep home map/list stacked so cards keep a usable width */
+html[data-text-scale="large"] .bt-home-split,
+html[data-text-scale="xlarge"] .bt-home-split,
+html[data-text-scale="xxlarge"] .bt-home-split {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+html[data-text-scale="large"] .bt-home-split > *,
+html[data-text-scale="xlarge"] .bt-home-split > *,
+html[data-text-scale="xxlarge"] .bt-home-split > * {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/*
+ * Rem-based Tailwind padding grows with text-scale and crushes 320px layouts at 200%.
+ * Pin horizontal gutters to viewport pixels when text is enlarged.
+ */
+html[data-text-scale="large"] #main-content,
+html[data-text-scale="xlarge"] #main-content,
+html[data-text-scale="xxlarge"] #main-content {
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+}
+
+html[data-text-scale="large"] header .mx-auto,
+html[data-text-scale="xlarge"] header .mx-auto,
+html[data-text-scale="xxlarge"] header .mx-auto {
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+}
+
+html[data-text-scale="xlarge"] #places-list article,
+html[data-text-scale="xxlarge"] #places-list article {
+  padding: 12px !important;
+}
+
+html[data-text-scale="xxlarge"] #places-list {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Bottom nav: icon-only at 200% so labels do not truncate mid-word */
+html[data-text-scale="xxlarge"] .bt-bottom-nav-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* High-Contrast Mode */

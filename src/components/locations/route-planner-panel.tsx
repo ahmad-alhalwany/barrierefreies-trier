@@ -56,6 +56,7 @@ import type { Locale } from "@/i18n/types";
 import { DEAF_SUPPORT_COPY } from "@/i18n/deaf-dict";
 import { POWER_FEATURES_COPY } from "@/i18n/power-features-dict";
 import { ROUTE_PICKER_COPY } from "@/i18n/route-picker-dict";
+import { translateOsmSurface } from "@/i18n/osm-surface";
 import { ROUTING_COPY } from "@/i18n/routing-dict";
 import { TRUST_COPY } from "@/i18n/trust-dict";
 
@@ -1498,18 +1499,21 @@ export function RoutePlannerPanel({
                     className="flex min-w-0 flex-col justify-between gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <span className="min-w-0 flex-1 break-words font-extrabold text-[#0F2942]">
+                      <span className="bt-wrap-words min-w-0 flex-1 font-extrabold text-[#0F2942]">
                         {idx + 1}. {step.streetName} — {step.distanceMeters} m
                       </span>
                       <span
-                        className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-extrabold ${
+                        className={`max-w-full shrink-0 rounded px-2 py-0.5 text-[10px] font-extrabold ${
                           step.isCobblestone
                             ? "bg-amber-100 text-amber-950"
                             : "bg-emerald-100 text-emerald-950"
                         }`}
+                        title={step.surface || undefined}
                       >
                         {step.isCobblestone ? copy.cobbleTag : copy.smoothTag}
-                        {step.surface ? ` (${step.surface})` : ""}
+                        {step.surface
+                          ? ` (${translateOsmSurface(step.surface, locale) ?? step.surface})`
+                          : ""}
                       </span>
                     </div>
 
